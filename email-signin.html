@@ -74,6 +74,16 @@
     card.appendChild(copy);
     card.appendChild(el("p", "small", "Valid for 10 minutes. Only use it if you just asked to sign in."));
 
+    // Android: open the installed RadhaNaam app directly (works even when Android has not verified the app link)
+    if (/Android/i.test(navigator.userAgent)) {
+      var intentUrl = "intent://" + location.host + location.pathname + location.search +
+        "#Intent;scheme=https;package=app.vercel.radharadharadha.capacitor;end";
+      var openApp = el("a", "btn gold", "\uD83D\uDCF2 Open in the app and sign in");
+      openApp.href = intentUrl;
+      card.insertBefore(openApp, card.firstChild.nextSibling);
+      try { setTimeout(function () { location.href = intentUrl; }, 400); } catch (_) {}
+    }
+
     card.appendChild(el("div", "sep"));
     card.appendChild(el("p", "small", "Only use the code if you just asked to sign in. Never share it with anyone."));
     var here = el("a", "btn ghost", "Sign in on this browser instead");

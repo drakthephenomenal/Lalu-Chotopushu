@@ -3718,9 +3718,10 @@ const App = {
     document.getElementById("lbarTarget").textContent =
       _hideLtTarget ? "" : "/ " + (curLt ? fmtIN(curLt) : "—");
     this.paintLifetimeRows(Math.floor(_lShow / ms));
-    try { fitLtLines(); } catch (_fe) {}
+    try { fitLtLines(); fitHdrRows(); } catch (_fe) {}
     this.updateTimerToday();
     try { this._rjPaintCurQ(tod, ms, _bt); } catch (_qe) {}
+    try { fitHdrRows(); } catch (_he) {}
     if (typeof renderBeadFrame === "function") renderBeadFrame(tod, curDt);
     uStats();
   },
@@ -7026,7 +7027,22 @@ function fitLtLines() {
     }
   });
 }
-window.addEventListener("resize", () => { try { fitLtLines(); } catch (_e) {} });
+// Daily / Lifetime header rows (LABEL  %  ...  Q): if too wide, shrink every piece together.
+function fitHdrRows() {
+  document.querySelectorAll("#dHdr, #lHdr").forEach((row) => {
+    const kids = Array.from(row.children);
+    kids.forEach((c) => (c.style.fontSize = ""));
+    const w = row.clientWidth;
+    if (!w) return;
+    const base = kids.map((c) => parseFloat(getComputedStyle(c).fontSize) || 10);
+    let k = 1, guard = 30;
+    while (row.scrollWidth > w + 0.5 && k > 0.5 && guard-- > 0) {
+      k -= 0.04;
+      kids.forEach((c, i) => (c.style.fontSize = (base[i] * k).toFixed(2) + "px"));
+    }
+  });
+}
+window.addEventListener("resize", () => { try { fitLtLines(); fitHdrRows(); } catch (_e) {} });
 try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitLtLines(); } catch (_e) {} }); } catch (_e) {}
 
 function fmtIN(n) {

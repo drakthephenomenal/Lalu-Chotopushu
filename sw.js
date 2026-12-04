@@ -1,3 +1,5 @@
+// v565: Lifetime lines (R / RV / KV / total) and Daily/Lifetime headers all start at the left border; Q stays at the right border.
+// v564: Daily/Lifetime header — label at left border, % right next to it, Q at the right border; header shrinks to fit instead of clipping Q.
 // v563: Lifetime box — one line each: RV: 108 (1 mala) / R: 14K 904 (138 mala) / KV (when any); total line 'R+RV = 139 Mala done'. KV now counts in the lifetime total in every R/RV/KV mode. Lifetime lines never wrap — font shrinks automatically when numbers get huge.
 // v526: Offline: jap-display photos loaded online now open instantly offline (remembers which file type worked; uncached photos fail fast instead of hanging).
 // v509: Jap-screen sign-in popup now starts Google sign-in directly (button: Sign in with Google) instead of opening Settings.
@@ -499,7 +501,7 @@
 // v421: audio/ folder no longer bundled in the Android app; installed app streams it from the website.
 // v422: bumped cache to force-invalidate stale app.js / style.css / index.html — Haridashi Sampraday (Radha + Kunj Vihari / Sri Haridas, own Deity/Guru/Acharya photos, own lifetime target); Nimbark Deity/Guru/Acharya jap-display photos + Yugal mantra animation now matches Hare Krishna; reopened wishes no longer stay paused.
 // v532: Update box shows live download % + MB, one-tap install. v531: Settings Update/Refresh buttons reworked (side-by-side, golden pulsing update icon; PWA "Refresh and Update (vN)" + "Refresh Now" modal button).
-const CACHE = 'radha-jap-v563';
+const CACHE = 'radha-jap-v565';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

@@ -27,7 +27,7 @@
 <script src="./vendor/firebase-firestore-compat.js"></script>
 <script src="./vendor/firebase-messaging-compat.js"></script>
 <script src="./vendor/firebase-functions-compat.js"></script>
-<link rel="stylesheet" href="./style.css?v=169">
+<link rel="stylesheet" href="./style.css?v=171">
 <style id="adminToolsCollapseCss">
 .admin-tools-details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;color:var(--green);font-size:17px;font-weight:700;padding:2px 0;-webkit-tap-highlight-color:transparent;}
 .admin-tools-details>summary::-webkit-details-marker{display:none;}
@@ -313,10 +313,10 @@
       <!-- Daily: blue bar + jap count + undo -->
       <div class="pc pc-bar daily-bar-block" style="position:relative;">
         <div class="pc-text" id="dailyPcText" style="width:100%">
-          <div style="display:flex;align-items:center;margin-bottom:6px;">
-            <div class="pl" style="flex:1;letter-spacing:2px">Daily</div>
-            <div class="lbar-pct" style="color:var(--a2);font-size:15px;min-width:38px;text-align:right" id="dPct">0%</div>
-            <div id="dCurQ" aria-label="Today's quality (seconds per name) for the naam you are chanting" style="margin-left:8px;font-size:12px;font-weight:700;color:var(--gold,#FFD700);white-space:nowrap;text-align:right;"></div>
+          <div id="dHdr" class="pc-hdr" style="display:flex;align-items:center;gap:8px;margin-bottom:6px;white-space:nowrap;overflow:hidden;">
+            <div class="pl" style="flex:0 0 auto;letter-spacing:2px">Daily</div>
+            <div class="lbar-pct" style="color:var(--a2);font-size:15px;flex:0 0 auto;text-align:left" id="dPct">0%</div>
+            <div id="dCurQ" aria-label="Today's quality (seconds per name) for the naam you are chanting" style="margin-left:auto;padding-left:6px;font-size:12px;font-weight:700;color:var(--gold,#FFD700);white-space:nowrap;text-align:right;flex:0 0 auto;"></div>
           </div>
           <div class="lbar-wrap">
             <div class="lbar-fill" id="dbarFill" style="background:linear-gradient(90deg,var(--a2),var(--a))"></div>
@@ -345,10 +345,10 @@
       <!-- Lifetime: gold bar -->
       <div class="pc pc-bar lifetime-bar-block">
         <div class="pc-text" style="width:100%">
-          <div style="display:flex;align-items:center;margin-bottom:6px;">
-            <div class="pl" style="flex:1;letter-spacing:2px">Lifetime</div>
-            <div class="lbar-pct" id="lPct" style="font-size:15px;min-width:38px;text-align:right">0%</div>
-            <div id="lCurQ" aria-label="Lifetime quality (seconds per name) for the naam you are chanting" style="margin-left:8px;font-size:12px;font-weight:700;color:var(--gold,#FFD700);white-space:nowrap;text-align:right;"></div>
+          <div id="lHdr" class="pc-hdr" style="display:flex;align-items:center;gap:8px;margin-bottom:6px;white-space:nowrap;overflow:hidden;">
+            <div class="pl" style="flex:0 0 auto;letter-spacing:2px">Lifetime</div>
+            <div class="lbar-pct" id="lPct" style="font-size:15px;flex:0 0 auto;text-align:left">0%</div>
+            <div id="lCurQ" aria-label="Lifetime quality (seconds per name) for the naam you are chanting" style="margin-left:auto;padding-left:6px;font-size:12px;font-weight:700;color:var(--gold,#FFD700);white-space:nowrap;text-align:right;flex:0 0 auto;"></div>
           </div>
           <div class="lbar-wrap">
             <div class="lbar-fill" id="lbarFill"></div>
@@ -3761,7 +3761,7 @@
     <script src="./hcj-langs.js?v=1"></script>
     <script src="./hcp-langs.js?v=1"></script>
     <script src="./rsn-langs.js?v=1"></script>
-    <script src="./app.js?v=498"></script>
+    <script src="./app.js?v=500"></script>
   
 <script>
 // ═══ B&C Sub-tab switcher ════════════════════════════════════

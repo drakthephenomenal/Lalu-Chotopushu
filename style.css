@@ -4527,6 +4527,14 @@ details.dd-kt>summary::after{content:' ▾';}
 .lifetime-bar-block .lt-m{opacity:.8;font-weight:600;}
 .lifetime-bar-block #lDet{margin-top:3px;font-size:12px;line-height:1.35;}
 .lifetime-bar-block #lBreakdownDetail:empty{display:none;}
+/* All lifetime lines start at the LEFT border (the .pc box is text-align:center, so force left). */
+.lifetime-bar-block #lBreakdownTotal,.lifetime-bar-block .lt-row,.lifetime-bar-block #lDet,.lifetime-bar-block #lBreakdownDetail,.lifetime-bar-block #lbarRow{text-align:left!important;display:block;}
+.lifetime-bar-block #lbarRow{display:flex!important;}
+.lifetime-bar-block .lt-row{margin:0;padding:0;text-indent:0;}
+/* Header row: LABEL at left border, % right after it, Q at right border. */
+.pc-hdr{justify-content:flex-start;text-align:left;}
+.pc-hdr .pl{text-align:left;flex:0 0 auto;}
+.pc-hdr #dCurQ,.pc-hdr #lCurQ{margin-left:auto;text-align:right;}
 
 /* ── Stats: normal + audio in ONE card with two options ── */
 .dc-tabs{margin:0 0 10px;}

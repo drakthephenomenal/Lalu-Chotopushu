@@ -321,6 +321,36 @@ exports.driveBackupUpload = functions
     await tokenDocRef.set({ driveFolderId: folderId }, { merge: true });
   }
 
+  // 2b. Optional overwrite (used by the automatic backups): if a file with this exact
+  // name already exists in the backup folder, replace its content instead of creating a
+  // duplicate — so "Jap_AutoLatest.json" stays ONE file and a day's retries don't pile up.
+  if (data && data.overwrite === true) {
+    const safeName = filename.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const findParams = new URLSearchParams({
+      q: `name = '${safeName}' and '${folderId}' in parents and trashed = false`,
+      fields: "files(id,name)",
+      spaces: "drive",
+    });
+    const findResp = await fetch(`https://www.googleapis.com/drive/v3/files?${findParams.toString()}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const findData = await findResp.json();
+    if (findResp.ok && findData.files && findData.files.length > 0) {
+      const fileId = findData.files[0].id;
+      const updResp = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: backupJson,
+      });
+      const updData = await updResp.json();
+      if (updResp.ok && updData.id) {
+        await tokenDocRef.set({ lastBackupAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        return { success: true, fileId: updData.id, filename, mode: "updated" };
+      }
+      console.error("driveBackupUpload: update failed, creating a new file instead:", updData);
+    }
+  }
+
   // 3. Create the file inside that folder.
   const boundary = "radhajapbackupboundary";
   const metadata = JSON.stringify({ name: filename, mimeType: "application/json", parents: [folderId] });

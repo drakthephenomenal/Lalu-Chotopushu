@@ -3617,7 +3617,7 @@ const App = {
     const md = Math.floor(tod / ms);
     const _bt = window.AudioChant ? window.AudioChant.beadCount(tod) : tod;
     const beadPos = _bt % ms || ms;
-    document.getElementById("jms").textContent = beadPos;
+    document.getElementById("jms").textContent = _bt === 0 ? 0 : beadPos;   // 0 before the first bead, not 108
     try { if (window.AudioChant) window.AudioChant.paintBead(); } catch (_e) {}
     const de = document.getElementById("mdots");
     if (de) {
@@ -3682,8 +3682,34 @@ const App = {
     const lBreakdownDetailEl = document.getElementById("lBreakdownDetail");
     if (lBreakdownDetailEl) lBreakdownDetailEl.textContent = this.formatLifetimeBreakdown(true).replace(/\+/g, " · ");
     this.updateTimerToday();
+    try { this._rjPaintCurQ(tod, ms, _bt); } catch (_qe) {}
     if (typeof renderBeadFrame === "function") renderBeadFrame(tod, curDt);
     uStats();
+  },
+
+  // Quality (Q) = Actual Jap Time (seconds) / names chanted, for the naam you are chanting now.
+  // Lifetime card = lifetime Q, Daily card = today's Q, left of Undo = current mala's Q.
+  // Same maths as the Statistics page (manual entries excluded); the live mala seconds are added.
+  _rjPaintCurQ(tod, ms, beadsNow) {
+    const m = this.S.japMode || "radha";
+    const names = { radha: "R", rv: "RV", kv: "KV", kaam: "KM", hk: "HK", ss: "SS", yg: "YG", vl: "VL", sr: "SR" };
+    const tag = names[m] || String(m).toUpperCase().slice(0, 3);
+    const tk = this.S.tk;
+    const th = this.getCurTimerHistory() || {};
+    const cn = this.getCurHistory() || {};
+    const key = (typeof _MANUAL_TYPE_KEYS !== "undefined" && _MANUAL_TYPE_KEYS.indexOf(m) >= 0) ? m : "radha";
+    const live = this.currentMalaSeconds || 0;
+    const fmtQ = (sec, cnt) => (cnt > 0 && sec > 0) ? (sec / cnt).toFixed(2) + "s" : "—";
+    const secTod = Math.max(0, (th[tk] || 0) - _manualSecondsFor(key, [tk])) + live;
+    const cntTod = Math.max(0, (cn[tk] || 0) - _manualCountFor(key, [tk]));
+    const secLt = Math.max(0, Object.values(th).reduce((x, y) => x + y, 0) - _manualSecondsFor(key)) + live;
+    const cntLt = Math.max(0, Object.values(cn).reduce((x, y) => x + y, 0) - _manualCountFor(key));
+    const lq = document.getElementById("lCurQ");
+    if (lq) lq.textContent = tag + " · Q " + fmtQ(secLt, cntLt);
+    const dq = document.getElementById("dCurQ");
+    if (dq) dq.textContent = tag + " · Q " + fmtQ(secTod, cntTod);
+    const mq = document.getElementById("dMalaQ");
+    if (mq) mq.textContent = "Q " + fmtQ(live, beadsNow % ms || (beadsNow > 0 ? ms : 0));
   },
 
   // ── Set wall-clock start for new mala if needed ──

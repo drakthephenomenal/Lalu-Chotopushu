@@ -316,6 +316,7 @@
           <div style="display:flex;align-items:center;margin-bottom:6px;">
             <div class="pl" style="flex:1;letter-spacing:2px">Daily</div>
             <div class="lbar-pct" style="color:var(--a2);font-size:15px;min-width:38px;text-align:right" id="dPct">0%</div>
+            <div id="dCurQ" aria-label="Today's quality (seconds per name) for the naam you are chanting" style="margin-left:8px;font-size:12px;font-weight:700;color:var(--gold,#FFD700);white-space:nowrap;text-align:right;"></div>
           </div>
           <div class="lbar-wrap">
             <div class="lbar-fill" id="dbarFill" style="background:linear-gradient(90deg,var(--a2),var(--a))"></div>
@@ -328,6 +329,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:2px;">
             <div class="pd" id="dDet" style="min-width:0;">— malas</div>
             <div class="daily-count-undo" style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+              <div id="dMalaQ" aria-hidden="true" style="font-size:11px;font-weight:700;color:var(--td);opacity:.9;white-space:nowrap;"></div>
               <div class="jms" id="jms" style="font-size:16px;line-height:1;text-shadow:0 0 8px rgba(255,215,0,0.6);">0</div>
               <button onclick="App.undo1()" aria-label="Undo" style="background:rgba(232,51,109,0.15);border:1px solid rgba(232,51,109,0.3);border-radius:7px;color:var(--rl);font-size:13px;width:24px;height:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;">↩</button>
             </div>
@@ -345,6 +347,7 @@
           <div style="display:flex;align-items:center;margin-bottom:6px;">
             <div class="pl" style="flex:1;letter-spacing:2px">Lifetime</div>
             <div class="lbar-pct" id="lPct" style="font-size:15px;min-width:38px;text-align:right">0%</div>
+            <div id="lCurQ" aria-label="Lifetime quality (seconds per name) for the naam you are chanting" style="margin-left:8px;font-size:12px;font-weight:700;color:var(--gold,#FFD700);white-space:nowrap;text-align:right;"></div>
           </div>
           <div class="lbar-wrap">
             <div class="lbar-fill" id="lbarFill"></div>

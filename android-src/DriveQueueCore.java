@@ -282,6 +282,7 @@ final class DriveQueueCore {
                 data.put("backupJson", json);
                 data.put("filename", meta.optString("filename"));
                 data.put("overwrite", meta.optBoolean("overwrite", false));
+                data.put("subfolder", "daily".equals(meta.optString("kind")) ? "Daily Backup" : "Session Backup");
                 String res = post("https://" + REGION + "-" + PROJECT_ID + ".cloudfunctions.net/driveBackupUpload",
                         "application/json", new JSONObject().put("data", data).toString(), idToken);
                 JSONObject body = new JSONObject(res);

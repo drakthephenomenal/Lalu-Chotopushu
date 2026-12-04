@@ -37,7 +37,10 @@ public class DriveQueuePlugin extends Plugin {
     public void schedule(PluginCall call) {
         int hour = call.getInt("hour", 21);
         int minute = call.getInt("minute", 0);
-        prefs().edit().putBoolean("enabled", true).putInt("hour", hour).putInt("minute", minute).apply();
+        SharedPreferences.Editor ed = prefs().edit().putBoolean("enabled", true).putInt("hour", hour).putInt("minute", minute);
+        // "Save" of a new daily time: today's daily backup counts as not done yet, so it runs again at the new time
+        if (Boolean.TRUE.equals(call.getBoolean("resetDaily", false))) ed.remove("lastDailyQueuedDate");
+        ed.apply();
         DriveQueueCore.scheduleDaily(getContext());
         if (DriveQueueCore.pendingCount(getContext()) > 0) DriveQueueCore.startUpload(getContext());
         call.resolve();

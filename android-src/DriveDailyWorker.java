@@ -32,7 +32,7 @@ public class DriveDailyWorker extends Worker {
             if (!uid.isEmpty() && snap.exists() && !today.equals(p.getString("lastDailyQueuedDate", ""))) {
                 String json = DriveQueueCore.readAll(snap);
                 if (json.length() > 2) {
-                    DriveQueueCore.enqueue(c, uid, DriveQueueCore.dailyFileName(), true, "daily", json);
+                    DriveQueueCore.enqueue(c, uid, DriveQueueCore.dailyFileName(), false, "daily", json);
                     p.edit().putString("lastDailyQueuedDate", today).apply();
                     DriveQueueCore.startUpload(c);
                 }

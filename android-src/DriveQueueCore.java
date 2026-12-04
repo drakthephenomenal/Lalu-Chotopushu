@@ -151,7 +151,12 @@ final class DriveQueueCore {
     static String dailyFileName() {
         Calendar n = Calendar.getInstance();
         String[] mon = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-        return "Jap_AutoDaily_" + n.get(Calendar.DAY_OF_MONTH) + mon[n.get(Calendar.MONTH)] + n.get(Calendar.YEAR) + ".json";
+        int h24 = n.get(Calendar.HOUR_OF_DAY);
+        int h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+        // e.g. Jap_4Dec2026,6.42pm_D.json  (D = daily; session backups use _S)
+        return String.format(Locale.US, "Jap_%d%s%d,%d.%02d%s_D.json",
+                n.get(Calendar.DAY_OF_MONTH), mon[n.get(Calendar.MONTH)], n.get(Calendar.YEAR),
+                h12, n.get(Calendar.MINUTE), h24 >= 12 ? "pm" : "am");
     }
 
     /**

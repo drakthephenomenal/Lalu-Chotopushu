@@ -16537,7 +16537,7 @@ async function _adUpload(kind) {
     const filename = _driveBackupFilename(kind === "daily" ? "D" : "S");
     const fn = firebase.app().functions().httpsCallable("driveBackupUpload");
     const res = await Promise.race([
-      fn({ backupJson: JSON.stringify(payload), filename, overwrite: false }),
+      fn({ backupJson: JSON.stringify(payload), filename, overwrite: false, subfolder: kind === "daily" ? "Daily Backup" : "Session Backup" }),
       new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), 60000)),
     ]);
     if (res && res.data && res.data.success) {

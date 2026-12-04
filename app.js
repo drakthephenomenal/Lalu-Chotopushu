@@ -30773,7 +30773,7 @@ function _renderVerse(idx, dir) {
     return (
       t.length > 0 &&
       !/^অর্থ২?\s*:/.test(t) &&
-      !(_currentStotramId === "rsn" && /^শব্দার্থ\s*:/.test(t)) &&
+      !((_currentStotramId === "rsn" || _currentStotramId === "rks") && /^শব্দার্থ\s*:/.test(t)) &&
       !(_cmOn(_currentStotramId) && /^(?:শব্দার্থ|शब्दार्थ)\s*:/.test(t)) &&
       !(_isAnuvadSt(_currentStotramId) && _GG_MEANING_RE.test(t)) &&
       !(isHindiRsn && /^(?:अर्थ|व्याख्या|शब्दार्थ)\s*:/.test(t))
@@ -30827,8 +30827,8 @@ function _renderVerse(idx, dir) {
           if (!hasTranslation || !_translationVisible) return "";
           return '<span class="lyr-line" style="color:' + _CM_BLUE + '">' + esc + "</span>";
         }
-        if (_currentStotramId === "rsn" && /^শব্দার্থ\s*:/.test(content.trim())) {
-          // Radha Sudha Nidhi (Bangla): word-by-word meaning, shown with the Bengali অর্থ: only
+        if ((_currentStotramId === "rsn" || _currentStotramId === "rks") && /^শব্দার্থ\s*:/.test(content.trim())) {
+          // Radha Sudha Nidhi + Radha Kripa Kataksha (Bangla): word-by-word meaning, shown with the Bengali অর্থ: only
           if (!hasTranslation || !_translationVisible || _translationLang !== "bn") return "";
           return _ggMeaningLineHtml(content);
         }
@@ -35085,6 +35085,47 @@ async function loadLeaderboard(period) {
 }
 
 /** Render leaderboard entries given raw Firestore docs */
+
+// ── Leaderboard: tap a stotram short code (HCJ, RKS…) → speech-bubble with the full name, right above it ──
+function lbStotramTip(ev, pid) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  var target = ev && (ev.currentTarget || ev.target);
+  if (!target || !target.getBoundingClientRect) return;
+  var old = document.getElementById("lb-st-tip");
+  var same = old && old._pid === pid && old._el === target;
+  if (old) old.remove();
+  if (same) return; // tapping the same code again just closes it
+  var full;
+  if (/^c_\d/.test(pid)) {
+    full = "Custom stotram (added by the devotee)";
+  } else {
+    var ent = null;
+    try { ent = (typeof STLIST !== "undefined" && STLIST.find(function (x) { return x.id === pid; })) || _liveStEntry(pid); } catch (_e) {}
+    try { full = ent ? stName(ent) : ""; } catch (_e2) { full = ""; }
+    if (!full) full = String(pid).toUpperCase();
+  }
+  var tip = document.createElement("div");
+  tip.id = "lb-st-tip";
+  tip._pid = pid; tip._el = target;
+  tip.className = "lb-st-tip";
+  tip.textContent = full;
+  tip.style.visibility = "hidden";
+  document.body.appendChild(tip);
+  var r = target.getBoundingClientRect();
+  var tw = tip.offsetWidth, th = tip.offsetHeight, vw = window.innerWidth;
+  var cx = r.left + r.width / 2;
+  var left = Math.max(8, Math.min(vw - tw - 8, cx - tw / 2));
+  var above = r.top - th - 12 >= 8;
+  tip.style.left = left + "px";
+  tip.style.top = (above ? r.top - th - 10 : r.bottom + 10) + "px";
+  tip.style.setProperty("--tail-x", Math.max(14, Math.min(tw - 14, cx - left)) + "px");
+  if (!above) tip.classList.add("lb-st-tip-below");
+  tip.style.visibility = "";
+  var close = function () { if (tip.parentNode) tip.remove(); document.removeEventListener("click", close, true); window.removeEventListener("scroll", close, true); };
+  setTimeout(function () { document.addEventListener("click", close, true); window.addEventListener("scroll", close, true); }, 0);
+  setTimeout(close, 5000);
+}
+
 function renderLeaderboard(docs, period) {
   const list = document.getElementById('lbList');
   const empty = document.getElementById('lbEmpty');
@@ -35617,7 +35658,8 @@ function renderLeaderboard(docs, period) {
       if (_pbk.length) {
         bdParts.push('📖 ' + _pbk.map(function (pid) {
           const nm = /^c_\d/.test(pid) ? 'CUSTOM' : String(pid).toUpperCase();
-          return nm + ' ' + _histFmtSec(d._padBy[pid]);
+          const _sid = String(pid).replace(/[^A-Za-z0-9_-]/g, '');
+          return '<span class="lb-st-code" onclick="lbStotramTip(event,\'' + _sid + '\')">' + nm + '</span> ' + _histFmtSec(d._padBy[pid]);
         }).join(' · '));
       }
     }

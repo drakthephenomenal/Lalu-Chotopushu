@@ -4535,6 +4535,10 @@ details.dd-kt>summary::after{content:' ▾';}
 .pc-hdr{justify-content:flex-start;text-align:left;}
 .pc-hdr .pl{text-align:left;flex:0 0 auto;}
 .pc-hdr #dCurQ,.pc-hdr #lCurQ{margin-left:auto;text-align:right;}
+/* Same header layout, enforced from CSS so it works even if an older index.html (inline flex:1 on the label) is still deployed. */
+.daily-bar-block .pl,.lifetime-bar-block .pl{flex:0 0 auto!important;text-align:left!important;}
+#dPct,#lPct{flex:0 0 auto!important;min-width:0!important;text-align:left!important;margin-left:8px!important;margin-right:0!important;}
+#dCurQ,#lCurQ{margin-left:auto!important;flex:0 0 auto!important;text-align:right!important;padding-left:6px;}
 
 /* ── Stats: normal + audio in ONE card with two options ── */
 .dc-tabs{margin:0 0 10px;}

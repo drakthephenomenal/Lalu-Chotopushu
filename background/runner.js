@@ -158,38 +158,6 @@ addEventListener("periodicSync", async (resolve, reject) => {
     // Background Runner already got safely into Firestore.
     await kvSet("bgsync_pending_since", "");
 
-    // Daily Google Drive backup — independent of the Firestore push above.
-    // Runs on the same periodicSync cycle (Android's WorkManager only
-    // wakes this task up roughly once every 24h per capacitor.config.json,
-    // so no extra date-gating is needed here). Wrapped in its own
-    // try/catch: a Drive failure (e.g. user never granted the drive.file
-    // scope, so nothing was staged, or a revoked/expired refresh token)
-    // must never break the Firestore fallback sync above.
-    try {
-      const driveBackupJson = await kvGet("bgsync_drive_payload");
-      if (driveBackupJson) {
-        // ── Custom time-of-day gating ──
-        const targetHour = parseInt((await kvGet("bgsync_drive_backup_hour")) ?? "3", 10);
-        const targetMinute = parseInt((await kvGet("bgsync_drive_backup_minute")) ?? "0", 10);
-        const now = new Date();
-        const nowMinutes = now.getHours() * 60 + now.getMinutes();
-        const targetMinutes = targetHour * 60 + targetMinute;
-        const withinWindow = Math.abs(nowMinutes - targetMinutes) <= 35;
-
-        const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-        const lastRunDate = await kvGet("bgsync_last_drive_backup_date");
-
-        if (withinWindow && lastRunDate !== today) {
-          const result = await callCloudFunction("driveBackupUpload", idToken, {
-            backupJson: driveBackupJson,
-          });
-          console.log("Background Drive backup:", result && result.success ? result.filename : result);
-          await kvSet("bgsync_last_drive_backup_date", today);
-        }
-      }
-    } catch (driveErr) {
-      console.warn("Background Drive backup failed (non-fatal):", driveErr && driveErr.message ? driveErr.message : driveErr);
-    }
 
     resolve();
   } catch (e) {

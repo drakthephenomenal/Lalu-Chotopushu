@@ -2231,6 +2231,10 @@ const App = {
       historyAudio28: this.S.historyAudio28 || {},
       timerAudio28: this.S.timerAudio28 || {},
       audioMode: !!this.S.audioMode,
+      // Auto Drive Backup settings — must be saved locally or they reset on every reopen
+      adOn: !!this.S.adOn,
+      adHour: this.S.adHour ?? 21,
+      adMinute: this.S.adMinute ?? 0,
       audioStopMalas: this.S.audioStopMalas || 0,
       audioStopSecs: this.S.audioStopSecs || 0,
       audioStopDaily: !!this.S.audioStopDaily,
@@ -16436,8 +16440,8 @@ async function connectDriveAccess() {
 //  • SESSION — every time the person leaves the app (goes to Home / another app / locks the
 //              phone) after chanting, and once on app open if the last session was never saved.
 // Files in Drive folder "Radha Jap BackUp":
-//    Jap_AutoDaily_<date>.json   one per day (re-tries overwrite the same file)
-//    Jap_AutoLatest.json         one rolling file, overwritten after every session
+//    Jap_<date>,<time>_D.json    daily backup  (D = daily)
+//    Jap_<date>,<time>_S.json    session backup (S = session)
 // Uses the same Cloud Function + Drive permission as the manual "Download Backup in Drive"
 // button, so no pop-ups: if permission is missing it just shows a note in Settings.
 // Works while the app is open / being used (no hidden background service).
@@ -16504,7 +16508,7 @@ async function _adNativeTick(reason) {
     if (_adGet("stagedSig") !== sig) { await dq.stageSnapshot({ json }); _adSet("stagedSig", sig); }
     // a finished session (left the app / unsaved one found on open) → its own backup file
     if ((reason === "leave" || reason === "open" || reason === "enable") && _adGet("sig") !== sig) {
-      await dq.enqueue({ filename: _driveBackupFilename(), json, overwrite: false });
+      await dq.enqueue({ filename: _driveBackupFilename("S"), json, overwrite: false });
       _adSet("sig", sig);
     }
     await dq.kick();
@@ -16530,10 +16534,10 @@ async function _adUpload(kind) {
   try {
     const payload = _buildBackupPayload();
     const sig = _adSigOf(payload);
-    const filename = kind === "daily" ? "Jap_AutoDaily_" + _adDateLabel() + ".json" : "Jap_AutoLatest.json";
+    const filename = _driveBackupFilename(kind === "daily" ? "D" : "S");
     const fn = firebase.app().functions().httpsCallable("driveBackupUpload");
     const res = await Promise.race([
-      fn({ backupJson: JSON.stringify(payload), filename, overwrite: true }),
+      fn({ backupJson: JSON.stringify(payload), filename, overwrite: false }),
       new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), 60000)),
     ]);
     if (res && res.data && res.data.success) {
@@ -16570,8 +16574,8 @@ async function autoDriveTick(reason) {
     if (reason !== "online" && reason !== "enable" && now - (+_adGet("fail") || 0) < 5 * 60 * 1000) return;
 
     if (_adDailyDue()) {
-      // the daily file is a full backup; also refresh the rolling "Latest" file so it is never older than the daily one
-      if (await _adUpload("daily")) await _adUpload("session");
+      // the daily file is already a full backup (and marks everything as saved), so no second "session" copy
+      if (await _adUpload("daily")) _adSet("sessAt", Date.now());
       return;
     }
 
@@ -16605,7 +16609,7 @@ function renderAutoDriveUI() {
   const row = document.getElementById("autoDriveTimeRow");
   if (row) row.style.display = on ? "flex" : "none";
   const inp = document.getElementById("autoDriveTime");
-  if (inp && document.activeElement !== inp) {
+  if (inp && document.activeElement !== inp && inp.dataset.dirty !== "1") {   // don't overwrite a time that is picked but not saved yet
     inp.value = String(App.S.adHour ?? 21).padStart(2, "0") + ":" + String(App.S.adMinute ?? 0).padStart(2, "0");
   }
   const st = document.getElementById("autoDriveStatus");
@@ -16659,17 +16663,35 @@ async function toggleAutoDrive() {
   try { if (typeof fbPushFull === "function") fbPushFull().catch(() => {}); } catch (_e) {}
 }
 
-function saveAutoDriveTime(el) {
+// Called by the Save button next to the time picker. Saving a time re-arms TODAY's daily backup,
+// so e.g. 6:43 PM (already backed up) → changed to 9:03 PM backs up again at 9:03 PM the same day.
+async function saveAutoDriveTime() {
+  const el = document.getElementById("autoDriveTime");
   const v = el && el.value;
-  if (!v) return;
+  if (!v) { toast("Pick a time first"); return; }
   const [hh, mm] = v.split(":").map((n) => parseInt(n, 10));
   if (Number.isNaN(hh) || Number.isNaN(mm)) return;
   App.S.adHour = hh;
   App.S.adMinute = mm;
   App.save();
-  toast("Daily Drive backup time set to " + _adFmtTime(new Date().setHours(hh, mm, 0, 0)).replace("Today ", ""));
-  if (_adDQ()) _adNativeSync(true).catch(() => {});   // re-schedules the native daily job
-  else autoDriveTick("timer");   // if that time has already passed today and nothing was saved yet, it goes now
+  if (el) delete el.dataset.dirty;
+  _adSet("daily", 0);   // web/PWA: today's daily backup counts as not done yet
+  const label = _adFmtTime(new Date().setHours(hh, mm, 0, 0)).replace("Today ", "");
+  toast("✅ Daily Drive backup time saved: " + label);
+  if (_adDQ()) {
+    try {
+      const dq = _adDQ();
+      if (typeof fbUser !== "undefined" && fbUser && fbUser.refreshToken) {
+        await dq.setAuth({ uid: fbUser.uid, refreshToken: fbUser.refreshToken });
+        // stage the newest snapshot so the daily job backs up current data, then re-arm + reschedule
+        try { const payload = _buildBackupPayload(); await dq.stageSnapshot({ json: JSON.stringify(payload) }); _adSet("stagedSig", _adSigOf(payload)); } catch (_e) {}
+        await dq.schedule({ hour: hh, minute: mm, resetDaily: true });
+      }
+    } catch (_e) {}
+  } else if (App.S.adOn) {
+    autoDriveTick("timer");   // if the new time has already passed today it goes now, otherwise at that time
+  }
+  try { renderAutoDriveUI(); } catch (_e) {}
   try { if (typeof fbPushFull === "function") fbPushFull().catch(() => {}); } catch (_e) {}
 }
 
@@ -16700,13 +16722,15 @@ function saveAutoDriveTime(el) {
 
 // Backup file name, short and easy to read: "Jap_16Jan2026,5.20am.json"
 // (DEVICE local time, 12-hour clock, so it matches what the person sees on their own clock).
-function _driveBackupFilename() {
+// suffix (optional): "S" = automatic session backup, "D" = automatic daily backup
+//   → "Jap_4Dec2026,6.42pm_S.json" / "Jap_4Dec2026,6.42pm_D.json"
+function _driveBackupFilename(suffix) {
   const d = new Date();
   const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
   const h24 = d.getHours();
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   const mm = String(d.getMinutes()).padStart(2, "0");
-  return `Jap_${d.getDate()}${mon}${d.getFullYear()},${h12}.${mm}${h24 >= 12 ? "pm" : "am"}.json`;
+  return `Jap_${d.getDate()}${mon}${d.getFullYear()},${h12}.${mm}${h24 >= 12 ? "pm" : "am"}${suffix ? "_" + suffix : ""}.json`;
 }
 
 // Manual "Backup Now" button (Settings > Cloud Sync & Backup). Always
@@ -18300,7 +18324,7 @@ function confirmSignOutWithBackupWarning() {
   } else {
     // Fallback only if the modal markup is somehow missing from this build.
     if (window.confirm("Signing out clears this device's local data. Continue?")) {
-      fbSignOut();
+      _confirmSignOutProceed();
     }
   }
 }
@@ -18310,9 +18334,131 @@ function _dismissSignOutWarning() {
   if (modal) modal.style.display = "none";
 }
 
-function _confirmSignOutProceed() {
+// ── Upload the pending Drive backup BEFORE signing out ──
+// fbSignOut() calls DriveQueue.clearAuth(), which deletes anything still waiting in the native queue,
+// so a backup that has not finished uploading would be lost. We show ⏳ "Uploading backup…", wait until
+// the queue is empty, show ✅, and only then sign out.
+// Resolves { ok:true } or { ok:false, reason: "offline" | "noperm" | "timeout" | "error" }.
+async function _flushBackupBeforeSignOut() {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const MAX_MS = 60000;
+  const t0 = Date.now();
+  try {
+    if (navigator.onLine === false) return { ok: false, reason: "offline" };
+    const dq = _adDQ();
+    if (dq) {
+      // Android app: queue the newest snapshot (if it changed) and start the upload job now.
+      await _adNativeTick("leave");
+      while (Date.now() - t0 < MAX_MS) {
+        const st = await dq.status();
+        if (!(st.pending > 0)) return { ok: true };
+        if (st.lastError && /not_authorized|refresh_failed/.test(st.lastError)) return { ok: false, reason: "noperm" };
+        if (navigator.onLine === false) return { ok: false, reason: "offline" };
+        try { await dq.kick(); } catch (_e) {}
+        await sleep(800);
+      }
+      return { ok: false, reason: "timeout" };
+    }
+    // Web / PWA: upload directly when something changed since the last saved copy.
+    if (_adGet("sig") === _adSigOf(_buildBackupPayload())) return { ok: true };
+    while (_adBusy && Date.now() - t0 < MAX_MS) await sleep(300);   // let a running upload finish first
+    if (_adGet("sig") === _adSigOf(_buildBackupPayload())) return { ok: true };
+    if (await _adUpload("session")) return { ok: true };
+    if (navigator.onLine === false) return { ok: false, reason: "offline" };
+    if (!_driveAllowed()) return { ok: false, reason: "noperm" };
+    return { ok: false, reason: "error" };
+  } catch (_e) {
+    return { ok: false, reason: "error" };
+  }
+}
+
+function _signOutBackupOverlay() {
+  let ov = document.getElementById("rjSignOutBackup");
+  if (ov) return ov;
+  if (!document.getElementById("rjSignOutBackupCss")) {
+    const st = document.createElement("style");
+    st.id = "rjSignOutBackupCss";
+    st.textContent =
+      "@keyframes rjSoSpin{to{transform:rotate(360deg)}}" +
+      "@keyframes rjSoPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.18);opacity:1}100%{transform:scale(1)}}" +
+      "#rjSignOutBackup .rjSoSpin{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,215,0,.22);border-top-color:#FFD700;animation:rjSoSpin .9s linear infinite}" +
+      "#rjSignOutBackup .rjSoTick{font-size:46px;line-height:46px;animation:rjSoPop .45s ease-out both}";
+    document.head.appendChild(st);
+  }
+  ov = document.createElement("div");
+  ov.id = "rjSignOutBackup";
+  ov.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;padding:20px";
+  ov.innerHTML =
+    '<div style="max-width:320px;width:100%;background:#0b1030;border:1px solid rgba(255,215,0,0.35);border-radius:14px;padding:22px;text-align:center;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,0.5)">' +
+    '<div id="rjSoIcon" style="height:46px;display:flex;align-items:center;justify-content:center"></div>' +
+    '<div id="rjSoTitle" style="margin-top:14px;font-size:15px;font-weight:700;color:#FFD700"></div>' +
+    '<div id="rjSoMsg" style="margin-top:6px;font-size:12.5px;line-height:1.5;color:rgba(255,255,255,0.72)"></div>' +
+    '<div id="rjSoBtns" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"></div>' +
+    '</div>';
+  document.body.appendChild(ov);
+  return ov;
+}
+function _signOutBackupSet(state, title, msg, buttons) {
+  const ov = _signOutBackupOverlay();
+  const icon = ov.querySelector("#rjSoIcon");
+  icon.innerHTML = state === "spin" ? '<div class="rjSoSpin"></div>'
+    : state === "ok" ? '<div class="rjSoTick">✅</div>'
+    : '<div class="rjSoTick">⚠️</div>';
+  ov.querySelector("#rjSoTitle").textContent = title;
+  ov.querySelector("#rjSoMsg").textContent = msg || "";
+  const box = ov.querySelector("#rjSoBtns");
+  box.innerHTML = "";
+  (buttons || []).forEach((b) => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.textContent = b.label;
+    el.style.cssText = "padding:10px 12px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;" + (b.danger
+      ? "background:linear-gradient(135deg,rgba(255,107,107,0.35),rgba(220,60,60,0.25));color:#ff9d9d;border:1px solid rgba(255,107,107,0.5)"
+      : "background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.2)");
+    el.addEventListener("click", b.onClick);
+    box.appendChild(el);
+  });
+}
+function _signOutBackupClose() {
+  const ov = document.getElementById("rjSignOutBackup");
+  if (ov) ov.remove();
+}
+
+let _soRunId = 0;
+async function _confirmSignOutProceed() {
   _dismissSignOutWarning();
-  fbSignOut();
+  // Automatic backup off (or not signed in / data not ready) → nothing to wait for.
+  let needFlush = false;
+  try { needFlush = !!_adReady(); } catch (_e) {}
+  if (!needFlush) { fbSignOut(); return; }
+
+  const run = ++_soRunId;
+  const finish = () => { _signOutBackupClose(); fbSignOut(); };
+  const cancel = () => { _soRunId++; _signOutBackupClose(); };
+  const reasonText = {
+    offline: "You're offline, so the backup could not be uploaded.",
+    noperm: "Google Drive permission is missing, so the backup could not be uploaded.",
+    timeout: "The upload is taking too long.",
+    error: "The backup could not be uploaded.",
+  };
+  const attempt = async () => {
+    _signOutBackupSet("spin", "Uploading backup…", "Please wait — signing out right after it finishes.", [
+      { label: "Skip & sign out", danger: true, onClick: () => { _soRunId++; finish(); } },
+    ]);
+    const res = await _flushBackupBeforeSignOut();
+    if (run !== _soRunId) return;   // user skipped / cancelled meanwhile
+    if (res.ok) {
+      _signOutBackupSet("ok", "Backup uploaded", "Signing out…", []);
+      setTimeout(() => { if (run === _soRunId) finish(); }, 900);
+    } else {
+      _signOutBackupSet("warn", "Backup not uploaded", (reasonText[res.reason] || reasonText.error) + " Signing out now will lose the waiting backup.", [
+        { label: "Try again", onClick: attempt },
+        { label: "Sign out anyway", danger: true, onClick: () => { _soRunId++; finish(); } },
+        { label: "Cancel", onClick: cancel },
+      ]);
+    }
+  };
+  attempt();
 }
 
 
@@ -18837,6 +18983,9 @@ async function _fbPushFullInner() {
     milestones: App.S.milestones || { reached: {}, lastChecked: 0 },
     msConsider: App.S.msConsider || { radha: true, rv: true, hk: true, kv: true, ss: true, ram: true, sr: true, rm: true, nr: true, n28: true },
     lbOptIn: App.S.lbOptIn || false,
+    adOn: !!App.S.adOn,
+    adHour: App.S.adHour ?? 21,
+    adMinute: App.S.adMinute ?? 0,
     favPads: App.S.favPads || {},
     driveSrvOK: !!App.S.driveSrvOK,
     driveGranted: !!(App.S.driveGranted || App.S.driveSrvOK),

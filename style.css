@@ -4983,3 +4983,23 @@ html body:not(.ramanuj-branch) .photo-settings-card:has(#photoStripRamanuj) { di
 .pw-wrap > input{width:100%;box-sizing:border-box}
 .pw-eye{position:absolute;right:6px;top:0;bottom:0;width:40px;border:0;background:transparent;color:var(--td,#9aa4cf);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pw-eye:active{color:var(--tl,#fff)}
+
+/* ── Daily & Lifetime stat lines: ONE identical font (same as the "17K 496 / 13Cr" count line) ── */
+#vj .lifetime-bar-block .lt-row,
+#vj .lifetime-bar-block .lt-row *,
+#vj .lifetime-bar-block #lDet,
+#vj .daily-bar-block #dDet,
+#vj .daily-bar-block #dMalaQ,
+#vj .daily-bar-block #dMalaQ *{
+  font-family:'EB Garamond',serif !important;
+  font-size:10px;
+  letter-spacing:0.3px !important;
+  font-weight:700 !important;
+  line-height:1.3 !important;
+  opacity:1 !important;
+}
+#vj .lifetime-bar-block .lt-m{opacity:1 !important;}
+/* lines sit directly under each other: no extra gap before the total line */
+#vj .lifetime-bar-block #lBreakdownTotal{margin:2px 0 0 0 !important;}
+#vj .lifetime-bar-block #lDet{margin:0 !important;}
+#vj .daily-bar-block #dMalaQ{margin-top:2px !important;}

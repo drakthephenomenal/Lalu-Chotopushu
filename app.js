@@ -35170,10 +35170,8 @@ function _lbGetPeriodKeys(period) {
 
 /** Format large jap counts with K/L abbreviations */
 function _lbFmtJap(n) {
-  if (!n) return '0';
-  if (n >= 10000000) return (n/10000000).toFixed(1).replace(/\.0$/,'') + ' Cr';
-  if (n >= 100000)   return (n/100000).toFixed(1).replace(/\.0$/,'')  + ' L';
-  if (n >= 1000)     return (n/1000).toFixed(1).replace(/\.0$/,'')    + 'K';
+  // EXACT jap count (no K / L / Cr rounding), Indian digit grouping: 17,388  /  1,25,40,000
+  n = Math.round(Number(n) || 0);
   return n.toLocaleString('en-IN');
 }
 

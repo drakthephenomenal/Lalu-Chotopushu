@@ -35101,7 +35101,11 @@ function lbStotramTip(ev, pid) {
   } else {
     var ent = null;
     try { ent = (typeof STLIST !== "undefined" && STLIST.find(function (x) { return x.id === pid; })) || _liveStEntry(pid); } catch (_e) {}
-    try { full = ent ? stName(ent) : ""; } catch (_e2) { full = ""; }
+    try {
+      // Follow the app's main language (chosen at first open / Settings), not the per-section override
+      var _hi = (App && App.S && App.S.stotramLang) === "hi";
+      full = ent ? ((_hi && ent.nameHi) ? ent.nameHi : (ent.name || ent.nameHi || "")) : "";
+    } catch (_e2) { full = ""; }
     if (!full) full = String(pid).toUpperCase();
   }
   var tip = document.createElement("div");

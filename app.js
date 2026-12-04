@@ -31201,6 +31201,7 @@ function closeLyrics() {
   _lyrDriveRemove();
   try { _hcjWarmForFolder(window._stActiveFolder); } catch (_e) {}
   _hcjGroup = null;
+  _hcjGrpLoop = null;
   try { _gpClose(); var _gpb = document.getElementById('gp-open-btn'); if (_gpb) _gpb.remove(); } catch (_e) {}
   _verses = [];
   _verseIdx = 0;
@@ -31227,6 +31228,28 @@ function closeLyrics() {
 
 // HCJ AUDIO ENGINE
 var _hcjGroup = null; // { id, s, e, loop } — active group in the right-side group bar (null = off)
+// GROUP LOOP for chapter/section groups (Bhagavad Gita chapter, Sevak Vani section …): plays the verses of the
+// open group one after another and wraps from the last verse back to the first — the group equivalent of the
+// single-verse 🔁 loop. Stored as a key of the group it was switched on for, so it switches itself off as soon as
+// another chapter/section (or stotram) is opened.
+var _hcjGrpLoop = null;
+function _hcjGrpKey() {
+  if (!_currentStotramId) return null;
+  var cfg = _AUDIO_STOTRAMS[_currentStotramId];
+  if (!cfg || cfg.timed || cfg.sectioned) return null;
+  if (cfg.chapterAudio) return window._bgChapterNum ? _currentStotramId + ":ch" + window._bgChapterNum : null;
+  if (window.StotramSections && window.StotramSections.isSectioned(_currentStotramId) && window.StotramSections.inSectionView())
+    return _currentStotramId + ":sec" + (window._stSecIdx == null ? "" : window._stSecIdx);
+  return null;
+}
+function _hcjGrpLoopAvail() { return !!_hcjGrpKey() && !!_verses && _verses.length > 0; }
+function _hcjGrpLoopOn() { var k = _hcjGrpKey(); return !!(k && _hcjGrpLoop === k); }
+function _hcjToggleGrpLoop() {
+  if (!_hcjGrpLoopAvail()) return;
+  if (_hcjGrpLoopOn()) { _hcjGrpLoop = null; }
+  else { _hcjGrpLoop = _hcjGrpKey(); _hcjMode = "continue"; if (_hcjAudio) _hcjAudio.loop = false; }   // group loop replaces single-verse loop
+  _hcjSyncUI();
+}
 var _hcjAudio = null,
   _hcjMode = "continue",
   _hcjPlaying = false,
@@ -32323,6 +32346,14 @@ function _hcjPlayVerse(idx) {
         return;
       }
     }
+    // Group loop (chapter / section): after the last verse, start again from the first.
+    if (_hcjGrpLoopOn() && !_g && _hcjMode !== "loop") {
+      var _gl = idx + 1 < _verses.length ? idx + 1 : 0;
+      _verseIdx = _gl;
+      if (_gl !== idx) { try { _renderVerse(_verseIdx, _gl > idx ? 1 : -1); } catch (_e) {} }
+      _hcjPlayVerse(_verseIdx);
+      return;
+    }
     if (_hcjMode === "continue" && !_g && idx + 1 < _verses.length) {
       _verseIdx = idx + 1;
       try { _renderVerse(_verseIdx, 1); } catch (_e) {}   // page may not be drawn while the screen is off
@@ -32393,6 +32424,7 @@ function _hcjTogglePlay() {
 function _hcjSetMode(mode) {
   // Toggle off back to manual if the same mode button is tapped again
   _hcjMode = _hcjMode === mode ? "manual" : mode;
+  _hcjGrpLoop = null;   // picking a single-verse mode ends the group loop
   if (_hcjAudio) _hcjAudio.loop = _hcjMode === "loop";
   _hcjSyncUI();
 }
@@ -32446,10 +32478,13 @@ function _hcjSyncUI() {
   var pa = document.getElementById("hcj-pause-btn");
   if (pa) pa.classList.toggle("hcj-btn-dim", !_hcjPlaying);
   // mode buttons
+  var _grpOn = _hcjGrpLoopOn();
   ["loop", "continue"].forEach(function (m) {
     var b = document.getElementById("hcj-mode-" + m);
-    if (b) b.classList.toggle("hcj-mode-active", _hcjMode === m);
+    if (b) b.classList.toggle("hcj-mode-active", _hcjMode === m && !_grpOn);
   });
+  var _gb = document.getElementById("hcj-mode-grp");
+  if (_gb) _gb.classList.toggle("hcj-mode-active", _grpOn);
   _hcjSyncMiniPlayer();
 }
 function _hcjRenderPlayer(idx) {
@@ -32637,16 +32672,23 @@ function _hcjRenderPlayer(idx) {
     { k: "loop", i: "\uD83D\uDD01", t: "লুপ (একই পদ)" },
     { k: "continue", i: "\u23ED", t: "ক্রমাগত (পরবর্তী পদ)" },
   ];
+  // Group loop (🔁 + ∞): only where a group exists — an open Gita chapter / Sevak Vani section.
+  if (_hcjGrpLoopAvail()) {
+    modes.push({ k: "grp", i: "🔁∞", t: _currentStotramId === "bg" ? "গ্রুপ লুপ (পুরো অধ্যায়)" : "গ্রুপ লুপ (পুরো বিভাগ)" });
+  }
   modes.forEach(function (m) {
     var b = document.createElement("button");
     b.id = "hcj-mode-" + m.k;
+    var _on = m.k === "grp" ? _hcjGrpLoopOn() : (_hcjMode === m.k && !_hcjGrpLoopOn());
     b.className =
       "hcj-mini-btn hcj-mode-btn" +
-      (_hcjMode === m.k ? " hcj-mode-active" : "");
+      (_on ? " hcj-mode-active" : "");
     b.textContent = m.i;
     b.title = m.t;
+    b.setAttribute("aria-label", m.t);
     b.onclick = function () {
-      _hcjSetMode(m.k);
+      if (m.k === "grp") _hcjToggleGrpLoop();
+      else _hcjSetMode(m.k);
     };
     row.appendChild(b);
   });

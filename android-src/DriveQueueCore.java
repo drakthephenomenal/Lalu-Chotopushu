@@ -226,13 +226,44 @@ final class DriveQueueCore {
                 text = bo.toString("UTF-8");
             }
             if (code >= 500 || code == 429 || code == 408) throw new RetryLater("HTTP " + code);
-            if (code >= 400) throw new Exception("HTTP " + code + " " + (text.length() > 200 ? text.substring(0, 200) : text));
+            if (code >= 400) throw new Exception(describeHttpError(urlStr, code, text));
             return text;
         } catch (java.io.IOException io) {
             throw new RetryLater(String.valueOf(io.getMessage()));
         } finally {
             if (con != null) con.disconnect();
         }
+    }
+
+    /** Compact, diagnosis-friendly error: which call failed + Google's status/reason/message. */
+    private static String describeHttpError(String urlStr, int code, String text) {
+        String where = urlStr.contains("securetoken") ? "securetoken"
+                : urlStr.contains("driveBackupUpload") ? "driveBackupUpload" : "other";
+        StringBuilder sb = new StringBuilder("HTTP ").append(code).append(" [").append(where).append("]");
+        try {
+            JSONObject err = new JSONObject(text).optJSONObject("error");
+            if (err != null) {
+                sb.append(" status=").append(err.optString("status"));
+                sb.append(" msg=").append(err.optString("message"));
+                org.json.JSONArray det = err.optJSONArray("details");
+                if (det != null) {
+                    for (int i = 0; i < det.length(); i++) {
+                        JSONObject d = det.optJSONObject(i);
+                        if (d == null) continue;
+                        if (d.has("reason")) sb.append(" reason=").append(d.optString("reason"));
+                        if (d.has("domain")) sb.append(" domain=").append(d.optString("domain"));
+                        JSONObject md = d.optJSONObject("metadata");
+                        if (md != null) {
+                            if (md.has("service")) sb.append(" service=").append(md.optString("service"));
+                            if (md.has("consumer")) sb.append(" consumer=").append(md.optString("consumer"));
+                        }
+                    }
+                }
+                return sb.length() > 500 ? sb.substring(0, 500) : sb.toString();
+            }
+        } catch (Exception ignore) { /* not JSON — fall through to raw text */ }
+        String t = text == null ? "" : text.replaceAll("\\s+", " ");
+        return sb.append(" ").append(t.length() > 300 ? t.substring(0, 300) : t).toString();
     }
 
     private static String freshIdToken(String refreshToken) throws Exception {

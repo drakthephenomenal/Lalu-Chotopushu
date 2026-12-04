@@ -1735,3 +1735,15 @@ div:has(> #lCurQ) > .lbar-pct, div:has(> #dCurQ) > .lbar-pct { flex: 0 0 auto; }
   text-align: right !important; white-space: nowrap; overflow: hidden; text-overflow: clip;
 }
 #lCurQ:empty, #dCurQ:empty { display: none; }
+
+/* ═══ Q text: small enough to stay on the header line (wrap above is only a last-resort safety) ═══
+   Font scales with the box width (container query), 8px … 10.5px, so "RV · Q 2.23s" sits beside the % on phones. */
+#dailyPcText, .lifetime-bar-block .pc-text { container-type: inline-size; }
+div:has(> #lCurQ) > .pl, div:has(> #dCurQ) > .pl { letter-spacing: 1.2px !important; }
+div:has(> #lCurQ) > .lbar-pct, div:has(> #dCurQ) > .lbar-pct { font-size: 14px !important; min-width: 0 !important; }
+#lCurQ, #dCurQ { font-size: 9px !important; margin-left: 6px !important; letter-spacing: 0; }
+@supports (font-size: 1cqw) {
+  #lCurQ, #dCurQ { font-size: clamp(8px, 5.2cqw, 10.5px) !important; }
+}
+div:has(> #lCurQ), div:has(> #dCurQ) { column-gap: 6px; }
+#lCurQ, #dCurQ { margin-left: auto !important; }

@@ -367,6 +367,11 @@ echo "  installed PowerPermissionsPlugin.java"
 cp "android-src/MediaKeepAlivePlugin.java" "$MAIN_ACTIVITY_DIR/MediaKeepAlivePlugin.java"
 cp "android-src/MediaKeepAliveService.java" "$MAIN_ACTIVITY_DIR/MediaKeepAliveService.java"
 echo "  installed MediaKeepAlivePlugin.java + MediaKeepAliveService.java"
+# Offline-safe Google Drive backup queue (WorkManager): uploads when internet returns, app open or closed.
+for f in DriveQueueCore DriveQueuePlugin DriveUploadWorker DriveDailyWorker; do
+  cp "android-src/$f.java" "$MAIN_ACTIVITY_DIR/$f.java"
+done
+echo "  installed DriveQueue plugin + workers (offline-safe Drive backup)"
 
 # Colour-logo server alerts (data-only push): RjapMessagingService extends the Capacitor Firebase Messaging
 # service, so only install it when that plugin class is really there.
@@ -399,6 +404,7 @@ public class MainActivity extends BridgeActivity {
         // Plugins must be registered before super.onCreate().
         registerPlugin(PowerPermissionsPlugin.class);
         registerPlugin(MediaKeepAlivePlugin.class);
+        registerPlugin(DriveQueuePlugin.class);
         super.onCreate(savedInstanceState);
         WebSettings st = this.bridge.getWebView().getSettings();
         st.setTextZoom(100);
@@ -453,6 +459,12 @@ if ! grep -q "play-services-auth" "$APP_GRADLE"; then
   echo "  added play-services-auth to app/build.gradle"
 else
   echo "  play-services-auth already present"
+fi
+
+# DriveQueue plugin/workers use WorkManager directly (queued Drive backups upload when internet returns)
+if ! grep -q "androidx.work:work-runtime" "$APP_GRADLE"; then
+  sed -i '/dependencies {/a\    implementation "androidx.work:work-runtime:2.10.0"' "$APP_GRADLE"
+  echo "  added androidx.work:work-runtime to app/build.gradle"
 fi
 
 # RjapMessagingService needs firebase-messaging on the APP classpath

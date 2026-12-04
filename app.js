@@ -2012,9 +2012,9 @@ const App = {
     stotramLang: "bn",  // Stotram list names + lyrics script: "hi" (Hindi/Devanagari) or "bn" (Bangla)
     lbOptIn: false,        // leaderboard opt-in
     lbDisplayName: "",     // leaderboard display name
-    driveBackupDailyEnabled: false,  // opt-in daily auto-backup to Google Drive
-    driveBackupHour: 3,    // 0-23, device-local time — default 3 AM
-    driveBackupMinute: 0,  // 0-59
+    adOn: false,           // automatic Google Drive backup (daily + after each session) — opt-in
+    adHour: 21,            // daily backup time, device-local (0-23)
+    adMinute: 0,           // 0-59
     driveSrvOK: false,     // Drive upload permission saved on the server (synced across devices)
     driveGranted: false,   // Drive was allowed at least once on any device/browser (synced) -> never show first-login card again
     favPads: {},           // ★ favourite pads: { stotramId: [verse indexes] }
@@ -15484,16 +15484,6 @@ function fbInit() {
       // N&M tab and drop the cached links whenever auth state flips.
       _msVidCache = null;
       if (typeof renderMilestonesTab === "function") renderMilestonesTab();
-      // Foreground catch-up for the daily Google Drive backup. Moved here
-      // (instead of the "load" handler) because fbUser is only ever set
-      // inside this callback — calling checkDailyDriveBackupCatchUp() from
-      // "load" ran before fbInit() had registered this listener, so fbUser
-      // was always still null and the check silently no-opped on every
-      // app open. Firing it here, now that fbUser is actually populated,
-      // is what makes the catch-up run at all.
-      if (user && typeof checkDailyDriveBackupCatchUp === "function") {
-        checkDailyDriveBackupCatchUp();
-      }
       if (user && _isNativeApp()) _syncDriveStatusFromServer(user.uid).catch(() => {});
       // Stage auth info for the native Background Runner (hourly sync while
       // the app is fully closed). CapacitorKV is a separate, tiny key-value
@@ -16437,6 +16427,277 @@ async function connectDriveAccess() {
   }
 }
 
+
+// ═══════════════════════════════════════════════════════════════════
+// AUTOMATIC GOOGLE DRIVE BACKUP  (opt-in: Settings > Auto Drive Backup)
+//  • DAILY   — once a day at the time the person saved. If the phone is offline (or the
+//              app was closed) then, it uploads the moment internet / the app is back that
+//              same day (or the next time, for a missed day).
+//  • SESSION — every time the person leaves the app (goes to Home / another app / locks the
+//              phone) after chanting, and once on app open if the last session was never saved.
+// Files in Drive folder "Radha Jap BackUp":
+//    Jap_AutoDaily_<date>.json   one per day (re-tries overwrite the same file)
+//    Jap_AutoLatest.json         one rolling file, overwritten after every session
+// Uses the same Cloud Function + Drive permission as the manual "Download Backup in Drive"
+// button, so no pop-ups: if permission is missing it just shows a note in Settings.
+// Works while the app is open / being used (no hidden background service).
+// ═══════════════════════════════════════════════════════════════════
+let _adBusy = false;
+function _adKey(n) { return "rjap_ad_" + ((typeof fbUser !== "undefined" && fbUser && fbUser.uid) || "x") + "_" + n; }
+function _adGet(n) { try { return localStorage.getItem(_adKey(n)); } catch (_e) { return null; } }
+function _adSet(n, v) { try { localStorage.setItem(_adKey(n), String(v)); } catch (_e) {} }
+function _adToday() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function _adDateLabel() {
+  const d = new Date();
+  return d.getDate() + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + d.getFullYear();
+}
+function _adSigOf(payload) {
+  const s = JSON.stringify({ ...payload, _exported: 0 });   // ignore the changing export timestamp
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return s.length + ":" + h;
+}
+function _adReady() {
+  if (typeof App === "undefined" || !App || !App.S || !App.S.adOn) return false;
+  if (typeof fbUser === "undefined" || !fbUser) return false;
+  if (typeof isGhostMode === "function" && isGhostMode()) return false;
+  if (typeof _rjapDataReady === "function" && !_rjapDataReady()) return false;   // never back up half-loaded data
+  if (typeof firebase === "undefined") return false;
+  return true;
+}
+function _adDailyDue() {
+  const now = new Date();
+  const target = (App.S.adHour ?? 21) * 60 + (App.S.adMinute ?? 0);
+  if (now.getHours() * 60 + now.getMinutes() < target) return false;   // chosen time not reached yet today
+  return _adGet("daily") !== _adToday();
+}
+function _adSetStatus(kind, msg) {
+  _adSet("status", JSON.stringify({ kind, msg: msg || "", at: Date.now() }));
+  try { renderAutoDriveUI(); } catch (_e) {}
+}
+
+
+// ── Android app: offline-safe queue (native WorkManager job, see android-src/DriveQueue*.java) ──
+// Each finished session is saved on the phone as its own backup file and uploaded, oldest first,
+// the moment internet is available — even when the app is closed (like WhatsApp / Messenger).
+function _adDQ() {
+  try { return (_isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.DriveQueue) || null; } catch (_e) { return null; }
+}
+async function _adNativeSync(withSchedule) {
+  const dq = _adDQ();
+  if (!dq || typeof fbUser === "undefined" || !fbUser || !fbUser.refreshToken) return false;
+  await dq.setAuth({ uid: fbUser.uid, refreshToken: fbUser.refreshToken });
+  if (withSchedule) await dq.schedule({ hour: App.S.adHour ?? 21, minute: App.S.adMinute ?? 0 });
+  return true;
+}
+async function _adNativeTick(reason) {
+  const dq = _adDQ();
+  try {
+    if (!(await _adNativeSync(reason === "open" || reason === "enable"))) { _adSetStatus("fail", "not signed in on this device"); return; }
+    const payload = _buildBackupPayload();
+    const sig = _adSigOf(payload);
+    const json = JSON.stringify(payload);
+    // keep the newest full snapshot on the phone: the daily job uploads it even if the app is closed
+    if (_adGet("stagedSig") !== sig) { await dq.stageSnapshot({ json }); _adSet("stagedSig", sig); }
+    // a finished session (left the app / unsaved one found on open) → its own backup file
+    if ((reason === "leave" || reason === "open" || reason === "enable") && _adGet("sig") !== sig) {
+      await dq.enqueue({ filename: _driveBackupFilename(), json, overwrite: false });
+      _adSet("sig", sig);
+    }
+    await dq.kick();
+  } catch (e) {
+    _adSetStatus("fail", e && e.message ? e.message : String(e));
+  }
+  try { renderAutoDriveUI(); } catch (_e) {}
+}
+let _adNS = null, _adNSAt = 0;
+async function _adRefreshNativeStatus() {
+  const dq = _adDQ();
+  if (!dq || Date.now() - _adNSAt < 2000) return;
+  _adNSAt = Date.now();
+  try { _adNS = await dq.status(); renderAutoDriveUI(); } catch (_e) {}
+}
+
+// kind: "daily" | "session"  →  true on success
+async function _adUpload(kind) {
+  if (_adBusy) return false;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) { _adSetStatus("offline"); return false; }
+  if (!_driveAllowed()) { _adSetStatus("noperm"); return false; }
+  _adBusy = true;
+  try {
+    const payload = _buildBackupPayload();
+    const sig = _adSigOf(payload);
+    const filename = kind === "daily" ? "Jap_AutoDaily_" + _adDateLabel() + ".json" : "Jap_AutoLatest.json";
+    const fn = firebase.app().functions().httpsCallable("driveBackupUpload");
+    const res = await Promise.race([
+      fn({ backupJson: JSON.stringify(payload), filename, overwrite: true }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), 60000)),
+    ]);
+    if (res && res.data && res.data.success) {
+      _adSet("sig", sig);
+      _adSet("fail", 0);
+      if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", Date.now()); }
+      else _adSet("sessAt", Date.now());
+      // everything up to this snapshot is saved (the daily file is a full backup too)
+      if (_adSigOf(_buildBackupPayload()) === sig) _adSet("dirty", 0);
+      _adSetStatus("ok");
+      return true;
+    }
+    const why = (res && res.data && res.data.reason) || "unknown";
+    _adSet("fail", Date.now());
+    _adSetStatus(why === "not_authorized" ? "noperm" : "fail", why);
+    return false;
+  } catch (e) {
+    _adSet("fail", Date.now());
+    _adSetStatus(navigator.onLine === false ? "offline" : "fail", e && e.message ? e.message : String(e));
+    return false;
+  } finally {
+    _adBusy = false;
+  }
+}
+
+// reason: "timer" | "online" | "open" | "leave" | "enable"
+async function autoDriveTick(reason) {
+  try {
+    if (!_adReady()) return;
+    if (_adDQ()) { await _adNativeTick(reason); return; }   // Android app: native offline-safe queue
+    if (_adBusy) return;
+    const now = Date.now();
+    // after a failure wait 5 minutes before trying again (except when the phone just got internet back)
+    if (reason !== "online" && reason !== "enable" && now - (+_adGet("fail") || 0) < 5 * 60 * 1000) return;
+
+    if (_adDailyDue()) {
+      // the daily file is a full backup; also refresh the rolling "Latest" file so it is never older than the daily one
+      if (await _adUpload("daily")) await _adUpload("session");
+      return;
+    }
+
+    // has anything changed since the last saved copy?
+    if (reason === "leave" || reason === "open" || reason === "online" || reason === "enable") {
+      if (_adGet("sig") !== _adSigOf(_buildBackupPayload())) _adSet("dirty", 1);
+    }
+    if (_adGet("dirty") === "1") {
+      // don't upload more than once every 90 s (quick app-switching); stays "dirty" and goes at the next tick
+      if (reason === "timer" && now - (+_adGet("sessAt") || 0) < 90 * 1000) return;
+      if (reason === "leave" && now - (+_adGet("sessAt") || 0) < 90 * 1000) return;
+      await _adUpload("session");
+    }
+  } catch (e) { console.warn("autoDriveTick:", e && e.message); }
+}
+
+function _adFmtTime(ms) {
+  if (!ms) return "";
+  const d = new Date(+ms), t = new Date();
+  const hh = d.getHours() % 12 || 12, mm = String(d.getMinutes()).padStart(2, "0"), ap = d.getHours() < 12 ? "AM" : "PM";
+  const same = d.toDateString() === t.toDateString();
+  return (same ? "Today " : d.getDate() + "/" + (d.getMonth() + 1) + " ") + hh + ":" + mm + " " + ap;
+}
+
+function renderAutoDriveUI() {
+  const card = document.getElementById("autoDriveCard");
+  if (!card) return;
+  const on = !!(App.S && App.S.adOn);
+  const tg = document.getElementById("tgAutoDrive");
+  if (tg) tg.classList.toggle("on", on);
+  const row = document.getElementById("autoDriveTimeRow");
+  if (row) row.style.display = on ? "flex" : "none";
+  const inp = document.getElementById("autoDriveTime");
+  if (inp && document.activeElement !== inp) {
+    inp.value = String(App.S.adHour ?? 21).padStart(2, "0") + ":" + String(App.S.adMinute ?? 0).padStart(2, "0");
+  }
+  const st = document.getElementById("autoDriveStatus");
+  if (!st) return;
+  if (!on) { st.textContent = ""; st.style.display = "none"; return; }
+  st.style.display = "block";
+  let s = {};
+  try { s = JSON.parse(_adGet("status") || "{}"); } catch (_e) {}
+  const lines = [];
+  if (_adDQ()) {
+    _adRefreshNativeStatus();
+    const n = _adNS || {};
+    if (typeof fbUser === "undefined" || !fbUser) lines.push("Sign in with Google to use this.");
+    else {
+      if (n.pending > 0) lines.push("⏳ " + n.pending + " backup" + (n.pending > 1 ? "s" : "") + " waiting — uploads by itself as soon as internet is available, even if the app is closed.");
+      if (n.lastError && /not_authorized|refresh_failed/.test(n.lastError)) lines.push("⚠️ Tap “Allow Google Drive…” above first.");
+      else if (n.lastError && n.pending > 0 && !/offline/.test(n.lastError)) lines.push("⚠️ Last try failed (" + n.lastError + ") — will retry.");
+      if (n.lastDailyAt) lines.push("✅ Last daily backup: " + _adFmtTime(n.lastDailyAt));
+      if (n.lastSessionAt) lines.push("✅ Last session backup: " + _adFmtTime(n.lastSessionAt));
+      if (!n.lastDailyAt && !n.lastSessionAt && !n.pending) lines.push("Waiting for the first backup…");
+    }
+    st.textContent = lines.join("\n");
+    return;
+  }
+  if (typeof fbUser === "undefined" || !fbUser) lines.push("Sign in with Google to use this.");
+  else {
+    if (s.kind === "noperm" || !_driveAllowed()) lines.push("⚠️ Tap “Allow Google Drive…” above first.");
+    else if (s.kind === "offline") lines.push("📶 Waiting for internet — will upload as soon as you are online.");
+    else if (s.kind === "fail") lines.push("⚠️ Last try failed (" + (s.msg || "error") + ") — will retry.");
+    const d = +_adGet("dailyAt") || 0, se = +_adGet("sessAt") || 0;
+    if (d) lines.push("✅ Last daily backup: " + _adFmtTime(d));
+    if (se) lines.push("✅ Last session backup: " + _adFmtTime(se));
+    if (!d && !se && !lines.length) lines.push("Waiting for the first backup…");
+  }
+  st.textContent = lines.join("\n");
+}
+
+async function toggleAutoDrive() {
+  if (typeof fbUser === "undefined" || !fbUser) { toast("Sign in with Google first to enable Drive auto-backup."); return; }
+  App.S.adOn = !App.S.adOn;
+  App.save();
+  renderAutoDriveUI();
+  if (App.S.adOn) {
+    toast("☁️ Auto Drive backup ON — daily at " + _adFmtTime(new Date().setHours(App.S.adHour ?? 21, App.S.adMinute ?? 0, 0, 0)).replace("Today ", "") + " and after each session");
+    _adSet("fail", 0);
+    autoDriveTick("enable");
+  } else {
+    toast("Auto Drive backup turned off");
+    try { const dq = _adDQ(); if (dq) await dq.cancel(); } catch (_e) {}
+  }
+  try { if (typeof fbPushFull === "function") fbPushFull().catch(() => {}); } catch (_e) {}
+}
+
+function saveAutoDriveTime(el) {
+  const v = el && el.value;
+  if (!v) return;
+  const [hh, mm] = v.split(":").map((n) => parseInt(n, 10));
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+  App.S.adHour = hh;
+  App.S.adMinute = mm;
+  App.save();
+  toast("Daily Drive backup time set to " + _adFmtTime(new Date().setHours(hh, mm, 0, 0)).replace("Today ", ""));
+  if (_adDQ()) _adNativeSync(true).catch(() => {});   // re-schedules the native daily job
+  else autoDriveTick("timer");   // if that time has already passed today and nothing was saved yet, it goes now
+  try { if (typeof fbPushFull === "function") fbPushFull().catch(() => {}); } catch (_e) {}
+}
+
+// ── triggers ──
+(function _adInstallTriggers() {
+  if (window.__adTriggers) return;
+  window.__adTriggers = true;
+  // leaving the app = end of a session
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") autoDriveTick("leave");
+    else autoDriveTick("open");
+  });
+  window.addEventListener("pagehide", () => { autoDriveTick("leave"); });
+  try {
+    const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (CapApp && CapApp.addListener) {
+      CapApp.addListener("appStateChange", (st) => { autoDriveTick(st && st.isActive ? "open" : "leave"); });
+    }
+  } catch (_e) {}
+  // internet came back
+  window.addEventListener("online", () => { setTimeout(() => autoDriveTick("online"), 1500); });
+  // while the app is open: check every minute (daily time reached? anything waiting?)
+  setInterval(() => { if (document.visibilityState !== "hidden") autoDriveTick("timer"); }, 60 * 1000);
+  // first checks after launch (waits for sign-in / cloud data)
+  setTimeout(() => autoDriveTick("open"), 12 * 1000);
+  setTimeout(() => autoDriveTick("open"), 45 * 1000);
+})();
+
 // Backup file name, short and easy to read: "Jap_16Jan2026,5.20am.json"
 // (DEVICE local time, 12-hour clock, so it matches what the person sees on their own clock).
 function _driveBackupFilename() {
@@ -16446,43 +16707,6 @@ function _driveBackupFilename() {
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   const mm = String(d.getMinutes()).padStart(2, "0");
   return `Jap_${d.getDate()}${mon}${d.getFullYear()},${h12}.${mm}${h24 >= 12 ? "pm" : "am"}.json`;
-}
-
-// Foreground catch-up for the daily Google Drive backup — runs once each
-// time the app is opened. background/runner.js's periodic check can only
-// wake roughly every ~15-60 min (Android platform limit — no exact-alarm
-// option for background-runner, unlike the LocalNotifications reminders
-// elsewhere in this app), so if the phone was closed/offline right at the
-// chosen time, that day's backup could otherwise be missed entirely until
-// the *next* day's window. This catches it up the moment you next open
-// the app instead — reusing the SAME "already done today" marker
-// (bgsync_last_drive_backup_date in CapacitorKV) that runner.js writes,
-// so the background runner and this foreground check never double-upload
-// on the same day, whichever one gets there first.
-async function checkDailyDriveBackupCatchUp() {
-  if (!App.S.driveBackupDailyEnabled || !fbUser) return;
-  const Cap = window.Capacitor;
-  if (!Cap || !Cap.Plugins || !Cap.Plugins.CapacitorKV) return;
-  try {
-    const targetHour = App.S.driveBackupHour ?? 3;
-    const targetMinute = App.S.driveBackupMinute ?? 0;
-    const now = new Date();
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    const targetMinutes = targetHour * 60 + targetMinute;
-    if (nowMinutes < targetMinutes) return; // chosen time hasn't arrived yet today
-
-    const today =
-      now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-    const r = await Cap.Plugins.CapacitorKV.get({ key: "bgsync_last_drive_backup_date" });
-    const lastRunDate = r && r.value != null ? r.value : null;
-    if (lastRunDate === today) return; // already done today, by either this check or runner.js
-
-    console.log("Catching up today's Drive backup on app open…");
-    await driveBackupNow();
-    await Cap.Plugins.CapacitorKV.set({ key: "bgsync_last_drive_backup_date", value: today });
-  } catch (e) {
-    console.warn("Drive backup catch-up check failed (non-fatal):", e);
-  }
 }
 
 // Manual "Backup Now" button (Settings > Cloud Sync & Backup). Always
@@ -18250,6 +18474,7 @@ async function fbSignOut(opts) {
 
   window._rjapManualSignOut = true;   // the user chose to sign out (don't show the "phone cleared login" note)
   try { window.Capacitor.Plugins.CapacitorKV.set({ key: "bgsync_uid", value: "" }); } catch (_e) {}
+  try { if (window.Capacitor.Plugins.DriveQueue) window.Capacitor.Plugins.DriveQueue.clearAuth(); } catch (_e) {}
   try {
     if (_isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication) {
       window.Capacitor.Plugins.FirebaseAuthentication.signOut().catch(() => {});
@@ -18386,6 +18611,9 @@ async function fbPushToUid(targetUid, fullReplace) {
     // pushLeaderboardForGhostedUser(), since that's a different document.
     lbDisplayName: App.S.lbDisplayName || "",
     lbOptIn: App.S.lbOptIn || false,
+    adOn: !!App.S.adOn,
+    adHour: App.S.adHour ?? 21,
+    adMinute: App.S.adMinute ?? 0,
     lastDevEdit: firebase.firestore.FieldValue.serverTimestamp(),
     lastDevEditBy: (fbUser && fbUser.email) || "developer",
   };
@@ -18609,9 +18837,6 @@ async function _fbPushFullInner() {
     milestones: App.S.milestones || { reached: {}, lastChecked: 0 },
     msConsider: App.S.msConsider || { radha: true, rv: true, hk: true, kv: true, ss: true, ram: true, sr: true, rm: true, nr: true, n28: true },
     lbOptIn: App.S.lbOptIn || false,
-    driveBackupDailyEnabled: App.S.driveBackupDailyEnabled || false,
-    driveBackupHour: App.S.driveBackupHour ?? 3,
-    driveBackupMinute: App.S.driveBackupMinute ?? 0,
     favPads: App.S.favPads || {},
     driveSrvOK: !!App.S.driveSrvOK,
     driveGranted: !!(App.S.driveGranted || App.S.driveSrvOK),
@@ -18725,21 +18950,6 @@ async function _fbPushFullInner() {
           value: JSON.stringify(kvPayload),
         });
       } catch (_) {}
-      // Also stage today's full backup JSON (same shape exportAllData()
-      // writes to a local file) for the daily Google Drive backup — only
-      // if the person has opted in via the Settings toggle. The
-      // Background Runner picks this up once a day (its periodicSync
-      // interval) and uploads it via the driveBackupUpload Cloud Function
-      // — no extra date-gating needed here, the OS-scheduled interval
-      // already provides the "once a day" cadence.
-      if (App.S.driveBackupDailyEnabled) {
-        try {
-          await window.Capacitor.Plugins.CapacitorKV.set({
-            key: "bgsync_drive_payload",
-            value: JSON.stringify(_buildBackupPayload()),
-          });
-        } catch (_) {}
-      }
     }
     // ── Push leaderboard entry if opted in ──
     // Only announce this device as "present" on the Family Board AFTER
@@ -19254,9 +19464,9 @@ function fbApplyRemote(d) {
   }
   // Leaderboard & Photo settings
   if (d.lbOptIn !== undefined) App.S.lbOptIn = d.lbOptIn;
-  if (d.driveBackupDailyEnabled !== undefined) App.S.driveBackupDailyEnabled = d.driveBackupDailyEnabled;
-  if (d.driveBackupHour !== undefined) App.S.driveBackupHour = d.driveBackupHour;
-  if (d.driveBackupMinute !== undefined) App.S.driveBackupMinute = d.driveBackupMinute;
+  if (d.adOn !== undefined) App.S.adOn = !!d.adOn;
+  if (d.adHour !== undefined) App.S.adHour = d.adHour;
+  if (d.adMinute !== undefined) App.S.adMinute = d.adMinute;
   if (d.favPads && typeof d.favPads === "object") App.S.favPads = d.favPads;
   if (d.driveSrvOK === true) App.S.driveSrvOK = true;
   if (d.driveGranted === true || d.driveSrvOK === true) App.S.driveGranted = true;
@@ -28635,9 +28845,6 @@ window.addEventListener("load", async () => {
   App.updateScreenTimeDisplay();
   if (document.visibilityState !== "hidden") App.resumeTimeForActiveView();
 
-  // Trigger auto-backup check
-  setTimeout(checkAutoBackup, 2000);
-
   // Push leaderboard on fresh open so "Today" tab never shows stale yesterday data.
   // Waits for real cloud hydration to be CONFIRMED (up to 20s) instead of
   // guessing a fixed delay — a slow network/device previously could push
@@ -36416,81 +36623,7 @@ function populateLbSettingsUI() {
 
 function populateDriveBackupUI() {
   try { _refreshDriveBtn(); } catch (_e) {}
-  const tg = document.getElementById('tgDriveBackupDaily');
-  if (tg) tg.classList.toggle('on', !!App.S.driveBackupDailyEnabled);
-  const timeIn = document.getElementById('driveBackupTimeIn');
-  const timeRow = document.getElementById('driveBackupTimeRow');
-  if (timeRow) timeRow.style.display = App.S.driveBackupDailyEnabled ? 'flex' : 'none';
-  if (timeIn) {
-    const hh = String(App.S.driveBackupHour ?? 3).padStart(2, '0');
-    const mm = String(App.S.driveBackupMinute ?? 0).padStart(2, '0');
-    timeIn.value = hh + ':' + mm;
-  }
-}
-
-// Stages the chosen backup hour/minute into CapacitorKV so background/
-// runner.js (which has no access to App.S or the WebView) can read them
-// on its next periodicSync wake. Device-local time — runner.js compares
-// against `new Date()` in its own JS context, which is the same device
-// clock/timezone, so no UTC conversion is needed here.
-async function _stageDriveBackupTime() {
-  if (!window.Capacitor?.Plugins?.CapacitorKV) return;
-  try {
-    await window.Capacitor.Plugins.CapacitorKV.set({
-      key: 'bgsync_drive_backup_hour',
-      value: String(App.S.driveBackupHour ?? 3),
-    });
-    await window.Capacitor.Plugins.CapacitorKV.set({
-      key: 'bgsync_drive_backup_minute',
-      value: String(App.S.driveBackupMinute ?? 0),
-    });
-  } catch (_) {}
-}
-
-// Called when the person changes the <input type="time"> in Settings.
-function saveDriveBackupTime(timeInputEl) {
-  const val = timeInputEl && timeInputEl.value; // "HH:MM"
-  if (!val) return;
-  const [hh, mm] = val.split(':').map((n) => parseInt(n, 10));
-  if (Number.isNaN(hh) || Number.isNaN(mm)) return;
-  App.S.driveBackupHour = hh;
-  App.S.driveBackupMinute = mm;
-  App.save();
-  _stageDriveBackupTime();
-  const hh12 = ((hh % 12) || 12);
-  const ampm = hh < 12 ? 'AM' : 'PM';
-  toast('Daily backup time set to ' + hh12 + ':' + String(mm).padStart(2, '0') + ' ' + ampm);
-}
-
-// Daily Auto-Backup toggle (Settings > Google Drive Backup). When turned
-// on, fbPushFull() starts staging a fresh backup JSON into CapacitorKV
-// every sync — picked up once a day by background/runner.js, at
-// (roughly) the time chosen via saveDriveBackupTime() above. Turning it
-// off clears the staged payload so a stale/off backup can't sneak through
-// on the next scheduled run.
-async function toggleDriveBackupDaily() {
-  if (!fbUser) {
-    toast('Sign in with Google first to enable Drive auto-backup.');
-    return;
-  }
-  App.S.driveBackupDailyEnabled = !App.S.driveBackupDailyEnabled;
-  populateDriveBackupUI();
-  App.save();
-  if (App.S.driveBackupDailyEnabled) {
-    toast('☁️ Daily Drive auto-backup enabled');
-    _stageDriveBackupTime();
-    fbPushFull().catch((e) => console.warn('fbPushFull after enabling drive backup:', e));
-  } else {
-    toast('Daily Drive auto-backup turned off');
-    if (window.Capacitor?.Plugins?.CapacitorKV) {
-      // .delete() was never confirmed to exist on this plugin anywhere
-      // else in the codebase — only .set()/.get() are. Setting the value
-      // to an empty string is just as effective here: runner.js's
-      // `if (driveBackupJson)` check already treats "" as falsy, so an
-      // empty staged payload is skipped exactly like a missing one.
-      try { await window.Capacitor.Plugins.CapacitorKV.set({ key: 'bgsync_drive_payload', value: '' }); } catch (_) {}
-    }
-  }
+  try { renderAutoDriveUI(); } catch (_e) {}
 }
 
 // ═══════════════════════════════════════════════════════
@@ -37235,36 +37368,6 @@ window.triggerMalaGlowFlash = function() {
 // ==========================================
 // NEW FEATURES: AUTO-BACKUP, NOTIFICATIONS, FEEDBACK, VIDEO LINK
 // ==========================================
-
-// 1. Auto Backup on Open
-async function checkAutoBackup() {
-  const lastBackupStr = localStorage.getItem('rjap_lastAutoBackup');
-  let lastBackup = lastBackupStr ? parseInt(lastBackupStr) : 0;
-  
-  const now = new Date();
-  let mostRecentThreshold = new Date(now);
-  mostRecentThreshold.setMinutes(0, 0, 0);
-  if (now.getHours() >= 12) {
-    mostRecentThreshold.setHours(12);
-  } else {
-    mostRecentThreshold.setHours(0);
-  }
-  
-  // Also only run if we have App.S initialized to prevent empty backups
-  if (!_rjapDataReady()) return;   // data still loading -> never write a half-empty automatic backup
-  if (lastBackup < mostRecentThreshold.getTime() && window.App && App.S) {
-    let backupData = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      let key = localStorage.key(i);
-      backupData[key] = localStorage.getItem(key);
-    }
-    
-    const filename = _driveBackupFilename();
-
-    await saveJsonFile(filename, JSON.stringify(backupData, null, 2));
-    localStorage.setItem('rjap_lastAutoBackup', Date.now().toString());
-  }
-}
 
 // 2. Notifications System — removed
 

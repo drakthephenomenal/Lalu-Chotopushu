@@ -322,11 +322,11 @@ exports.driveBackupUpload = functions
   }
 
   // 2a. Optional sub-folder inside "Radha Jap BackUp": the automatic backups pass
-  // "Session Backup" or "Daily Backup". Only these two names are accepted. Sub-folder IDs are
+  // "Session Backup" or "Daily Backup"; the manual button passes "Manually Uploaded Backup". Only these three names are accepted. Sub-folder IDs are
   // cached on the token doc (driveSubfolderIds) and re-checked/re-created if the user deleted them.
   let parentId = folderId;
   const wantedSub = data && data.subfolder;
-  if (wantedSub === "Session Backup" || wantedSub === "Daily Backup") {
+  if (wantedSub === "Session Backup" || wantedSub === "Daily Backup" || wantedSub === "Manually Uploaded Backup") {
     const cache = (tokenDoc.data().driveSubfolderIds || {});
     let subId = cache[wantedSub] && cache[wantedSub].parent === folderId ? cache[wantedSub].id : null;
     if (subId) {

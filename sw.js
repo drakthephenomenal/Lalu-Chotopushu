@@ -1,3 +1,4 @@
+// v579: Manual Drive upload button now saves into the "Manually Uploaded Backup" sub-folder and the file name ends with _M (like _D daily, _S session).
 // v573: Auto Drive backup — Android app now uses a native offline-safe queue (one backup file per session, uploaded when internet returns even with the app closed; daily file at the chosen time).
 // v572: NEW automatic Google Drive backup (Settings > Auto Drive Backup): daily at the chosen time (offline -> as soon as internet returns) + after each session. Cloud Function driveBackupUpload gained an optional overwrite flag.
 // v571: Removed unused driveBackupDailyEnabled / driveBackupHour / driveBackupMinute settings (defaults, cloud sync payload, restore).
@@ -509,7 +510,7 @@
 // v421: audio/ folder no longer bundled in the Android app; installed app streams it from the website.
 // v422: bumped cache to force-invalidate stale app.js / style.css / index.html — Haridashi Sampraday (Radha + Kunj Vihari / Sri Haridas, own Deity/Guru/Acharya photos, own lifetime target); Nimbark Deity/Guru/Acharya jap-display photos + Yugal mantra animation now matches Hare Krishna; reopened wishes no longer stay paused.
 // v532: Update box shows live download % + MB, one-tap install. v531: Settings Update/Refresh buttons reworked (side-by-side, golden pulsing update icon; PWA "Refresh and Update (vN)" + "Refresh Now" modal button).
-const CACHE = 'radha-jap-v578';
+const CACHE = 'radha-jap-v579';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

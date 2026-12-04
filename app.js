@@ -16297,7 +16297,7 @@ async function _webDriveUploadBackup(backupJson, filename) {
     // Permanent mode: the server already holds this account's Drive permission (any device) → no popup at all.
     const fnUp = firebase.app().functions().httpsCallable("driveBackupUpload");
     const callUp = async function () {
-      try { return await fnUp({ backupJson, filename }); }
+      try { return await fnUp({ backupJson, filename, subfolder: "Manually Uploaded Backup" }); }
       catch (e) { return { data: { reason: "call_failed: " + (e && e.message ? e.message : e) } }; }
     };
     let r = await callUp();
@@ -16722,7 +16722,7 @@ async function saveAutoDriveTime() {
 
 // Backup file name, short and easy to read: "Jap_16Jan2026,5.20am.json"
 // (DEVICE local time, 12-hour clock, so it matches what the person sees on their own clock).
-// suffix (optional): "S" = automatic session backup, "D" = automatic daily backup
+// suffix (optional): "S" = automatic session backup, "D" = automatic daily backup, "M" = manual upload button
 //   → "Jap_4Dec2026,6.42pm_S.json" / "Jap_4Dec2026,6.42pm_D.json"
 function _driveBackupFilename(suffix) {
   const d = new Date();
@@ -16748,7 +16748,7 @@ async function driveBackupNow() {
   if (btn) { btn.disabled = true; btn.textContent = "⏳ Backing up…"; }
   try {
     const backupJson = JSON.stringify(_buildBackupPayload());
-    const filename = _driveBackupFilename();
+    const filename = _driveBackupFilename("M");
     if (!_isNativeApp()) {
       // Web / iPad / Android Chrome: upload straight to the person's Drive.
       await _webDriveUploadBackup(backupJson, filename);
@@ -16757,7 +16757,7 @@ async function driveBackupNow() {
       return;
     }
     const fn = firebase.app().functions().httpsCallable("driveBackupUpload");
-    let res = await fn({ backupJson, filename });
+    let res = await fn({ backupJson, filename, subfolder: "Manually Uploaded Backup" });
 
     if (res && res.data && res.data.reason === "not_authorized") {
       // Drive access was never granted (e.g. signed in before this feature
@@ -16777,14 +16777,14 @@ async function driveBackupNow() {
         if (ex && ex.stored === false) {
           throw new Error(_driveReasonMsg(ex));
         }
-        res = await fn({ backupJson, filename });
+        res = await fn({ backupJson, filename, subfolder: "Manually Uploaded Backup" });
       } else {
         // Web / iPad / PWA: no native plugin — use Google Identity Services.
         await _loadGis();
         const ex = await fbWebDriveConnect();
         if (ex && ex.stored === false) throw new Error(_driveReasonMsg(ex));
         if (ex && (ex.stored || !ex.threw)) {
-          res = await fn({ backupJson, filename });
+          res = await fn({ backupJson, filename, subfolder: "Manually Uploaded Backup" });
         } else {
           throw new Error("Drive connect failed" + (ex && ex.message ? ": " + ex.message : ""));
         }

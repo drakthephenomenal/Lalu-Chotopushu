@@ -321,13 +321,56 @@ exports.driveBackupUpload = functions
     await tokenDocRef.set({ driveFolderId: folderId }, { merge: true });
   }
 
+  // 2a. Optional sub-folder inside "Radha Jap BackUp": the automatic backups pass
+  // "Session Backup" or "Daily Backup". Only these two names are accepted. Sub-folder IDs are
+  // cached on the token doc (driveSubfolderIds) and re-checked/re-created if the user deleted them.
+  let parentId = folderId;
+  const wantedSub = data && data.subfolder;
+  if (wantedSub === "Session Backup" || wantedSub === "Daily Backup") {
+    const cache = (tokenDoc.data().driveSubfolderIds || {});
+    let subId = cache[wantedSub] && cache[wantedSub].parent === folderId ? cache[wantedSub].id : null;
+    if (subId) {
+      const chk = await fetch(`https://www.googleapis.com/drive/v3/files/${subId}?fields=id,trashed`,
+        { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!chk.ok) subId = null;
+      else { const cd = await chk.json(); if (cd.trashed) subId = null; }
+    }
+    if (!subId) {
+      const sp = new URLSearchParams({
+        q: `name = '${wantedSub}' and mimeType = 'application/vnd.google-apps.folder' and '${folderId}' in parents and trashed = false`,
+        fields: "files(id,name)",
+        spaces: "drive",
+      });
+      const sr = await fetch(`https://www.googleapis.com/drive/v3/files?${sp.toString()}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } });
+      const sd = await sr.json();
+      if (sr.ok && sd.files && sd.files.length > 0) {
+        subId = sd.files[0].id;
+      } else {
+        const cr = await fetch("https://www.googleapis.com/drive/v3/files", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ name: wantedSub, mimeType: "application/vnd.google-apps.folder", parents: [folderId] }),
+        });
+        const cdata = await cr.json();
+        if (!cr.ok || !cdata.id) {
+          console.error("driveBackupUpload: sub-folder create failed:", cdata);
+          return { success: false, reason: "folder_create_failed", details: cdata };
+        }
+        subId = cdata.id;
+      }
+      await tokenDocRef.set({ driveSubfolderIds: { [wantedSub]: { id: subId, parent: folderId } } }, { merge: true });
+    }
+    parentId = subId;
+  }
+
   // 2b. Optional overwrite (used by the automatic backups): if a file with this exact
   // name already exists in the backup folder, replace its content instead of creating a
   // duplicate — so "Jap_AutoLatest.json" stays ONE file and a day's retries don't pile up.
   if (data && data.overwrite === true) {
     const safeName = filename.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     const findParams = new URLSearchParams({
-      q: `name = '${safeName}' and '${folderId}' in parents and trashed = false`,
+      q: `name = '${safeName}' and '${parentId}' in parents and trashed = false`,
       fields: "files(id,name)",
       spaces: "drive",
     });
@@ -353,7 +396,7 @@ exports.driveBackupUpload = functions
 
   // 3. Create the file inside that folder.
   const boundary = "radhajapbackupboundary";
-  const metadata = JSON.stringify({ name: filename, mimeType: "application/json", parents: [folderId] });
+  const metadata = JSON.stringify({ name: filename, mimeType: "application/json", parents: [parentId] });
   const multipartBody =
     `--${boundary}\r\n` +
     `Content-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +

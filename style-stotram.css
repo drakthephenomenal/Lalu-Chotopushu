@@ -1720,3 +1720,18 @@ body.app-hidden *::after {
    Fix 2: the glow is not drawn at all while the Jap view is up (the view paints its own background). */
 #vj.active { top: 0; right: 0; bottom: 0; left: 0; height: auto; min-height: 0; }
 body:has(#vj.active)::before { display: none; }
+
+/* ═══ DAILY / LIFETIME target boxes — header never clips ═══
+   Header row = label + % + "R · Q 0.79s". It used to be one non-wrapping line, so a longer value
+   ("100%", "KV · Q 12.34s") pushed the end of the Q text past the box edge. Now the row wraps:
+   everything stays on one line while it fits; if not, the Q text drops to its own line, right-aligned. */
+div:has(> #lCurQ), div:has(> #dCurQ) {
+  flex-wrap: wrap !important; column-gap: 8px; row-gap: 1px; min-width: 0; width: 100%; max-width: 100%;
+}
+div:has(> #lCurQ) > .pl, div:has(> #dCurQ) > .pl { flex: 1 1 auto !important; min-width: 0; }
+div:has(> #lCurQ) > .lbar-pct, div:has(> #dCurQ) > .lbar-pct { flex: 0 0 auto; }
+#lCurQ, #dCurQ {
+  margin-left: auto !important; flex: 0 1 auto; min-width: 0; max-width: 100%;
+  text-align: right !important; white-space: nowrap; overflow: hidden; text-overflow: clip;
+}
+#lCurQ:empty, #dCurQ:empty { display: none; }

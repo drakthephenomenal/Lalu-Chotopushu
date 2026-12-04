@@ -35170,9 +35170,8 @@ function _lbGetPeriodKeys(period) {
 
 /** Format large jap counts with K/L abbreviations */
 function _lbFmtJap(n) {
-  // EXACT jap count (no K / L / Cr rounding), Indian digit grouping: 17,388  /  1,25,40,000
-  n = Math.round(Number(n) || 0);
-  return n.toLocaleString('en-IN');
+  // EXACT jap count in the app's usual style (same as the Lifetime box): 11K 943 · 1L 25K 40 · 2Cr 5L
+  return fmtIN(Math.round(Number(n) || 0));
 }
 
 /** Load leaderboard from Firestore and render it */

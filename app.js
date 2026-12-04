@@ -30406,6 +30406,7 @@ function _gpOpenSel() {
 function _gpSyncBtn() {
   let old = document.getElementById('gp-open-btn');
   if (old) old.remove();
+  { const _ol = document.getElementById('gp-loop-btn'); if (_ol) _ol.remove(); }
   if (!_currentStotramId || !GROUPPLAY_SIZE[_currentStotramId] || !_gpGroups()) return;
   const hi = _ppIsHi();
   const act = !!(_hcjGroup && _hcjGroup.id === _currentStotramId);
@@ -30420,6 +30421,36 @@ function _gpSyncBtn() {
   const nav = document.getElementById('lmNav');
   if (pw) { b.className = 'pp-open-btn gp-open-btn pp-in-player'; pw.appendChild(b); }
   else if (nav && nav.style.display !== 'none') { b.className = 'pp-open-btn gp-open-btn pp-in-nav'; nav.appendChild(b); }
+  // Quick group-loop button, right beside the group button (same loop switch as the picker's "গ্রুপ লুপ : ON / OFF").
+  let oldL = document.getElementById('gp-loop-btn');
+  if (oldL) oldL.remove();
+  const lon = !!(act && _hcjGroup.loop);
+  const lb = document.createElement('button');
+  lb.id = 'gp-loop-btn'; lb.type = 'button';
+  lb.textContent = '\uD83D\uDD01';
+  lb.setAttribute('aria-pressed', lon ? 'true' : 'false');
+  lb.setAttribute('aria-label', hi ? 'समूह लूप' : 'গ্রুপ লুপ');
+  lb.title = (hi ? 'समूह लूप' : 'গ্রুপ লুপ') + (lon ? ' : ON' : ' : OFF');
+  lb.onclick = function (e) { e.stopPropagation(); _gpToggleLoop(); };
+  if (pw) { lb.className = 'pp-open-btn gp-loop-btn pp-in-player' + (lon ? ' gp-loop-act' : ''); pw.appendChild(lb); }
+  else if (nav && nav.style.display !== 'none') { lb.className = 'pp-open-btn gp-loop-btn pp-in-nav' + (lon ? ' gp-loop-act' : ''); nav.appendChild(lb); }
+}
+// Loop switch for the group that is playing. With no group chosen yet it arms the fixed group that holds the
+// current pad (playback is not restarted), so the whole group repeats from there.
+function _gpToggleLoop() {
+  const act = !!(_hcjGroup && _hcjGroup.id === _currentStotramId);
+  if (act) { _hcjGroup.loop = !_hcjGroup.loop; }
+  else {
+    const gs = _gpGroups();
+    if (!gs) return;
+    let g = gs[0];
+    for (let i = 0; i < gs.length; i++) { if (_verseIdx >= gs[i].s && _verseIdx <= gs[i].e) { g = gs[i]; break; } }
+    _hcjGroup = { id: _currentStotramId, s: g.s, e: g.e, loop: true };
+    if (_hcjMode === 'loop') { _hcjMode = 'continue'; if (_hcjAudio) _hcjAudio.loop = false; }   // single-pad loop would trap playback on one pad
+    if (_verseIdx < g.s || _verseIdx > g.e) { _verseIdx = g.s; try { _renderVerse(g.s, 0); } catch (_e) {} }
+  }
+  _gpSyncBtn();
+  try { _hcjSyncUI(); } catch (_e) {}
 }
 // ═══ /GROUP PLAY ════════════════════════════════════════════════════════
 
@@ -31202,7 +31233,7 @@ function closeLyrics() {
   try { _hcjWarmForFolder(window._stActiveFolder); } catch (_e) {}
   _hcjGroup = null;
   _hcjGrpLoop = null;
-  try { _gpClose(); var _gpb = document.getElementById('gp-open-btn'); if (_gpb) _gpb.remove(); } catch (_e) {}
+  try { _gpClose(); var _gpb = document.getElementById('gp-open-btn'); if (_gpb) _gpb.remove(); var _gpl = document.getElementById('gp-loop-btn'); if (_gpl) _gpl.remove(); } catch (_e) {}
   _verses = [];
   _verseIdx = 0;
   _verseNavLocked = false;
@@ -32425,6 +32456,7 @@ function _hcjSetMode(mode) {
   // Toggle off back to manual if the same mode button is tapped again
   _hcjMode = _hcjMode === mode ? "manual" : mode;
   _hcjGrpLoop = null;   // picking a single-verse mode ends the group loop
+  if (_hcjMode === "loop" && _hcjGroup) { _hcjGroup = null; try { _gpSyncBtn(); } catch (_e) {} }   // pad loop would otherwise fight the group
   if (_hcjAudio) _hcjAudio.loop = _hcjMode === "loop";
   _hcjSyncUI();
 }

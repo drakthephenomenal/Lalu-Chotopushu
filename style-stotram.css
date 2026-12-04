@@ -1699,3 +1699,16 @@ body.app-hidden *::after {
   margin-left:-6px;background:#fff8e1;border-right:1.5px solid #8d6e63;border-bottom:1.5px solid #8d6e63;
   transform:rotate(45deg)}
 .lb-st-tip.lb-st-tip-below::after{bottom:auto;top:-8px;transform:rotate(225deg)}
+
+
+/* ═══ GROUP LOOP quick button — sits just left of the right-side group (☰) button ═══ */
+.pp-open-btn.gp-loop-btn.pp-in-nav { left: auto; right: calc(max(env(safe-area-inset-right), 14px) + 54px); font-size: 20px; }
+.pp-open-btn.gp-loop-btn.pp-in-player { left: auto; right: calc(max(env(safe-area-inset-right), 12px) + 50px); font-size: 20px; }
+#hcj-player-wrap .pp-open-btn.gp-loop-btn.pp-in-player {
+  left: auto !important; right: calc(max(env(safe-area-inset-right), 12px) + 50px) !important; position: absolute !important;
+  font-size: 20px !important; line-height: 1 !important; color: #7a3b00 !important;
+}
+.gp-loop-btn.gp-loop-act,
+#hcj-player-wrap .pp-open-btn.gp-loop-btn.gp-loop-act {
+  background: #ff9800 !important; border-color: #b36b00 !important; box-shadow: 0 0 0 2px #b36b00, 0 2px 8px rgba(0,0,0,0.25) !important;
+}

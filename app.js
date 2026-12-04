@@ -3064,6 +3064,47 @@ const App = {
     };
   },
 
+  // -- Lifetime box rows (one per line):  RV: 108 (1 mala)  /  R: 14K 904 (138 mala)  /  KV: ...
+  // KV now ALWAYS counts in the Radha / Radha Vallabh / KV lifetime total (its line shows when KV > 0).
+  // Returns { rows:[{k,n,m}], label:"R+RV+KV" } — current jap's row first.
+  getLifetimeRows() {
+    const b = this.getLifetimeTargetBreakdown();
+    const ms = this.S.ms || 108;
+    const mf = (n) => (n / ms).toFixed(2).replace(/\.00$/, "");
+    const hd = isHaridashiActive();
+    const jm = this.S.japMode;
+    let order = ["R", "RV", "KV"];
+    if (jm === "rv") order = ["RV", "R", "KV"];
+    else if (jm === "kv") order = ["KV", "R", "RV"];
+    if (!hd && this.isMainLiveInCombinedGroup() && jm !== "kaam") {
+      if (!((b.kv || 0) + (b.kva || 0) > 0)) order = order.filter((k) => k !== "KV");
+    } else if (jm === "kaam") order = ["KM"];
+    const val = { R: b.radha, RV: b.rv, KV: b.kv, KM: b.kaam, "R-A": b.ra || 0, "RV-A": b.rva || 0, "KV-A": b.kva || 0, "KM-A": b.kaama || 0 };
+    if ((b.ra || 0) > 0 && order.includes("R")) order.splice(order.indexOf("R") + 1, 0, "R-A");
+    if ((b.rva || 0) > 0 && order.includes("RV")) order.splice(order.indexOf("RV") + 1, 0, "RV-A");
+    if ((b.kva || 0) > 0 && order.includes("KV")) order.splice(order.indexOf("KV") + 1, 0, "KV-A");
+    if ((b.kaama || 0) > 0 && order.includes("KM")) order.splice(order.indexOf("KM") + 1, 0, "KM-A");
+    if (hd) order = order.filter((k) => /^(R|RV)(-A)?$/.test(k));
+    const nm = (k) => (hd ? (k === "RV" ? "KH" : k === "RV-A" ? "KH-A" : k) : k);
+    const rows = order.map((k) => ({ k: nm(k), n: fmtIN(val[k]), m: mf(val[k]) + " mala" }));
+    const label = ["R", "RV", "KV", "KM"].filter((k) => order.includes(k)).map(nm).join("+");   // fixed R+RV+KV order
+    return { rows, label };
+  },
+
+  // Paint the lifetime lines. Each line is a single non-wrapping row (see fitLtLines).
+  paintLifetimeRows(totalMalas) {
+    const el = document.getElementById("lBreakdownTotal");
+    if (!el) return;
+    const { rows, label } = this.getLifetimeRows();
+    el.innerHTML = rows.map((r) =>
+      '<div class="lt-row"><span class="lt-k">' + r.k + ':</span> <span class="lt-v">' + r.n + '</span> <span class="lt-m">(' + r.m + ')</span></div>'
+    ).join("");
+    const det = document.getElementById("lDet");
+    if (det) det.textContent = (rows.length > 1 && label ? label + " = " : "") + totalMalas + " Mala done";
+    const dt = document.getElementById("lBreakdownDetail");
+    if (dt) dt.textContent = "";
+  },
+
   // -- Format the breakdown as "R:324+RV:432+KV:20"-style text, with the
   // currently active jap mode's category listed first. `perMala` divides
   // each category's count by mala size and shows up to 2 decimals (for
@@ -3609,7 +3650,7 @@ const App = {
         const _b = this.getLifetimeTargetBreakdown();
         // KV japs ALWAYS count toward the lifetime target (`tot` / % bar stay combined R+RV+KV).
         // Only what is DISPLAYED changes: KV mode shows KV's own total without the target text.
-        if (_jm === "kv") { _shownTot = (_b.kv || 0) + (_b.kva || 0); }   // KV-only total, lifetime target still shown
+        // (KV mode no longer shows a KV-only total: KV is always part of the lifetime total.)
       }
     } catch (_e) {}
     const curDt = this.getCurDt(),
@@ -3676,11 +3717,8 @@ const App = {
     document.getElementById("lbarDone").textContent = fmtIN(_lShow);
     document.getElementById("lbarTarget").textContent =
       _hideLtTarget ? "" : "/ " + (curLt ? fmtIN(curLt) : "—");
-    const lBreakdownTotalEl = document.getElementById("lBreakdownTotal");
-    if (lBreakdownTotalEl) lBreakdownTotalEl.textContent = this.formatLifetimeBreakdown(false).replace(/\+/g, " · ");
-    document.getElementById("lDet").textContent = Math.floor(_lShow / ms) + " malas Done";
-    const lBreakdownDetailEl = document.getElementById("lBreakdownDetail");
-    if (lBreakdownDetailEl) lBreakdownDetailEl.textContent = this.formatLifetimeBreakdown(true).replace(/\+/g, " · ");
+    this.paintLifetimeRows(Math.floor(_lShow / ms));
+    try { fitLtLines(); } catch (_fe) {}
     this.updateTimerToday();
     try { this._rjPaintCurQ(tod, ms, _bt); } catch (_qe) {}
     if (typeof renderBeadFrame === "function") renderBeadFrame(tod, curDt);
@@ -6970,6 +7008,27 @@ function escHtml(t) {
 }
 
 // Indian number abbreviation: 3Cr 36L 2K 100
+// Lifetime box: every stat line stays on ONE line. If a line is too wide (huge jap counts
+// in future) its font shrinks until it fits (down to 6px); it grows back when numbers are short.
+function fitLtLines() {
+  const box = document.querySelector(".lifetime-bar-block");
+  if (!box) return;
+  const els = box.querySelectorAll(".lt-row, #lDet, #lbarRow, #lBreakdownDetail");
+  els.forEach((el) => {
+    el.style.fontSize = "";
+    const w = el.clientWidth;
+    if (!w) return;
+    let fs = parseFloat(getComputedStyle(el).fontSize) || 10;
+    let guard = 40;
+    while (el.scrollWidth > w + 0.5 && fs > 6 && guard-- > 0) {
+      fs -= 0.5;
+      el.style.fontSize = fs + "px";
+    }
+  });
+}
+window.addEventListener("resize", () => { try { fitLtLines(); } catch (_e) {} });
+try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitLtLines(); } catch (_e) {} }); } catch (_e) {}
+
 function fmtIN(n) {
   n = Math.floor(n || 0);
   if (n === 0) return "0";
@@ -42352,7 +42411,7 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
     if ($('lbarTarget')) $('lbarTarget').textContent = '';
     if ($('lBreakdownTotal')) $('lBreakdownTotal').textContent = 'R: ' + F(tt.rn) + ' · RV: ' + F(tt.rv);
     if ($('lDet')) $('lDet').textContent = Math.floor(tot / ms) + ' malas Done';
-    if ($('lBreakdownDetail')) $('lBreakdownDetail').textContent = 'R: ' + hms(tt.srn) + ' · RV: ' + hms(tt.srv);
+    if ($('lBreakdownDetail')) $('lBreakdownDetail').textContent = 'R: ' + hms(tt.srn) + ' · RV: ' + hms(tt.srv); try { fitLtLines(); } catch (_e) {}
   }
   // the real screen repaints its boxes on every tap — repaint ours right after
   try {

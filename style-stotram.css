@@ -1712,3 +1712,11 @@ body.app-hidden *::after {
 #hcj-player-wrap .pp-open-btn.gp-loop-btn.gp-loop-act {
   background: #ff9800 !important; border-color: #b36b00 !important; box-shadow: 0 0 0 2px #b36b00, 0 2px 8px rgba(0,0,0,0.25) !important;
 }
+
+/* ═══ JAP SCREEN — no left-only glow strip above the bottom nav ═══
+   body::before paints a blue glow at 20% / 80% (bottom-left only). Wherever #vj stops short of the nav
+   (dynamic-viewport rounding on iPad / PWA) that glow shows through as a lighter strip that fades out
+   towards the right. Fix 1: pin the Jap view to all four edges instead of trusting height:100dvh.
+   Fix 2: the glow is not drawn at all while the Jap view is up (the view paints its own background). */
+#vj.active { top: 0; right: 0; bottom: 0; left: 0; height: auto; min-height: 0; }
+body:has(#vj.active)::before { display: none; }

@@ -329,11 +329,12 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:2px;">
             <div class="pd" id="dDet" style="min-width:0;">— malas</div>
             <div class="daily-count-undo" style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-              <div id="dMalaQ" aria-hidden="true" style="font-size:11px;font-weight:700;color:var(--td);opacity:.9;white-space:nowrap;"></div>
               <div class="jms" id="jms" style="font-size:16px;line-height:1;text-shadow:0 0 8px rgba(255,215,0,0.6);">0</div>
               <button onclick="App.undo1()" aria-label="Undo" style="background:rgba(232,51,109,0.15);border:1px solid rgba(232,51,109,0.3);border-radius:7px;color:var(--rl);font-size:13px;width:24px;height:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;">↩</button>
             </div>
           </div>
+          <!-- Current mala Q (seconds per name in the mala being chanted) — own row below the count row -->
+          <div id="dMalaQ" style="margin-top:3px;font-size:11px;font-weight:700;color:var(--td);opacity:.95;"></div>
           <!-- AUDIO_CHANT_PATCH_V1 — own row so it never overlaps count/undo -->
           <button id="audioChantBtn" class="achant-btn" type="button" onclick="AudioChant.toggle()" aria-label="Audio Chant" style="display:none">
             <span id="audioChantLbl">Audio Chant</span>

@@ -3709,7 +3709,7 @@ const App = {
     const dq = document.getElementById("dCurQ");
     if (dq) dq.textContent = tag + " · Q " + fmtQ(secTod, cntTod);
     const mq = document.getElementById("dMalaQ");
-    if (mq) mq.textContent = "Q " + fmtQ(live, beadsNow % ms || (beadsNow > 0 ? ms : 0));
+    if (mq) mq.textContent = "Current mala Q: " + fmtQ(live, beadsNow % ms || (beadsNow > 0 ? ms : 0));
   },
 
   // ── Set wall-clock start for new mala if needed ──
@@ -6549,8 +6549,7 @@ function refreshHaridashiUI() { try { hdSyncSlot(); } catch (_e) {}
   if (lab) lab.textContent = nt.rv1 + " " + nt.rv2;
   const title = document.getElementById("rnTitle");
   if (title && App.S && App.S.japMode === "rv") {
-    title.innerHTML = '<span style="font-size:clamp(18px,5vw,28px);line-height:1.1">' + nt.rv1 +
-      '</span><br><span style="font-size:clamp(16px,4.5vw,24px);line-height:1.1">' + nt.rv2 + '</span>';
+    title.innerHTML = _rjRvTitleHTML(nt.rv1, nt.rv2);
   }
   // Only two jap in Haridashi: hide Krishnay Vasudevay / Kaam Vijay daily-target cards (CSS hides the rest)
   ["dtKVIn", "dtKaamIn"].forEach((id) => {
@@ -6568,6 +6567,16 @@ function refreshHaridashiUI() { try { hdSyncSlot(); } catch (_e) {}
     try { AudioChant.toggleMode(); } finally { window._hdAudioOff = false; }
   }
   _hdSyncTexts(hd);
+}
+
+// Two-line RV title that is no taller than the one-line Radha title, so the cards
+// below do not jump down when you switch to RV. The wrapper has font-size:0 so the big
+// .rn font-size does not force every line to full height; each line sizes itself.
+function _rjRvTitleHTML(l1, l2) {
+  return '<div style="font-size:0;line-height:0">' +
+    '<span style="display:block;font-size:clamp(14px,3.9vw,21px);line-height:1.15">' + l1 + '</span>' +
+    '<span style="display:block;font-size:clamp(12px,3.4vw,18px);line-height:1.15">' + l2 + '</span>' +
+    '</div>';
 }
 
 // Apply naamLang-sensitive labels: settings picker UI + live title/toast refresh
@@ -6748,9 +6757,7 @@ function switchJapMode(mode) {
     }
     {
       const _nt = naamText();
-      titleEl.innerHTML =
-        '<span style="font-size:clamp(18px,5vw,28px);line-height:1.1">' + _nt.rv1 +
-        '</span><br><span style="font-size:clamp(16px,4.5vw,24px);line-height:1.1">' + _nt.rv2 + '</span>';
+      titleEl.innerHTML = _rjRvTitleHTML(_nt.rv1, _nt.rv2);
     }
     titleEl.style.textAlign = "center";
     if (hkEl) {

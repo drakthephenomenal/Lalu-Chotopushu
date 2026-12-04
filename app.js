@@ -11973,7 +11973,7 @@ function cm() {
 // ── Backup / Restore ──
 
 // Shared save/share helper: works in Capacitor (native Android), PWA, and TWA.
-// On native, writes to the Documents folder via the Filesystem plugin and
+// On native, writes to the Download folder (fallback Documents) via the Filesystem plugin and
 // offers a native Share sheet. On web (PWA/TWA), falls back to the original
 // Blob + <a download> approach, which works fine in real browsers.
 async function saveJsonFile(filename, jsonString) {
@@ -12006,29 +12006,41 @@ async function saveJsonFile(filename, jsonString) {
         // error below, rather than blocking the whole export.
       }
 
-      // FILE_NOTCREATED workaround — writeFile's own `recursive: true` is
-      // documented to auto-create missing parent folders, but is known to
-      // silently fail to do so for Directory.Documents specifically on
-      // Android 10+ scoped storage. Creating the folder explicitly first
-      // is the standard workaround; "already exists" errors are expected
-      // and harmless on every export after the first.
-      try {
-        await Filesystem.mkdir({
-          path: "Radha Jap Backup",
-          directory: "DOCUMENTS",
-          recursive: true,
-        });
-      } catch (_mkdirErr) {
-        // Already exists (or plugin doesn't need it) — fall through and
-        // let writeFile itself surface any real problem below.
+      // Save targets, tried in order. First choice is the public Download
+      // folder (easy for the user to find in any file manager), then the
+      // original Documents/Radha Jap Backup location as a fallback.
+      // FILE_NOTCREATED workaround: recursive:true is known to silently fail
+      // to create parent folders on Android 10+ scoped storage, so the
+      // folder is created explicitly first ("already exists" is harmless).
+      const targets = [
+        { dir: "EXTERNAL_STORAGE", folder: "Download/Radha Jap Backup", label: "Download/Radha Jap Backup" },
+        { dir: "EXTERNAL_STORAGE", folder: "Download", label: "Download" },
+        { dir: "DOCUMENTS", folder: "Radha Jap Backup", label: "Documents/Radha Jap Backup" },
+      ];
+      let savedLabel = null;
+      let lastErr = null;
+      for (const t of targets) {
+        try {
+          try {
+            await Filesystem.mkdir({ path: t.folder, directory: t.dir, recursive: true });
+          } catch (_mkdirErr) {
+            // Already exists (or not needed) — writeFile will surface real problems.
+          }
+          await Filesystem.writeFile({
+            path: t.folder + "/" + filename,
+            data: jsonString,
+            directory: t.dir,
+            encoding: "utf8",
+          });
+          savedLabel = t.label;
+          break;
+        } catch (werr) {
+          lastErr = werr;
+        }
       }
-      let writeResult;
-      try {
-        writeResult = await Filesystem.writeFile({ path: subPath, data: jsonString, directory: "DOCUMENTS", encoding: "utf8", recursive: true });
-      } catch (_subErr) {
-        writeResult = await Filesystem.writeFile({ path: filename, data: jsonString, directory: "DOCUMENTS", encoding: "utf8" });
-      }
-      toast("\ud83d\udce5 Saved to Documents/Radha Jap Backup \ud83d\ude4f Jai Radhe!");
+      if (!savedLabel) throw lastErr || new Error("Could not write backup file");
+      window._lastBackupSavedLabel = savedLabel;
+      toast("\ud83d\udce5 Saved to " + savedLabel + " \ud83d\ude4f Jai Radhe!");
       return true;
     } catch (e) {
       // share-sheet fallback (scoped storage unreliable across OEMs) —
@@ -12283,7 +12295,7 @@ async function exportAllData() {
       // lcRequestNotifPermission() is already idempotent/safe to call
       // repeatedly: no prompt if already decided either way.
       // no notification-permission prompt on Download
-      lcNotifyBackupSaved("Saved as " + filename + " in Documents/Radha Jap Backup 🙏");
+      lcNotifyBackupSaved("Saved as " + filename + " in " + (window._lastBackupSavedLabel || "Download/Radha Jap Backup") + " 🙏");
     }
   } catch (e) {
     console.error("exportAllData failed:", e);

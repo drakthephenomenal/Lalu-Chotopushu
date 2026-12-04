@@ -7028,7 +7028,27 @@ function fitLtLines() {
   });
 }
 // Daily / Lifetime header rows (LABEL  %  ...  Q): if too wide, shrink every piece together.
+// Header row layout forced with inline !important (beats any stylesheet / older markup):
+//   [LABEL] [%] ............................ [Q]
+function fixHdrLayout() {
+  [["dPct", "dCurQ"], ["lPct", "lCurQ"]].forEach(([pid, qid]) => {
+    const pct = document.getElementById(pid), q = document.getElementById(qid);
+    if (!pct) return;
+    const row = pct.parentElement;
+    if (!row) return;
+    const S = (el, p, v) => el && el.style.setProperty(p, v, "important");
+    S(row, "display", "flex"); S(row, "align-items", "center"); S(row, "justify-content", "flex-start");
+    S(row, "gap", "0"); S(row, "white-space", "nowrap"); S(row, "overflow", "hidden"); S(row, "text-align", "left");
+    const lbl = row.querySelector(".pl");
+    if (lbl) { S(lbl, "flex", "0 0 auto"); S(lbl, "margin", "0"); S(lbl, "text-align", "left"); }
+    S(pct, "flex", "0 0 auto"); S(pct, "min-width", "0"); S(pct, "margin", "0 0 0 8px"); S(pct, "text-align", "left");
+    if (q) { S(q, "flex", "0 0 auto"); S(q, "margin", "0 0 0 auto"); S(q, "padding-left", "6px"); S(q, "text-align", "right"); }
+    row.classList.add("pc-hdr");
+    if (!row.id) row.id = pid === "dPct" ? "dHdr" : "lHdr";
+  });
+}
 function fitHdrRows() {
+  try { fixHdrLayout(); } catch (_e) {}
   document.querySelectorAll("#dHdr, #lHdr").forEach((row) => {
     const kids = Array.from(row.children);
     kids.forEach((c) => (c.style.fontSize = ""));
@@ -7043,6 +7063,7 @@ function fitHdrRows() {
   });
 }
 window.addEventListener("resize", () => { try { fitLtLines(); fitHdrRows(); } catch (_e) {} });
+window.addEventListener("load", () => { try { fitLtLines(); fitHdrRows(); } catch (_e) {} });
 try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitLtLines(); } catch (_e) {} }); } catch (_e) {}
 
 function fmtIN(n) {

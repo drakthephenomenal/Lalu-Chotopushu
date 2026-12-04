@@ -1,3 +1,4 @@
+// v567: Daily/Lifetime header layout (label, %, Q) now also forced from app.js with inline !important so no stylesheet/older markup can push the % away from the label.
 // v566: Daily/Lifetime header — % sits right next to the label (CSS-enforced); Q stays at the right border.
 // v565: Lifetime lines (R / RV / KV / total) and Daily/Lifetime headers all start at the left border; Q stays at the right border.
 // v564: Daily/Lifetime header — label at left border, % right next to it, Q at the right border; header shrinks to fit instead of clipping Q.
@@ -502,7 +503,7 @@
 // v421: audio/ folder no longer bundled in the Android app; installed app streams it from the website.
 // v422: bumped cache to force-invalidate stale app.js / style.css / index.html — Haridashi Sampraday (Radha + Kunj Vihari / Sri Haridas, own Deity/Guru/Acharya photos, own lifetime target); Nimbark Deity/Guru/Acharya jap-display photos + Yugal mantra animation now matches Hare Krishna; reopened wishes no longer stay paused.
 // v532: Update box shows live download % + MB, one-tap install. v531: Settings Update/Refresh buttons reworked (side-by-side, golden pulsing update icon; PWA "Refresh and Update (vN)" + "Refresh Now" modal button).
-const CACHE = 'radha-jap-v566';
+const CACHE = 'radha-jap-v567';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

@@ -469,7 +469,7 @@ exports.driveBackupList = functions
   Object.keys(cache).forEach((name) => { if (cache[name] && cache[name].id) subNames[cache[name].id] = name; });
 
   const params = new URLSearchParams({
-    q: "trashed = false and name contains 'Jap_' and mimeType = 'application/json'",
+    q: "trashed = false and mimeType = 'application/json'",   // every json the app created, whatever it was renamed to
     fields: "files(id,name,size,createdTime,modifiedTime,parents)",
     orderBy: "modifiedTime desc",
     pageSize: "200",
@@ -511,7 +511,7 @@ exports.driveBackupGet = functions
   const metaResp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=id,name,size,trashed,mimeType`, { headers: auth });
   if (!metaResp.ok) return { success: false, reason: "not_found" };
   const meta = await metaResp.json();
-  if (meta.trashed || !/^Jap_/.test(meta.name || "") || meta.mimeType !== "application/json") {
+  if (meta.trashed || (meta.mimeType !== "application/json" && !/\.json$/i.test(meta.name || ""))) {
     return { success: false, reason: "not_a_backup" };
   }
   if ((+meta.size || 0) > 8 * 1024 * 1024) return { success: false, reason: "too_large" };

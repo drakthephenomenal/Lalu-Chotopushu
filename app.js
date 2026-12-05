@@ -12284,8 +12284,9 @@ async function exportAllData() {
   if (!_rjapPayloadHasJap(backup) &&
       !window.confirm("\u26A0\uFE0F There is NO jap data in the app right now, so this backup file would be EMPTY.\n\nIf the app only just opened, wait a moment and try again.\n\nSave an empty file anyway?")) return;
   try {
+    const _label = await _bkAskName("L");
     const json = JSON.stringify(backup, null, 2);
-    const filename = _driveBackupFilename("L");   // L = saved locally on this phone/device
+    const filename = _driveBackupFilename("L", null, _label);   // L = saved locally on this phone/device
     const ok = await saveJsonFile(filename, json);
     if (ok) {
       // The confirmation notification only shows if permission is already
@@ -12697,9 +12698,9 @@ function openUploadChoice() {
     '<div style="width:100%;max-width:420px;background:var(--bm);border:1px solid rgba(245,209,122,0.3);border-radius:18px;padding:14px;box-sizing:border-box">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div style="font-size:15px;font-weight:600;color:var(--gold)">⬆️ Upload Backup</div>' +
     '<button type="button" onclick="_upClose()" style="background:transparent;border:none;color:var(--td);font-size:22px;line-height:1;padding:2px 8px;cursor:pointer">×</button></div>' +
-    '<button type="button" onclick="_upPick(\'local\')" style="' + btn + '"><div style="font-size:14px;font-weight:600">📱 Upload from local drive</div><div style="font-size:11.5px;color:var(--td);margin-top:3px;line-height:1.45">Phone storage — open Downloads ▸ Radha Jap Backup, or browse any other folder.</div></button>' +
-    '<button type="button" onclick="_upPick(\'drive\')" style="' + btn + '"><div style="font-size:14px;font-weight:600">☁️ Upload from Google Drive</div><div style="font-size:11.5px;color:var(--td);margin-top:3px;line-height:1.45">Tap ☰ in the picker and choose Drive, then pick any folder or file.</div></button>' +
-    '<button type="button" onclick="_upClose()" style="width:100%;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);background:transparent;color:var(--td);font-size:13px;cursor:pointer">Cancel</button></div>';
+    '<button type="button" onclick="_upPick(\'local\')" style="' + btn + '"><div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:9px"><svg width="24" height="24" viewBox="0 0 24 24" style="display:block;flex:0 0 auto" aria-hidden="true"><path d="M2 6.5A2.5 2.5 0 0 1 4.5 4h4.1c.5 0 .9.2 1.2.5l1.6 1.7c.2.2.5.3.8.3h7.3A2.5 2.5 0 0 1 22 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5z" fill="#f5d17a"/><path d="M2 9.5h20v8a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5z" fill="#e0b24d"/></svg><span>Upload from local drive</span></div><div style="font-size:11.5px;color:var(--td);margin-top:3px;line-height:1.45">Phone storage — open Downloads ▸ Radha Jap Backup, or browse any other folder.</div></button>' +
+    '<button type="button" onclick="_upPick(\'drive\')" style="' + btn + '"><div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:9px"><svg width="24" height="24" viewBox="0 0 87.3 78" style="display:block;flex:0 0 auto" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.5l5.85 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg><span>Upload from Google Drive</span></div><div style="font-size:11.5px;color:var(--td);margin-top:3px;line-height:1.45">Tap ☰ in the picker and choose Drive, then pick any folder or file.</div></button>' +
+    '</div>';
   ov.addEventListener("click", function (e) { if (e.target === ov) _upClose(); });
   document.body.appendChild(ov);
 }
@@ -12773,11 +12774,22 @@ function _bkFmtDate(ms) {
   const h24 = d.getHours(), h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return d.getDate() + " " + mon + " " + d.getFullYear() + ", " + h12 + ":" + String(d.getMinutes()).padStart(2, "0") + " " + (h24 >= 12 ? "pm" : "am");
 }
-function _bkKind(name, folder) {
-  if (/_D\.json$/i.test(name) || folder === "Daily Backup") return "Daily auto";
-  if (/_S\.json$/i.test(name) || folder === "Session Backup") return "Session auto";
-  if (/_L\.json$/i.test(name)) return "Local";
-  return "Manual";
+// Tag at the very end of the name decides the kind: _D daily, _S session, _M manual, _L local.
+// A file with no tag (renamed by hand, e.g. "B.json") is "Customised". Old app-style names with no
+// tag ("Jap_16Jan2026,5.20am.json") keep their old meaning (Drive folder / phone) so nothing moves.
+function _bkKind(name, folder, src) {
+  const m = /_([DSML])\.json$/i.exec(name || "");
+  if (m) { const t = m[1].toUpperCase(); return t === "D" ? "Daily auto" : t === "S" ? "Session auto" : t === "M" ? "Manual" : "Local"; }
+  if (/^Jap_\d{1,2}[A-Za-z]{3}\d{4},\d{1,2}\.\d{2}(am|pm)\.json$/i.test(name || "")) {
+    if (src === "phone") return "Local";
+    return folder === "Daily Backup" ? "Daily auto" : folder === "Session Backup" ? "Session auto" : "Manual";
+  }
+  return "Customised";
+}
+// Name the person typed when saving (between the date and the tag), "" if none.
+function _bkLabel(name) {
+  const m = /^Jap_\d{1,2}[A-Za-z]{3}\d{4},\d{1,2}\.\d{2}(?:am|pm)_(.+)_[DSML]\.json$/i.exec(name || "");
+  return m ? m[1] : "";
 }
 // "Jap_4Dec2026,9.42pm_D.json" -> the time the backup was MADE (the file name is stamped when it is
 // created, before any upload delay). Falls back to the given time (Drive/phone file time).
@@ -12831,7 +12843,7 @@ async function _bkLoadDrive() {
     const d = r && r.data;
     if (d && d.success) {
       return { items: (d.files || []).map(function (f) {
-        return { src: "drive", id: f.id, name: f.name, ts: _bkFileTime(f.name, f.modified ? Date.parse(f.modified) : 0), up: f.modified ? Date.parse(f.modified) : 0, size: f.size, kind: _bkKind(f.name, f.folder) };
+        return { src: "drive", id: f.id, name: f.name, ts: _bkFileTime(f.name, f.modified ? Date.parse(f.modified) : 0), up: f.modified ? Date.parse(f.modified) : 0, size: f.size, kind: _bkKind(f.name, f.folder, "drive") };
       }) };
     }
     if (d && d.reason === "not_authorized") return { items: [], note: "Google Drive is not allowed yet — tap “Allow Google Drive” in Settings first." };
@@ -12856,10 +12868,12 @@ async function _bkLoadPhone() {
       const r = await P.Filesystem.readdir({ path: sp.folder, directory: sp.directory });
       (r.files || []).forEach(function (f) {
         const name = typeof f === "string" ? f : f.name;
-        if (!name || !/^Jap_.*\.json$/i.test(name)) return;
+        if (!name) return;
+        const _own = /Radha Jap Backup/.test(sp.folder);   // our own folder: take every .json; plain Download: only Jap_ files
+        if (_own ? !/\.json$/i.test(name) : !/^Jap_.*\.json$/i.test(name)) return;
         const key = name + "|" + (typeof f === "object" ? f.size || "" : "");
         if (seen[key]) return; seen[key] = 1;
-        out.push({ src: "phone", name: name, directory: sp.directory, folder: sp.folder, ts: _bkFileTime(name, (f && (f.mtime || f.ctime)) || 0), size: (f && f.size) || 0, kind: "Local" });
+        out.push({ src: "phone", name: name, directory: sp.directory, folder: sp.folder, ts: _bkFileTime(name, (f && (f.mtime || f.ctime)) || 0), size: (f && f.size) || 0, kind: _bkKind(name, "", "phone") });
       });
     } catch (_e) { /* folder missing or not listable — fine */ }
   }
@@ -12881,7 +12895,7 @@ function _bkRender() {
   // Undo row: the snapshot taken just before the last restore on this device.
   let snap = null;
   try { const raw = localStorage.getItem(_bkSnapKey()); if (raw) snap = JSON.parse(raw); } catch (_e) {}
-  const counts = { All: _bkAll.length, "Daily auto": 0, "Session auto": 0, Manual: 0, Local: 0 };
+  const counts = { All: _bkAll.length, "Daily auto": 0, "Session auto": 0, Manual: 0, Local: 0, Customised: 0 };
   _bkAll.forEach(function (it) { if (counts[it.kind] != null) counts[it.kind]++; });
   let items = _bkFilter === "All" ? _bkAll.slice() : _bkAll.filter(function (it) { return it.kind === _bkFilter; });
   items = items.slice(0, 150);
@@ -12889,18 +12903,22 @@ function _bkRender() {
   _bkItems = items;
   const chip = function (label, key) {
     const on = _bkFilter === key;
-    return '<button type="button" onclick="_bkSetFilter(\'' + key + '\')" style="flex:0 0 auto;padding:6px 11px;border-radius:16px;font-size:12px;font-family:Inter,sans-serif;cursor:pointer;border:1px solid ' + (on ? "rgba(245,209,122,0.7)" : "rgba(255,255,255,0.18)") + ';background:' + (on ? "rgba(245,209,122,0.22)" : "transparent") + ';color:' + (on ? "var(--gold)" : "var(--td)") + '">' + label + " (" + counts[key] + ")</button>";
+    return '<button type="button" onclick="_bkSetFilter(\'' + key + '\')" style="min-width:0;padding:7px 4px;border-radius:16px;font-size:12px;font-family:Inter,sans-serif;cursor:pointer;white-space:nowrap;text-align:center;border:1px solid ' + (on ? "rgba(245,209,122,0.7)" : "rgba(255,255,255,0.18)") + ';background:' + (on ? "rgba(245,209,122,0.22)" : "transparent") + ';color:' + (on ? "var(--gold)" : "var(--td)") + '">' + label + " (" + counts[key] + ")</button>";
   };
-  let html = '<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px">' +
-    chip("All", "All") + chip("Daily", "Daily auto") + chip("Session", "Session auto") + chip("Manual", "Manual") +
-    ((typeof _isNativeApp === "function" && _isNativeApp()) || counts.Local ? chip("Local", "Local") : "") + "</div>";
+  // two rows of three, so every folder is visible without sideways scrolling
+  let html = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">' +
+    chip("All", "All") + chip("Daily", "Daily auto") + chip("Session", "Session auto") +
+    chip("Manual", "Manual") + chip("Local", "Local") + chip("Customised", "Customised") + "</div>";
   if (!items.length) html += '<div style="padding:18px 6px;text-align:center;color:var(--td);font-size:13px;line-height:1.55">No backups found here yet.<br>Tap “Download Backup” or “Upload Backup in Drive Manually” first, or use Upload Backup.</div>';
   items.forEach(function (it, i) {
     const icon = it.src === "drive" ? "☁️" : it.src === "phone" ? "📱" : "↩️";
     const where = it.src === "drive" ? "Google Drive" : it.src === "phone" ? "This phone" : "This device";
-    const title = it.src === "undo" ? "↩️ Undo last restore" : icon + " " + _bkFmtDate(it.ts);
+    const _lab = it.src === "undo" ? "" : _bkLabel(it.name);
+    const title = it.src === "undo" ? "↩️ Undo last restore"
+      : it.kind === "Customised" ? icon + " " + String(it.name || "").replace(/\.json$/i, "")
+      : icon + " " + _bkFmtDate(it.ts) + (_lab ? " · " + _lab : "");
     let sub = it.src === "undo" ? "Your data as it was before " + _bkFmtDate(it.ts)
-      : it.kind + " · " + where + (it.size ? " · " + _bkSizeLabel(it.size) : "");
+      : it.kind + " · " + where + (it.size ? " · " + _bkSizeLabel(it.size) : "") + (it.kind === "Customised" ? " · " + _bkFmtDate(it.ts) : "");
     // upload finished noticeably later than the backup was made (e.g. no internet at the time)
     if (it.src === "drive" && it.up && it.ts && it.up - it.ts > 10 * 60 * 1000) sub += " · uploaded " + _bkFmtDate(it.up);
     html += '<button type="button" onclick="_bkPick(' + i + ')" style="' + _BK_BTN + '"><div style="font-size:13.5px;font-weight:600">' + _bkEsc(title) + '</div><div style="font-size:11.5px;color:var(--td);margin-top:2px">' + _bkEsc(sub) + '</div></button>';
@@ -17055,13 +17073,49 @@ async function saveAutoDriveTime() {
 // (DEVICE local time, 12-hour clock, so it matches what the person sees on their own clock).
 // suffix (optional): "S" = automatic session backup, "D" = automatic daily backup, "M" = manual upload button, "L" = saved locally on the phone (Download Backup)
 //   → "Jap_4Dec2026,6.42pm_S.json" / "Jap_4Dec2026,6.42pm_D.json"
-function _driveBackupFilename(suffix, when) {
+function _driveBackupFilename(suffix, when, label) {
   const d = when ? new Date(when) : new Date();
   const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
   const h24 = d.getHours();
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   const mm = String(d.getMinutes()).padStart(2, "0");
-  return `Jap_${d.getDate()}${mon}${d.getFullYear()},${h12}.${mm}${h24 >= 12 ? "pm" : "am"}${suffix ? "_" + suffix : ""}.json`;
+  const lab = _bkCleanLabel(label);
+  // optional user name sits between the date and the tag: "Jap_4Dec2026,8.57pm_GuruPurnima_M.json"
+  return `Jap_${d.getDate()}${mon}${d.getFullYear()},${h12}.${mm}${h24 >= 12 ? "pm" : "am"}${lab ? "_" + lab : ""}${suffix ? "_" + suffix : ""}.json`;
+}
+
+// ── Optional backup name ──
+// Shown before "Download Backup" and "Upload the json file to Google Drive". The person can type a
+// name or skip. A named backup keeps its tag (_L / _M) so it is NOT treated as Customised.
+function _bkCleanLabel(t) {
+  return String(t == null ? "" : t).replace(/[\\\/:*?"<>|,.\s_]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+}
+function _bkAskName(suffix) {
+  return new Promise(function (resolve) {
+    const old = document.getElementById("bkNameOverlay"); if (old) old.remove();
+    const ov = document.createElement("div");
+    ov.id = "bkNameOverlay";
+    ov.style.cssText = "position:fixed;inset:0;z-index:9700;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box";
+    ov.innerHTML =
+      '<div style="width:100%;max-width:420px;background:var(--bm);border:1px solid rgba(245,209,122,0.3);border-radius:18px;padding:16px;box-sizing:border-box">' +
+      '<div style="font-size:15px;font-weight:600;color:var(--gold);margin-bottom:6px">✏️ Name this backup? <span style="font-weight:400;color:var(--td);font-size:12px">(optional)</span></div>' +
+      '<div style="font-size:12px;color:var(--td);line-height:1.5;margin-bottom:10px">Type a name to find it easily later, or tap Skip to save it as usual.</div>' +
+      '<input id="bkNameInput" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Before-update" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:11px;border:1px solid rgba(245,209,122,0.35);background:rgba(255,255,255,0.06);color:var(--tl);font-size:14px;font-family:Inter,sans-serif">' +
+      '<div id="bkNamePrev" style="font-size:11px;color:var(--td);margin-top:8px;word-break:break-all;line-height:1.45"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+      '<button type="button" id="bkNameSkip" style="flex:1;padding:12px;border-radius:11px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--tl);font-size:13.5px;cursor:pointer">Skip</button>' +
+      '<button type="button" id="bkNameOk" style="flex:1.4;padding:12px;border-radius:11px;border:1px solid rgba(245,209,122,0.6);background:linear-gradient(135deg,rgba(245,209,122,0.3),rgba(245,209,122,0.12));color:var(--gold);font-size:13.5px;font-weight:600;cursor:pointer">Save with name</button></div></div>';
+    document.body.appendChild(ov);
+    const inp = ov.querySelector("#bkNameInput"), prev = ov.querySelector("#bkNamePrev");
+    const fin = function (v) { try { ov.remove(); } catch (_e) {} resolve(v); };
+    const upd = function () { const l = _bkCleanLabel(inp.value); prev.textContent = l ? "File: " + _driveBackupFilename(suffix, null, l) : ""; };
+    inp.addEventListener("input", upd);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") fin(_bkCleanLabel(inp.value)); });
+    ov.querySelector("#bkNameSkip").onclick = function () { fin(""); };
+    ov.querySelector("#bkNameOk").onclick = function () { fin(_bkCleanLabel(inp.value)); };
+    ov.addEventListener("click", function (e) { if (e.target === ov) fin(""); });   // tapping outside = skip
+    setTimeout(function () { try { inp.focus(); } catch (_e) {} }, 60);
+  });
 }
 
 // Manual "Backup Now" button (Settings > Cloud Sync & Backup). Always
@@ -17075,11 +17129,12 @@ async function driveBackupNow() {
     toast("Sign in with Google first to back up to Drive.");
     return;
   }
+  const _label = await _bkAskName("M");
   const btn = document.getElementById("driveBackupNowBtn");
   if (btn) { btn.disabled = true; btn.textContent = "⏳ Backing up…"; }
   try {
     const backupJson = JSON.stringify(_buildBackupPayload());
-    const filename = _driveBackupFilename("M");
+    const filename = _driveBackupFilename("M", null, _label);
     if (!_isNativeApp()) {
       // Web / iPad / Android Chrome: upload straight to the person's Drive.
       await _webDriveUploadBackup(backupJson, filename);

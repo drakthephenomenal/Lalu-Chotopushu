@@ -34,4 +34,4 @@ jobs:
       - name: Deploy Drive functions
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx firebase-tools deploy --only functions:driveTokenExchange,functions:driveStatus,functions:driveBackupUpload --project guru-kripahi-kevalam-108 --non-interactive --force
+        run: npx firebase-tools deploy --only functions:driveTokenExchange,functions:driveStatus,functions:driveBackupUpload,functions:driveBackupList,functions:driveBackupGet --project guru-kripahi-kevalam-108 --non-interactive --force

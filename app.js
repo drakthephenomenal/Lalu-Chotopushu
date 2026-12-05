@@ -16913,7 +16913,7 @@ async function _adNativeTickRun(reason) {
     const sig = _adJapSigOf(payload);         // only new jap -> new session file
     const json = JSON.stringify(payload);
     // keep the newest full snapshot on the phone: the daily job uploads it even if the app is closed
-    if (_adGet("stagedSig") !== fullSig) { await dq.stageSnapshot({ json }); _adSet("stagedSig", fullSig); }
+    if (_adGet("stagedSig") !== fullSig) { await dq.stageSnapshot({ json, japSig: sig }); _adSet("stagedSig", fullSig); }
     // a finished session (left the app / unsaved one found on open) → its own backup file
     // new session file ONLY if new jap was done since the last session file
     if ((reason === "leave" || reason === "open" || reason === "enable") && _adGet("jsig") !== sig) {
@@ -16958,7 +16958,7 @@ async function _adUpload(kind) {
       _adSet("jsig", sig);
       _adNoteJap();
       _adSet("fail", 0);
-      if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", _at); }
+      if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", _at); _adSet("jdaily", sig); }
       else _adSet("sessAt", _at);
       // everything up to this snapshot is saved (the daily file is a full backup too)
       if (_adJapSigOf(_buildBackupPayload()) === sig) _adSet("dirty", 0);
@@ -16989,9 +16989,14 @@ async function autoDriveTick(reason) {
     if (reason !== "online" && reason !== "enable" && now - (+_adGet("fail") || 0) < 5 * 60 * 1000) return;
 
     if (_adDailyDue()) {
-      // the daily file is already a full backup (and marks everything as saved), so no second "session" copy
-      if (await _adUpload("daily")) _adSet("sessAt", Date.now());
-      return;
+      if (_adGet("jdaily") && _adGet("jdaily") === _adJapSigOf(_buildBackupPayload())) {
+        // nothing new since the last DAILY backup -> no daily file today (today still counts as done)
+        _adSet("daily", _adToday());
+      } else {
+        // the daily file is already a full backup (and marks everything as saved), so no second "session" copy
+        if (await _adUpload("daily")) _adSet("sessAt", Date.now());
+        return;
+      }
     }
 
     // has anything changed since the last saved copy?
@@ -17152,7 +17157,7 @@ async function saveAutoDriveTime() {
       if (typeof fbUser !== "undefined" && fbUser && fbUser.refreshToken) {
         await dq.setAuth({ uid: fbUser.uid, refreshToken: fbUser.refreshToken });
         // stage the newest snapshot so the daily job backs up current data, then re-arm + reschedule
-        try { const payload = _buildBackupPayload(); await dq.stageSnapshot({ json: JSON.stringify(payload) }); _adSet("stagedSig", _adSigOf(payload)); } catch (_e) {}
+        try { const payload = _buildBackupPayload(); await dq.stageSnapshot({ json: JSON.stringify(payload), japSig: _adJapSigOf(payload) }); _adSet("stagedSig", _adSigOf(payload)); } catch (_e) {}
         // resetDaily re-arms TODAY's backup only when the time is still ahead; skipToday asks the native job not to run today
         await dq.schedule({ hour: hh, minute: mm, resetDaily: !passed, skipToday: passed });
       }

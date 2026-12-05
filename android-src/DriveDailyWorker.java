@@ -31,6 +31,12 @@ public class DriveDailyWorker extends Worker {
             File snap = DriveQueueCore.snapshotFile(c);
             if (!uid.isEmpty() && snap.exists() && !today.equals(p.getString("lastDailyQueuedDate", ""))) {
                 String json = DriveQueueCore.readAll(snap);
+                String japSig = p.getString("stagedJapSig", "");
+                if (!japSig.isEmpty() && japSig.equals(p.getString("lastDailyJapSig", ""))) {
+                    // nothing new since the last daily backup: no daily file today (today still counts as done)
+                    p.edit().putString("lastDailyQueuedDate", today).apply();
+                    json = "";
+                }
                 if (json.length() > 2) {
                     // label the backup with the time you chose (e.g. 9:42 pm) even if Android / no internet ran it later
                     java.util.Calendar t = java.util.Calendar.getInstance();
@@ -41,7 +47,7 @@ public class DriveDailyWorker extends Worker {
                     long now = System.currentTimeMillis();
                     long backupAt = t.getTimeInMillis() <= now ? t.getTimeInMillis() : now;
                     DriveQueueCore.enqueue(c, uid, DriveQueueCore.dailyFileName(backupAt), false, "daily", json, backupAt);
-                    p.edit().putString("lastDailyQueuedDate", today).apply();
+                    p.edit().putString("lastDailyQueuedDate", today).putString("lastDailyJapSig", p.getString("stagedJapSig", "")).apply();
                     DriveQueueCore.startUpload(c);
                 }
             }

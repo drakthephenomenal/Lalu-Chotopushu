@@ -63,6 +63,7 @@ public class DriveQueuePlugin extends Plugin {
             String json = call.getString("json", "");
             if (json.length() < 3) { call.reject("empty"); return; }
             DriveQueueCore.writeAtomic(DriveQueueCore.snapshotFile(getContext()), json);
+            prefs().edit().putString("stagedJapSig", call.getString("japSig", "")).apply();   // jap signature of this snapshot
             call.resolve();
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));

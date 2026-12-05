@@ -513,7 +513,8 @@
 // v583: Auto Drive Backup — collapsible card (ON/OFF only when collapsed), state + time synced in cloud and JSON, default time 12:00 AM, no same-day backup when the chosen time already passed, "Turn on Auto Backup" popup after sign-in.
 // v584: Auto Drive Backup — a session file is uploaded only when new jap was done.
 // v585: Auto Drive Backup — compare jap numbers (order-independent) before uploading a session file.
-const CACHE = 'radha-jap-v585';
+// v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
+const CACHE = 'radha-jap-v586';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

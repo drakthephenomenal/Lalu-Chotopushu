@@ -12668,6 +12668,17 @@ function _applyBackupData(data, st, resetInput) {
     }
 }
 
+// Sync-problem help: opens a WhatsApp chat with the developer (same support number as the
+// Support & Feedback card, window.WHATSAPP_SUPPORT) with a ready-to-send message.
+function openSyncHelpWhatsapp() {
+  const num = String(((window.WHATSAPP_SUPPORT || {}).number) || "8801771838401").replace(/\D/g, "");
+  let msg = "Jai Radhe! I have a sync problem in the Radha Naam Jap app and manual sync did not fix it. Please help.";
+  try { if (typeof fbUser !== "undefined" && fbUser && fbUser.email) msg += "\nAccount: " + fbUser.email; } catch (_e) {}
+  const url = "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
+  if (typeof openExternalLink === "function") openExternalLink(url);
+  else { try { window.open(url, "_blank"); } catch (_e) {} }
+}
+
 // ═══════════════════════════════════════════════
 // UPLOAD BACKUP — two ways to pick a backup file: from this phone, or from Google Drive.
 // Android app (BackupPickerPlugin): "local" opens the picker inside Download/Radha Jap Backup,

@@ -103,7 +103,12 @@ final class DriveQueueCore {
 
     private static long seq = 0;
 
-    static synchronized void enqueue(Context c, String uid, String filename, boolean overwrite, String kind, String json) throws Exception {
+    static void enqueue(Context c, String uid, String filename, boolean overwrite, String kind, String json) throws Exception {
+        enqueue(c, uid, filename, overwrite, kind, json, System.currentTimeMillis());
+    }
+
+    /** backupAt = when the backup belongs to (e.g. the daily time you chose) — NOT when it gets uploaded. */
+    static synchronized void enqueue(Context c, String uid, String filename, boolean overwrite, String kind, String json, long backupAt) throws Exception {
         String base = String.format(Locale.US, "%013d_%04d", System.currentTimeMillis(), (seq++) % 10000);
         File dir = queueDir(c);
         writeAtomic(new File(dir, base + ".json"), json);
@@ -112,6 +117,7 @@ final class DriveQueueCore {
         meta.put("overwrite", overwrite);
         meta.put("uid", uid);
         meta.put("kind", kind);
+        meta.put("backupAt", backupAt);
         // the .meta file is written LAST: an item only exists once both files are on disk
         writeAtomic(new File(dir, base + ".meta"), meta.toString());
         // safety cap: if uploads keep failing for a very long time, drop the OLDEST ones
@@ -148,8 +154,11 @@ final class DriveQueueCore {
         return String.format(Locale.US, "%04d-%02d-%02d", n.get(Calendar.YEAR), n.get(Calendar.MONTH) + 1, n.get(Calendar.DAY_OF_MONTH));
     }
 
-    static String dailyFileName() {
+    static String dailyFileName() { return dailyFileName(System.currentTimeMillis()); }
+
+    static String dailyFileName(long whenMillis) {
         Calendar n = Calendar.getInstance();
+        n.setTimeInMillis(whenMillis);
         String[] mon = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
         int h24 = n.get(Calendar.HOUR_OF_DAY);
         int h12 = h24 % 12 == 0 ? 12 : h24 % 12;
@@ -322,8 +331,10 @@ final class DriveQueueCore {
                     SharedPreferences.Editor ed = p.edit();
                     long now = System.currentTimeMillis();
                     ed.putLong("lastUploadAt", now).putString("lastError", "");
-                    if ("daily".equals(meta.optString("kind"))) ed.putLong("lastDailyAt", now);
-                    else ed.putLong("lastSessionAt", now);
+                    // show the BACKUP time (when it was made), not the upload time (internet may have been late)
+                    long at = meta.optLong("backupAt", now);
+                    if ("daily".equals(meta.optString("kind"))) ed.putLong("lastDailyAt", Math.max(at, p.getLong("lastDailyAt", 0)));
+                    else ed.putLong("lastSessionAt", Math.max(at, p.getLong("lastSessionAt", 0)));
                     ed.apply();
                     metaFile.delete(); jsonFile.delete();
                 } else {

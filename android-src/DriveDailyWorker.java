@@ -32,7 +32,15 @@ public class DriveDailyWorker extends Worker {
             if (!uid.isEmpty() && snap.exists() && !today.equals(p.getString("lastDailyQueuedDate", ""))) {
                 String json = DriveQueueCore.readAll(snap);
                 if (json.length() > 2) {
-                    DriveQueueCore.enqueue(c, uid, DriveQueueCore.dailyFileName(), false, "daily", json);
+                    // label the backup with the time you chose (e.g. 9:42 pm) even if Android / no internet ran it later
+                    java.util.Calendar t = java.util.Calendar.getInstance();
+                    t.set(java.util.Calendar.HOUR_OF_DAY, p.getInt("hour", 21));
+                    t.set(java.util.Calendar.MINUTE, p.getInt("minute", 0));
+                    t.set(java.util.Calendar.SECOND, 0);
+                    t.set(java.util.Calendar.MILLISECOND, 0);
+                    long now = System.currentTimeMillis();
+                    long backupAt = t.getTimeInMillis() <= now ? t.getTimeInMillis() : now;
+                    DriveQueueCore.enqueue(c, uid, DriveQueueCore.dailyFileName(backupAt), false, "daily", json, backupAt);
                     p.edit().putString("lastDailyQueuedDate", today).apply();
                     DriveQueueCore.startUpload(c);
                 }

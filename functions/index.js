@@ -472,7 +472,7 @@ exports.driveBackupList = functions
     q: "trashed = false and name contains 'Jap_' and mimeType = 'application/json'",
     fields: "files(id,name,size,createdTime,modifiedTime,parents)",
     orderBy: "modifiedTime desc",
-    pageSize: "60",
+    pageSize: "200",
     spaces: "drive",
   });
   const resp = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {

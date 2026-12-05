@@ -12700,6 +12700,17 @@ function _bkKind(name, folder) {
   if (/_S\.json$/i.test(name) || folder === "Session Backup") return "Session auto";
   return "Manual";
 }
+// "Jap_4Dec2026,9.42pm_D.json" -> the time the backup was MADE (the file name is stamped when it is
+// created, before any upload delay). Falls back to the given time (Drive/phone file time).
+function _bkFileTime(name, fallback) {
+  const m = /^Jap_(\d{1,2})([A-Za-z]{3})(\d{4}),(\d{1,2})\.(\d{2})(am|pm)/i.exec(name || "");
+  if (!m) return fallback || 0;
+  const mon = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m[2].toLowerCase());
+  if (mon < 0) return fallback || 0;
+  let h = (+m[4]) % 12; if (/pm/i.test(m[6])) h += 12;
+  const d = new Date(+m[3], mon, +m[1], h, +m[5], 0, 0);
+  return isNaN(d.getTime()) ? (fallback || 0) : d.getTime();
+}
 function _bkSizeLabel(b) { return b ? (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB") : ""; }
 
 // Called by _applyBackupData right before it overwrites anything. Only keeps the snapshot if
@@ -12722,13 +12733,13 @@ function openBackupList() {
   _bkClose();
   const ov = document.createElement("div");
   ov.id = "bkOverlay";
-  ov.style.cssText = "position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0.82);display:flex;align-items:flex-end;justify-content:center";
+  ov.style.cssText = "position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top,0px)) 12px max(14px,env(safe-area-inset-bottom,0px));box-sizing:border-box";
   ov.innerHTML =
-    '<div style="width:100%;max-width:520px;max-height:88dvh;display:flex;flex-direction:column;background:var(--bm);border:1px solid rgba(245,209,122,0.3);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))">' +
+    '<div style="width:100%;max-width:520px;max-height:100%;min-height:0;display:flex;flex-direction:column;background:var(--bm);border:1px solid rgba(245,209,122,0.3);border-radius:18px;padding:14px;box-sizing:border-box;overflow:hidden">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
     '<div style="font-size:15px;font-weight:600;color:var(--gold)">📂 Backup List</div>' +
     '<button type="button" onclick="_bkClose()" style="background:transparent;border:none;color:var(--td);font-size:22px;line-height:1;padding:2px 8px;cursor:pointer">×</button></div>' +
-    '<div id="bkBody" style="overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:80px"></div></div>';
+    '<div id="bkBody" style="overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;flex:1 1 auto;min-height:0"></div></div>';
   ov.addEventListener("click", function (e) { if (e.target === ov) _bkClose(); });
   document.body.appendChild(ov);
   _bkLoad();
@@ -12741,7 +12752,7 @@ async function _bkLoadDrive() {
     const d = r && r.data;
     if (d && d.success) {
       return { items: (d.files || []).map(function (f) {
-        return { src: "drive", id: f.id, name: f.name, ts: f.modified ? Date.parse(f.modified) : 0, size: f.size, kind: _bkKind(f.name, f.folder) };
+        return { src: "drive", id: f.id, name: f.name, ts: _bkFileTime(f.name, f.modified ? Date.parse(f.modified) : 0), up: f.modified ? Date.parse(f.modified) : 0, size: f.size, kind: _bkKind(f.name, f.folder) };
       }) };
     }
     if (d && d.reason === "not_authorized") return { items: [], note: "Google Drive is not allowed yet — tap “Allow Google Drive” in Settings first." };
@@ -12769,36 +12780,52 @@ async function _bkLoadPhone() {
         if (!name || !/^Jap_.*\.json$/i.test(name)) return;
         const key = name + "|" + (typeof f === "object" ? f.size || "" : "");
         if (seen[key]) return; seen[key] = 1;
-        out.push({ src: "phone", name: name, directory: sp.directory, folder: sp.folder, ts: (f && (f.mtime || f.ctime)) || 0, size: (f && f.size) || 0, kind: _bkKind(name, "") });
+        out.push({ src: "phone", name: name, directory: sp.directory, folder: sp.folder, ts: _bkFileTime(name, (f && (f.mtime || f.ctime)) || 0), size: (f && f.size) || 0, kind: _bkKind(name, "") });
       });
     } catch (_e) { /* folder missing or not listable — fine */ }
   }
   return { items: out };
 }
 
+let _bkAll = [], _bkFilter = "All", _bkNotes = [];
 async function _bkLoad() {
   _bkBody('<div style="padding:26px 6px;text-align:center;color:var(--td);font-size:13px">Loading your backups…</div>');
   const res = await Promise.all([_bkLoadDrive(), _bkLoadPhone()]);
   let items = res[0].items.concat(res[1].items);
   items.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-  items = items.slice(0, 40);
+  _bkAll = items;
+  _bkNotes = [res[0].note, res[1].note].filter(Boolean);
+  _bkRender();
+}
+function _bkSetFilter(f) { _bkFilter = f; _bkRender(); }
+function _bkRender() {
   // Undo row: the snapshot taken just before the last restore on this device.
   let snap = null;
   try { const raw = localStorage.getItem(_bkSnapKey()); if (raw) snap = JSON.parse(raw); } catch (_e) {}
+  const counts = { All: _bkAll.length, "Daily auto": 0, "Session auto": 0, Manual: 0 };
+  _bkAll.forEach(function (it) { if (counts[it.kind] != null) counts[it.kind]++; });
+  let items = _bkFilter === "All" ? _bkAll.slice() : _bkAll.filter(function (it) { return it.kind === _bkFilter; });
+  items = items.slice(0, 150);
   if (snap && snap.json) items.unshift({ src: "undo", name: "Before last restore", ts: snap.ts, size: snap.json.length, kind: "Undo", json: snap.json });
   _bkItems = items;
-  let html = "";
-  if (!items.length) html += '<div style="padding:18px 6px;text-align:center;color:var(--td);font-size:13px;line-height:1.55">No backups found yet.<br>Tap “Download Backup” or “Download Backup in Drive” first, or use Upload Backup.</div>';
+  const chip = function (label, key) {
+    const on = _bkFilter === key;
+    return '<button type="button" onclick="_bkSetFilter(\'' + key + '\')" style="flex:0 0 auto;padding:6px 11px;border-radius:16px;font-size:12px;font-family:Inter,sans-serif;cursor:pointer;border:1px solid ' + (on ? "rgba(245,209,122,0.7)" : "rgba(255,255,255,0.18)") + ';background:' + (on ? "rgba(245,209,122,0.22)" : "transparent") + ';color:' + (on ? "var(--gold)" : "var(--td)") + '">' + label + " (" + counts[key] + ")</button>";
+  };
+  let html = '<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px">' +
+    chip("All", "All") + chip("Daily", "Daily auto") + chip("Session", "Session auto") + chip("Manual", "Manual") + "</div>";
+  if (!items.length) html += '<div style="padding:18px 6px;text-align:center;color:var(--td);font-size:13px;line-height:1.55">No backups found here yet.<br>Tap “Download Backup” or “Download Backup in Drive” first, or use Upload Backup.</div>';
   items.forEach(function (it, i) {
     const icon = it.src === "drive" ? "☁️" : it.src === "phone" ? "📱" : "↩️";
     const where = it.src === "drive" ? "Google Drive" : it.src === "phone" ? "This phone" : "This device";
     const title = it.src === "undo" ? "↩️ Undo last restore" : icon + " " + _bkFmtDate(it.ts);
-    const sub = it.src === "undo" ? "Your data as it was before " + _bkFmtDate(it.ts)
+    let sub = it.src === "undo" ? "Your data as it was before " + _bkFmtDate(it.ts)
       : it.kind + " · " + where + (it.size ? " · " + _bkSizeLabel(it.size) : "");
+    // upload finished noticeably later than the backup was made (e.g. no internet at the time)
+    if (it.src === "drive" && it.up && it.ts && it.up - it.ts > 10 * 60 * 1000) sub += " · uploaded " + _bkFmtDate(it.up);
     html += '<button type="button" onclick="_bkPick(' + i + ')" style="' + _BK_BTN + '"><div style="font-size:13.5px;font-weight:600">' + _bkEsc(title) + '</div><div style="font-size:11.5px;color:var(--td);margin-top:2px">' + _bkEsc(sub) + '</div></button>';
   });
-  const notes = [res[0].note, res[1].note].filter(Boolean);
-  if (notes.length) html += '<div style="font-size:11.5px;color:var(--td);line-height:1.5;margin-top:6px">' + notes.map(_bkEsc).join("<br>") + "</div>";
+  if (_bkNotes.length) html += '<div style="font-size:11.5px;color:var(--td);line-height:1.5;margin-top:6px">' + _bkNotes.map(_bkEsc).join("<br>") + "</div>";
   _bkBody(html);
 }
 
@@ -16694,6 +16721,12 @@ function _adDailyDue() {
   if (now.getHours() * 60 + now.getMinutes() < target) return false;   // chosen time not reached yet today
   return _adGet("daily") !== _adToday();
 }
+// Time the daily backup belongs to: today's chosen time if it has passed (upload may be late), else now.
+function _adDailyBackupTime() {
+  const now = Date.now();
+  const t = new Date(); t.setHours(App.S.adHour ?? 21, App.S.adMinute ?? 0, 0, 0);
+  return t.getTime() <= now ? t.getTime() : now;
+}
 function _adSetStatus(kind, msg) {
   _adSet("status", JSON.stringify({ kind, msg: msg || "", at: Date.now() }));
   try { renderAutoDriveUI(); } catch (_e) {}
@@ -16750,7 +16783,9 @@ async function _adUpload(kind) {
   try {
     const payload = _buildBackupPayload();
     const sig = _adSigOf(payload);
-    const filename = _driveBackupFilename(kind === "daily" ? "D" : "S");
+    // the backup is labelled with WHEN IT WAS MADE (for daily: the time you chose), not when the upload finished
+    const _at = kind === "daily" ? _adDailyBackupTime() : Date.now();
+    const filename = _driveBackupFilename(kind === "daily" ? "D" : "S", _at);
     const fn = firebase.app().functions().httpsCallable("driveBackupUpload");
     const res = await Promise.race([
       fn({ backupJson: JSON.stringify(payload), filename, overwrite: false, subfolder: kind === "daily" ? "Daily Backup" : "Session Backup" }),
@@ -16759,8 +16794,8 @@ async function _adUpload(kind) {
     if (res && res.data && res.data.success) {
       _adSet("sig", sig);
       _adSet("fail", 0);
-      if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", Date.now()); }
-      else _adSet("sessAt", Date.now());
+      if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", _at); }
+      else _adSet("sessAt", _at);
       // everything up to this snapshot is saved (the daily file is a full backup too)
       if (_adSigOf(_buildBackupPayload()) === sig) _adSet("dirty", 0);
       _adSetStatus("ok");
@@ -16940,8 +16975,8 @@ async function saveAutoDriveTime() {
 // (DEVICE local time, 12-hour clock, so it matches what the person sees on their own clock).
 // suffix (optional): "S" = automatic session backup, "D" = automatic daily backup, "M" = manual upload button
 //   → "Jap_4Dec2026,6.42pm_S.json" / "Jap_4Dec2026,6.42pm_D.json"
-function _driveBackupFilename(suffix) {
-  const d = new Date();
+function _driveBackupFilename(suffix, when) {
+  const d = when ? new Date(when) : new Date();
   const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
   const h24 = d.getHours();
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;

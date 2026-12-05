@@ -511,7 +511,8 @@
 // v422: bumped cache to force-invalidate stale app.js / style.css / index.html — Haridashi Sampraday (Radha + Kunj Vihari / Sri Haridas, own Deity/Guru/Acharya photos, own lifetime target); Nimbark Deity/Guru/Acharya jap-display photos + Yugal mantra animation now matches Hare Krishna; reopened wishes no longer stay paused.
 // v532: Update box shows live download % + MB, one-tap install. v531: Settings Update/Refresh buttons reworked (side-by-side, golden pulsing update icon; PWA "Refresh and Update (vN)" + "Refresh Now" modal button).
 // v583: Auto Drive Backup — collapsible card (ON/OFF only when collapsed), state + time synced in cloud and JSON, default time 12:00 AM, no same-day backup when the chosen time already passed, "Turn on Auto Backup" popup after sign-in.
-const CACHE = 'radha-jap-v583';
+// v584: Auto Drive Backup — a session file is uploaded only when new jap was done.
+const CACHE = 'radha-jap-v584';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

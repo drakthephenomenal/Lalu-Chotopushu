@@ -16821,6 +16821,18 @@ function _adSigOf(payload) {
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
   return s.length + ":" + h;
 }
+// Signature of JAP PROGRESS only: lifetime totals (lt*), per-day history objects (history*), h28, manual jap, audio chant history.
+// Screen time, settings, language, pad traces, "today" counters that reset at midnight etc. are ignored,
+// so opening the app / popups / permission dialogs never look like "new jap".
+const _AD_JAP_KEY = /^(lt|lt[A-Z][A-Za-z0-9]*|history[A-Za-z0-9]*|h28|manualJapCount|dt28Cycles|audioHistM)$/;
+function _adJapSigOf(payload) {
+  const pick = {};
+  Object.keys(payload).sort().forEach((k) => { if (_AD_JAP_KEY.test(k)) pick[k] = payload[k]; });
+  const s = JSON.stringify(pick);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return "j" + s.length + ":" + h;
+}
 function _adReady() {
   if (typeof App === "undefined" || !App || !App.S || !App.S.adOn) return false;
   if (typeof fbUser === "undefined" || !fbUser) return false;
@@ -16860,19 +16872,34 @@ async function _adNativeSync(withSchedule) {
   if (withSchedule) await dq.schedule({ hour: App.S.adHour ?? 0, minute: App.S.adMinute ?? 0 });
   return true;
 }
+let _adNativeBusy = false, _adNativePending = null;
 async function _adNativeTick(reason) {
+  if (_adNativeBusy) {                       // another tick is running: remember ONE follow-up ("leave"/"enable" win)
+    if (reason === "leave" || reason === "enable" || !_adNativePending) _adNativePending = reason;
+    return;
+  }
+  _adNativeBusy = true;
+  try { await _adNativeTickRun(reason); } finally { _adNativeBusy = false; }
+  const p = _adNativePending; _adNativePending = null;
+  if (p) _adNativeTick(p);
+}
+async function _adNativeTickRun(reason) {
   const dq = _adDQ();
   try {
     if (!(await _adNativeSync(reason === "open" || reason === "enable"))) { _adSetStatus("fail", "not signed in on this device"); return; }
     const payload = _buildBackupPayload();
-    const sig = _adSigOf(payload);
+    const fullSig = _adSigOf(payload);        // any change -> keep the staged snapshot fresh for the daily job
+    const sig = _adJapSigOf(payload);         // only new jap -> new session file
     const json = JSON.stringify(payload);
     // keep the newest full snapshot on the phone: the daily job uploads it even if the app is closed
-    if (_adGet("stagedSig") !== sig) { await dq.stageSnapshot({ json }); _adSet("stagedSig", sig); }
+    if (_adGet("stagedSig") !== fullSig) { await dq.stageSnapshot({ json }); _adSet("stagedSig", fullSig); }
     // a finished session (left the app / unsaved one found on open) → its own backup file
-    if ((reason === "leave" || reason === "open" || reason === "enable") && _adGet("sig") !== sig) {
-      await dq.enqueue({ filename: _driveBackupFilename("S"), json, overwrite: false });
-      _adSet("sig", sig);
+    // new session file ONLY if new jap was done since the last session file
+    if ((reason === "leave" || reason === "open" || reason === "enable") && _adGet("jsig") !== sig) {
+      const _prev = _adGet("jsig");
+      _adSet("jsig", sig);   // mark BEFORE awaiting so a second event can't enqueue the same session again
+      try { await dq.enqueue({ filename: _driveBackupFilename("S"), json, overwrite: false }); }
+      catch (e) { _adSet("jsig", _prev == null ? "" : _prev); throw e; }
     }
     await dq.kick();
   } catch (e) {
@@ -16896,7 +16923,7 @@ async function _adUpload(kind) {
   _adBusy = true;
   try {
     const payload = _buildBackupPayload();
-    const sig = _adSigOf(payload);
+    const sig = _adJapSigOf(payload);
     // the backup is labelled with WHEN IT WAS MADE (for daily: the time you chose), not when the upload finished
     const _at = kind === "daily" ? _adDailyBackupTime() : Date.now();
     const filename = _driveBackupFilename(kind === "daily" ? "D" : "S", _at);
@@ -16906,12 +16933,12 @@ async function _adUpload(kind) {
       new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), 60000)),
     ]);
     if (res && res.data && res.data.success) {
-      _adSet("sig", sig);
+      _adSet("jsig", sig);
       _adSet("fail", 0);
       if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", _at); }
       else _adSet("sessAt", _at);
       // everything up to this snapshot is saved (the daily file is a full backup too)
-      if (_adSigOf(_buildBackupPayload()) === sig) _adSet("dirty", 0);
+      if (_adJapSigOf(_buildBackupPayload()) === sig) _adSet("dirty", 0);
       _adSetStatus("ok");
       return true;
     }
@@ -16946,7 +16973,7 @@ async function autoDriveTick(reason) {
 
     // has anything changed since the last saved copy?
     if (reason === "leave" || reason === "open" || reason === "online" || reason === "enable") {
-      if (_adGet("sig") !== _adSigOf(_buildBackupPayload())) _adSet("dirty", 1);
+      if (_adGet("jsig") !== _adJapSigOf(_buildBackupPayload())) _adSet("dirty", 1);
     }
     if (_adGet("dirty") === "1") {
       // don't upload more than once every 90 s (quick app-switching); stays "dirty" and goes at the next tick

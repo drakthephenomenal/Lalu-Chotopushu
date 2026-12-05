@@ -368,10 +368,10 @@ cp "android-src/MediaKeepAlivePlugin.java" "$MAIN_ACTIVITY_DIR/MediaKeepAlivePlu
 cp "android-src/MediaKeepAliveService.java" "$MAIN_ACTIVITY_DIR/MediaKeepAliveService.java"
 echo "  installed MediaKeepAlivePlugin.java + MediaKeepAliveService.java"
 # Offline-safe Google Drive backup queue (WorkManager): uploads when internet returns, app open or closed.
-for f in DriveQueueCore DriveQueuePlugin DriveUploadWorker DriveDailyWorker; do
+for f in DriveQueueCore DriveQueuePlugin DriveUploadWorker DriveDailyWorker BackupPickerPlugin; do
   cp "android-src/$f.java" "$MAIN_ACTIVITY_DIR/$f.java"
 done
-echo "  installed DriveQueue plugin + workers (offline-safe Drive backup)"
+echo "  installed DriveQueue plugin + workers (offline-safe Drive backup) + BackupPicker (Upload Backup picker)"
 
 # Colour-logo server alerts (data-only push): RjapMessagingService extends the Capacitor Firebase Messaging
 # service, so only install it when that plugin class is really there.
@@ -405,6 +405,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PowerPermissionsPlugin.class);
         registerPlugin(MediaKeepAlivePlugin.class);
         registerPlugin(DriveQueuePlugin.class);
+        registerPlugin(BackupPickerPlugin.class);
         super.onCreate(savedInstanceState);
         WebSettings st = this.bridge.getWebView().getSettings();
         st.setTextZoom(100);

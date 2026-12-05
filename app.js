@@ -12669,6 +12669,73 @@ function _applyBackupData(data, st, resetInput) {
 }
 
 // ═══════════════════════════════════════════════
+// UPLOAD BACKUP — two ways to pick a backup file: from this phone, or from Google Drive.
+// Android app (BackupPickerPlugin): "local" opens the picker inside Download/Radha Jap Backup,
+// "drive" opens Google Drive's own picker. Browsers / older APKs use the standard file picker.
+// The chosen file goes through importAllData() — same restore as before.
+// ═══════════════════════════════════════════════
+function _upClose() { const o = document.getElementById("upOverlay"); if (o) o.remove(); }
+function openUploadChoice() {
+  if (typeof _rjapGuardReady === "function" && !_rjapGuardReady()) return;
+  _upClose();
+  const btn = "width:100%;text-align:left;margin-bottom:10px;padding:13px 14px;border-radius:12px;border:1px solid rgba(245,209,122,0.3);background:rgba(255,255,255,0.05);color:var(--tl);font-family:Inter,sans-serif;cursor:pointer;display:block";
+  const ov = document.createElement("div");
+  ov.id = "upOverlay";
+  ov.style.cssText = "position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box";
+  ov.innerHTML =
+    '<div style="width:100%;max-width:420px;background:var(--bm);border:1px solid rgba(245,209,122,0.3);border-radius:18px;padding:14px;box-sizing:border-box">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div style="font-size:15px;font-weight:600;color:var(--gold)">⬆️ Upload Backup</div>' +
+    '<button type="button" onclick="_upClose()" style="background:transparent;border:none;color:var(--td);font-size:22px;line-height:1;padding:2px 8px;cursor:pointer">×</button></div>' +
+    '<button type="button" onclick="_upPick(\'local\')" style="' + btn + '"><div style="font-size:14px;font-weight:600">📱 Upload from local drive</div><div style="font-size:11.5px;color:var(--td);margin-top:3px;line-height:1.45">Phone storage — open Downloads ▸ Radha Jap Backup, or browse any other folder.</div></button>' +
+    '<button type="button" onclick="_upPick(\'drive\')" style="' + btn + '"><div style="font-size:14px;font-weight:600">☁️ Upload from Google Drive</div><div style="font-size:11.5px;color:var(--td);margin-top:3px;line-height:1.45">Tap ☰ in the picker and choose Drive, then pick any folder or file.</div></button>' +
+    '<button type="button" onclick="_upClose()" style="width:100%;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);background:transparent;color:var(--td);font-size:13px;cursor:pointer">Cancel</button></div>';
+  ov.addEventListener("click", function (e) { if (e.target === ov) _upClose(); });
+  document.body.appendChild(ov);
+}
+function _upNativePicker() {
+  try { return (_isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.BackupPicker) || null; } catch (_e) { return null; }
+}
+// Same confirm + restore path as importAllData(), but the file text comes from the native picker.
+function _upRestoreText(text) {
+  const _msg = isGhostMode()
+    ? "This will COMPLETELY REPLACE all data on the viewed user's account with this backup file. Anything not in the backup will be lost. This cannot be undone. Continue?"
+    : "This will COMPLETELY REPLACE all data on this account with this backup file. Anything not in the backup will be lost. This cannot be undone. Continue?";
+  if (!window.confirm(_msg)) return;
+  const st = document.getElementById("restoreStatus");
+  let data;
+  try { data = JSON.parse(text); }
+  catch (err) {
+    if (st) { st.textContent = "❌ Could not read file: " + err.message; st.style.color = "var(--red)"; }
+    toast("❌ That file is not a valid backup");
+    return;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data) || (!data.history && !data._version)) { toast("❌ That file is not a Radha Jap backup"); return; }
+  _applyBackupData(data, st, function () {});
+}
+async function _upPick(kind) {
+  _upClose();
+  const bp = _upNativePicker();
+  if (bp) {
+    // Android app: local = starts in Download/Radha Jap Backup, drive = opens Google Drive's picker
+    try {
+      const r = await bp.pick({ source: kind === "drive" ? "drive" : "local" });
+      if (!r || r.cancelled) return;
+      if (typeof r.text !== "string") { toast("❌ Could not read that file"); return; }
+      _upRestoreText(r.text);
+      return;
+    } catch (e) {
+      console.warn("BackupPicker failed, using the standard picker:", e && e.message);
+      // falls through to the standard picker below
+    }
+  }
+  const inp = document.getElementById("bkUploadInput");
+  if (!inp) return;
+  try { toast(kind === "drive" ? "☁️ Tap ☰ in the picker and choose Drive" : "📱 Open Downloads ▸ Radha Jap Backup, or browse anywhere"); } catch (_e) {}
+  inp.value = "";
+  inp.click();   // runs inside the tap, so the browser/Android allows the picker to open
+}
+
+// ═══════════════════════════════════════════════
 // BACKUP LIST — pick a backup (Google Drive / phone) and restore it.
 // Alternative to "Upload Backup": nothing to browse for, just tap one,
 // check the summary, confirm. Restoring goes through _applyBackupData(),
@@ -12816,7 +12883,7 @@ function _bkRender() {
   let html = '<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px">' +
     chip("All", "All") + chip("Daily", "Daily auto") + chip("Session", "Session auto") + chip("Manual", "Manual") +
     ((typeof _isNativeApp === "function" && _isNativeApp()) || counts.Local ? chip("Local", "Local") : "") + "</div>";
-  if (!items.length) html += '<div style="padding:18px 6px;text-align:center;color:var(--td);font-size:13px;line-height:1.55">No backups found here yet.<br>Tap “Download Backup” or “Download Backup in Drive” first, or use Upload Backup.</div>';
+  if (!items.length) html += '<div style="padding:18px 6px;text-align:center;color:var(--td);font-size:13px;line-height:1.55">No backups found here yet.<br>Tap “Download Backup” or “Upload Backup in Drive Manually” first, or use Upload Backup.</div>';
   items.forEach(function (it, i) {
     const icon = it.src === "drive" ? "☁️" : it.src === "phone" ? "📱" : "↩️";
     const where = it.src === "drive" ? "Google Drive" : it.src === "phone" ? "This phone" : "This device";
@@ -16667,7 +16734,7 @@ async function connectDriveAccess() {
       throw new Error(_driveReasonMsg(ex));
     }
     _setDriveAllowed();
-    toast("✅ Allowed — now tap Download Backup in Drive");
+    toast("✅ Allowed — now tap Upload Backup in Drive Manually");
   } catch (e) {
     console.error("connectDriveAccess failed:", e);
     toast("❌ " + (e && e.message ? e.message : e));

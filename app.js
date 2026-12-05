@@ -16825,13 +16825,34 @@ function _adSigOf(payload) {
 // Screen time, settings, language, pad traces, "today" counters that reset at midnight etc. are ignored,
 // so opening the app / popups / permission dialogs never look like "new jap".
 const _AD_JAP_KEY = /^(lt|lt[A-Z][A-Za-z0-9]*|history[A-Za-z0-9]*|h28|manualJapCount|dt28Cycles|audioHistM)$/;
+// Order-independent digest of one field: how many numbers it holds, their sum, how many keys.
+// (Cloud sync can re-order keys without any jap being done - a text hash would call that "new jap".)
+function _adJapDigest(v) {
+  const o = { n: 0, s: 0, k: 0 };
+  (function walk(x) {
+    if (typeof x === "number") { if (isFinite(x)) { o.n++; o.s += x; } }
+    else if (Array.isArray(x)) { o.k += x.length; x.forEach(walk); }
+    else if (x && typeof x === "object") { const ks = Object.keys(x); o.k += ks.length; ks.forEach((k) => walk(x[k])); }
+  })(v);
+  return o.n + "/" + Math.round(o.s * 1000) + "/" + o.k;
+}
 function _adJapSigOf(payload) {
-  const pick = {};
-  Object.keys(payload).sort().forEach((k) => { if (_AD_JAP_KEY.test(k)) pick[k] = payload[k]; });
-  const s = JSON.stringify(pick);
+  const parts = {};
+  Object.keys(payload).sort().forEach((k) => { if (_AD_JAP_KEY.test(k)) parts[k] = _adJapDigest(payload[k]); });
+  const s = Object.keys(parts).map((k) => k + "=" + parts[k]).join("|");
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-  return "j" + s.length + ":" + h;
+  try { window.__adJapParts = parts; } catch (_e) {}
+  return "n" + s.length + ":" + h;
+}
+// Diagnostics: say (in the console) WHICH jap field changed when a session backup is made.
+function _adNoteJap() {
+  try {
+    const cur = window.__adJapParts || {}, prev = JSON.parse(_adGet("jparts") || "{}");
+    const ch = Object.keys(cur).filter((k) => cur[k] !== prev[k]);
+    console.info("[AutoDrive] session backup because jap changed in:", ch.join(", ") || "(first backup)");
+    _adSet("jparts", JSON.stringify(cur));
+  } catch (_e) {}
 }
 function _adReady() {
   if (typeof App === "undefined" || !App || !App.S || !App.S.adOn) return false;
@@ -16898,6 +16919,7 @@ async function _adNativeTickRun(reason) {
     if ((reason === "leave" || reason === "open" || reason === "enable") && _adGet("jsig") !== sig) {
       const _prev = _adGet("jsig");
       _adSet("jsig", sig);   // mark BEFORE awaiting so a second event can't enqueue the same session again
+      _adNoteJap();
       try { await dq.enqueue({ filename: _driveBackupFilename("S"), json, overwrite: false }); }
       catch (e) { _adSet("jsig", _prev == null ? "" : _prev); throw e; }
     }
@@ -16934,6 +16956,7 @@ async function _adUpload(kind) {
     ]);
     if (res && res.data && res.data.success) {
       _adSet("jsig", sig);
+      _adNoteJap();
       _adSet("fail", 0);
       if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", _at); }
       else _adSet("sessAt", _at);
@@ -18843,9 +18866,9 @@ async function _flushBackupBeforeSignOut() {
       return { ok: false, reason: "timeout" };
     }
     // Web / PWA: upload directly when something changed since the last saved copy.
-    if (_adGet("sig") === _adSigOf(_buildBackupPayload())) return { ok: true };
+    if (_adGet("jsig") === _adJapSigOf(_buildBackupPayload())) return { ok: true };
     while (_adBusy && Date.now() - t0 < MAX_MS) await sleep(300);   // let a running upload finish first
-    if (_adGet("sig") === _adSigOf(_buildBackupPayload())) return { ok: true };
+    if (_adGet("jsig") === _adJapSigOf(_buildBackupPayload())) return { ok: true };
     if (await _adUpload("session")) return { ok: true };
     if (navigator.onLine === false) return { ok: false, reason: "offline" };
     if (!_driveAllowed()) return { ok: false, reason: "noperm" };

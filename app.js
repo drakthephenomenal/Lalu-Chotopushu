@@ -19154,8 +19154,26 @@ async function fbPushToUid(targetUid, fullReplace) {
   // skip its own offline-preservation merge for one hydration, so the
   // restore actually takes effect instead of being silently overridden
   // by that device's own (by-design) "keep higher local value" logic.
+  // RESTORE (fullReplace): stamp devForceRestoreAt -> the user's phone takes this account as-is and drops its own data.
+  // EDIT: work out exactly what the admin changed (day / jap type / new value, removals as null) and send it as
+  // adminDelta. The user's phone merges as usual (keeps her own newer jap) and then forces only these values.
   if (fullReplace) {
     payload.devForceRestoreAt = Date.now();
+  } else {
+    try {
+      const curSnap = await fbDb.collection("users").doc(targetUid).collection("data").doc("main").get({ source: "server" });
+      const curData = curSnap.exists ? (curSnap.data() || {}) : null;
+      const id = Date.now();
+      const changes = _rjAdminDiff(curData, payload, id);
+      if (Object.keys(changes).length) {
+        const prev = curData && curData.adminDelta && curData.adminDelta.changes;
+        payload.adminDelta = { id, changes: _rjAdminDeltaMerge(prev, changes) };
+        payload.devEditAt = id;
+      }
+    } catch (e) {
+      console.warn("fbPushToUid: could not compute the edit delta, using full override:", e && e.message);
+      payload.devForceRestoreAt = Date.now();   // cannot tell what changed: safest is that the admin's version wins
+    }
   }
   try {
     await fbDb
@@ -19168,7 +19186,9 @@ async function fbPushToUid(targetUid, fullReplace) {
       // are dropped too — the account becomes exactly the backup file.
       // Otherwise (a normal manual jap correction): merge, touching only
       // the fields in this payload.
-      .set(payload, fullReplace ? {} : { merge: true });
+      // Not fullReplace: each field listed here is replaced as a whole (so a day the admin removed is
+      // really removed, not left behind by a deep merge); fields not listed are left alone.
+      .set(payload, fullReplace ? {} : { mergeFields: Object.keys(payload) });
     setSyncPill("", "☁️ Saved to viewed user's account " + new Date().toLocaleTimeString());
     toast(fullReplace ? "✅ Viewed user's account fully replaced 🙏" : "✅ Saved to the viewed user's account 🙏");
   } catch (e) {
@@ -19549,12 +19569,133 @@ async function _fbPushFullInner() {
   }
 }
 
-function fbApplyRemote(d) {
+// ── Admin EDIT delta (what the admin changed, per day / jap type) ──
+// changes = { field: { m: { dateKey: { v: number|null, t } } } }  or  { field: { s: { v: number, t } } }
+function _rjAdminDiff(cur, next, t) {
+  const out = {};
+  const skip = { lastDevEdit: 1, lastDevEditBy: 1, devForceRestoreAt: 1, devEditAt: 1, adminDelta: 1, lastSync: 1 };
+  const isNumMap = (v) => v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).every((k) => typeof v[k] === "number");
+  for (const f of Object.keys(next)) {
+    if (skip[f]) continue;
+    const nv = next[f], cv = cur ? cur[f] : undefined;
+    if (typeof nv === "number") {
+      if (typeof cv === "number" && cv !== nv) out[f] = { s: { v: nv, t } };
+    } else if (isNumMap(nv) && (cv === undefined || isNumMap(cv))) {
+      const c = cv || {}, m = {};
+      for (const k of Object.keys(nv)) { if (!k) continue; if (c[k] !== nv[k] && !(c[k] === undefined && nv[k] === 0)) m[k] = { v: nv[k], t }; }
+      for (const k of Object.keys(c)) { if (k && !(k in nv)) m[k] = { v: null, t }; }
+      if (Object.keys(m).length) out[f] = { m };
+    }
+  }
+  return out;
+}
+// Keeps earlier edits the user's phone may not have seen yet (each entry has its own time), drops entries older than 30 days.
+function _rjAdminDeltaMerge(prev, add) {
+  const out = JSON.parse(JSON.stringify(prev || {}));
+  const cutoff = Date.now() - 30 * 86400000;
+  for (const f of Object.keys(out)) {
+    const c = out[f];
+    if (c.s) { if (!(c.s.t >= cutoff)) delete out[f]; }
+    else if (c.m) { for (const k of Object.keys(c.m)) if (!(c.m[k].t >= cutoff)) delete c.m[k]; if (!Object.keys(c.m).length) delete out[f]; }
+    else delete out[f];
+  }
+  for (const f of Object.keys(add)) {
+    const a = add[f];
+    if (a.s) out[f] = { s: a.s };
+    else if (a.m) { if (!out[f] || !out[f].m) out[f] = { m: {} }; Object.assign(out[f].m, a.m); }
+  }
+  return out;
+}
+function _rjAdminDeltaKey() { return "rjap_admin_dack_" + ((typeof fbUser !== "undefined" && fbUser && fbUser.uid) || (App && App._uid) || "x"); }
+function _rjAdminDeltaAckGet() { try { const v = localStorage.getItem(_rjAdminDeltaKey()); return v == null ? null : (+v || 0); } catch (_e) { return null; } }
+function _rjAdminDeltaAck(id) {
+  id = +id || 0; if (!id) return;
+  const cur = _rjAdminDeltaAckGet() || 0; const n = Math.max(cur, id);
+  try { localStorage.setItem(_rjAdminDeltaKey(), String(n)); } catch (_e) {}
+  try { if (window.Capacitor?.Plugins?.CapacitorKV) window.Capacitor.Plugins.CapacitorKV.set({ key: "bgsync_edit_stamp", value: String(n) }).catch(() => {}); } catch (_e) {}
+}
+// true = an admin edit this phone has not applied yet. First run with this feature: only a very recent edit counts.
+function _rjAdminDeltaCheck(dl) {
+  const id = (dl && +dl.id) || 0;
+  if (!id || !dl.changes) return false;
+  const a = _rjAdminDeltaAckGet();
+  if (a === null) { if (id > Date.now() - 30 * 60 * 1000) return true; _rjAdminDeltaAck(id); return false; }
+  return id > a;
+}
+function _rjAdminDeltaApply(dl) {
+  const a = _rjAdminDeltaAckGet();
+  const since = a === null ? Date.now() - 30 * 60 * 1000 : a;
+  const ch = (dl && dl.changes) || {}; let n = 0;
+  for (const f of Object.keys(ch)) {
+    const c = ch[f];
+    if (c.s && c.s.t > since) { App.S[f] = c.s.v; n++; }
+    else if (c.m) {
+      for (const k of Object.keys(c.m)) {
+        const e = c.m[k]; if (!e || !(e.t > since)) continue;
+        if (!App.S[f] || typeof App.S[f] !== "object") App.S[f] = {};
+        if (e.v === null) delete App.S[f][k]; else App.S[f][k] = e.v;
+        n++;
+      }
+    }
+  }
+  return n;
+}
+
+// ── Admin override ──
+// An admin save stamps devForceRestoreAt in the user's cloud doc. This phone remembers (per account, in
+// localStorage — App.S is not persisted for this) the newest stamp it has already applied. A newer stamp
+// means: take the cloud copy as-is, drop local unsynced data and the staged background snapshot.
+function _rjAdminAckKey() { return "rjap_admin_ack_" + ((typeof fbUser !== "undefined" && fbUser && fbUser.uid) || (App && App._uid) || "x"); }
+function _rjAdminAckGet() { try { const v = localStorage.getItem(_rjAdminAckKey()); return v == null ? null : (+v || 0); } catch (_e) { return null; } }
+function _rjAdminAckSet(n) {
+  try { localStorage.setItem(_rjAdminAckKey(), String(n)); } catch (_e) {}
+  // the Background Runner compares the cloud stamp with this one before it pushes anything
+  try { if (window.Capacitor?.Plugins?.CapacitorKV) window.Capacitor.Plugins.CapacitorKV.set({ key: "bgsync_admin_stamp", value: String(n) }).catch(() => {}); } catch (_e) {}
+}
+function _rjAdminOverrideNeeded(stamp) {
+  stamp = +stamp || 0;
+  if (!stamp) return false;
+  const ack = _rjAdminAckGet();
+  if (ack === null) return stamp > Date.now() - 30 * 60 * 1000;   // first run with this feature: only a very recent admin save counts
+  return stamp > ack;
+}
+
+function fbApplyRemote(d, opts) {
+  opts = opts || {};
   if (d.deviceId && d.deviceId === fbDeviceId) return;
   // If a reset is in progress, ignore incoming cloud data to prevent resurrection
   if (App._resetInProgress) return;
   // Ensure UID is set before saving (prevents saving to wrong UID key)
   if (fbUser && App._uid !== fbUser.uid) App._uid = fbUser.uid;
+  // ── ADMIN OVERRIDE (full) ── a newer admin stamp beats everything this phone holds, including taps
+  // made a moment ago that were not uploaded yet.
+  // opts.noAdmin: admin Mode is only LOOKING at someone else's doc — never touch the admin's own markers.
+  const _adm = !opts.noAdmin;
+  const _adminStamp = _adm ? (+d.devForceRestoreAt || 0) : 0;
+  const _adminForce = _adm && _rjAdminOverrideNeeded(_adminStamp);
+  if (_adminForce) {
+    try { clearTimeout(_fbDeb); _fbDeb = null; } catch (_e) {}
+    try { clearTimeout(_fbMaxWaitTimer); _fbMaxWaitTimer = null; } catch (_e) {}
+    try { localStorage.removeItem("rjap_sync_pending"); } catch (_e) {}
+    try {
+      const KV = window.Capacitor?.Plugins?.CapacitorKV;
+      if (KV) { KV.set({ key: "bgsync_pending_since", value: "" }).catch(() => {}); KV.set({ key: "bgsync_payload", value: "" }).catch(() => {}); }
+    } catch (_e) {}
+    _rjAdminAckSet(_adminStamp);
+    if (d.adminDelta && d.adminDelta.id) _rjAdminDeltaAck(d.adminDelta.id);   // a full override supersedes earlier edits
+    try { toast("🔄 Your account was updated by admin 🙏"); } catch (_e) {}
+  } else if (_adminStamp && _rjAdminAckGet() === null) {
+    _rjAdminAckSet(_adminStamp);   // old stamp seen for the first time: remember it, nothing to apply
+  }
+  // ── ADMIN EDIT (delta) ── live update while the app is open: keep what this phone already has (higher
+  // value per day wins, as always), then force only the values the admin changed.
+  let _dltLive = null, _dltLocal = null, _dltMerged = false;
+  if (_adm && !opts.noDelta && !_adminForce && d.adminDelta && _rjAdminDeltaCheck(d.adminDelta)) {
+    _dltLive = d.adminDelta; _dltLocal = {};
+    for (const f of Object.keys(_dltLive.changes || {})) {
+      if (_dltLive.changes[f].m && App.S[f] && typeof App.S[f] === "object") _dltLocal[f] = JSON.parse(JSON.stringify(App.S[f]));
+    }
+  }
   // ── RESET EPOCH ──
   // A reset on any device stamps resetEpoch into the cloud doc. A device that
   // hasn't seen that reset yet still holds pre-reset data; the merges below
@@ -19562,9 +19703,9 @@ function fbApplyRemote(d) {
   // the cloud. So on first sight of a newer epoch, drop the stale local copies
   // and take the cloud state as-is.
   const _cloudEpoch = d.resetEpoch || 0;
-  if (_cloudEpoch > (App.S._seenResetEpoch || 0)) {
-    App.S._seenResetEpoch = _cloudEpoch;
-    App.S.resetEpoch = _cloudEpoch;
+  if (_cloudEpoch > (App.S._seenResetEpoch || 0) || _adminForce) {
+    App.S._seenResetEpoch = Math.max(_cloudEpoch, App.S._seenResetEpoch || 0);
+    App.S.resetEpoch = Math.max(_cloudEpoch, App.S.resetEpoch || 0);
     App.S.activityLog = [];
     App.S.audioChantLog = [];
     App.S.audioLogM = { rv: [], kv: [], kaam: [] };
@@ -20074,6 +20215,15 @@ function fbApplyRemote(d) {
   if (!App.S.h28[App.S.tk]) App.S.h28[App.S.tk] = 0;
   if (!App.S.timerHistory[App.S.tk]) App.S.timerHistory[App.S.tk] = 0;
   if (!App.S.timer28History[App.S.tk]) App.S.timer28History[App.S.tk] = 0;
+  if (_dltLive) {
+    for (const f of Object.keys(_dltLocal)) {
+      const loc = _dltLocal[f], cur = App.S[f];
+      if (cur && typeof cur === "object") for (const k in loc) { if ((loc[k] || 0) > (cur[k] || 0)) cur[k] = loc[k]; }
+    }
+    _rjAdminDeltaApply(_dltLive);
+    _rjAdminDeltaAck(_dltLive.id);
+    _dltMerged = true;
+  }
   App._purgeEmptyKeys(App.S); // drop corrupt "" keys before they can block sync
   App.S.syncBaseline = JSON.parse(JSON.stringify(App.S.history || {}));
   App.S.syncBaseline28 = JSON.parse(JSON.stringify(App.S.h28 || {}));
@@ -20154,6 +20304,8 @@ function fbApplyRemote(d) {
   try { populateSettingsUI(); } catch (_e) {}
   setSyncPill("", "🔄 Synced from cloud");
   _rjapMaybeRetryPendingSync();
+  // the merged result (admin's edit + this phone's own newer jap) differs from the cloud copy: send it back
+  if (_dltMerged) setTimeout(function () { try { fbDebouncedPush(); } catch (_e) {} }, 1500);
 }
 
 // If a previous session ended (app killed by the OS, connection dropped,
@@ -20453,6 +20605,8 @@ async function _fbMigrateInner() {
       // A reset happened (on any device) that this device hasn't applied yet →
       // its local counts are stale and must NOT be merged back over the cloud.
       const _epochStale = ((snap.data() || {}).resetEpoch || 0) > (App.S._seenResetEpoch || 0);
+      // Decided BEFORE the cloud copy is applied (applying it records the stamp as seen).
+      const _adminForceNew = _rjAdminOverrideNeeded((snap.data() || {}).devForceRestoreAt);
 
       // CLOUD-FIRST: on every open the cloud copy is the source of truth.
       // This device's local data is only kept if it has changes that were
@@ -20462,8 +20616,8 @@ async function _fbMigrateInner() {
       try { _hasUnsynced = !!localStorage.getItem("rjap_sync_pending"); } catch (_e) {}
 
       // Cloud data exists — apply it (overrides local cache)
-      App._initialCloudApply = !_hasUnsynced;
-      try { fbApplyRemote({ ...snap.data(), deviceId: null }); }
+      App._initialCloudApply = !_hasUnsynced || _adminForceNew;
+      try { fbApplyRemote({ ...snap.data(), deviceId: null }, { noDelta: true }); }
       finally { App._initialCloudApply = false; }
       App._cloudHydrated = true; // cloud copy applied, future saves may push
 
@@ -20473,12 +20627,8 @@ async function _fbMigrateInner() {
       // merge below for this ONE hydration so the restore actually
       // takes effect. Self-expiring: normal protective merge behavior
       // resumes on every hydration after this one.
-      const _forceRestoreAt = App.S.devForceRestoreAt || 0;
-      const _alreadyAckedRestore = App.S._lastAckedRestoreAt || 0;
-      const _skipOfflineMerge = _epochStale || _forceRestoreAt > _alreadyAckedRestore;
-      if (_skipOfflineMerge) {
-        App.S._lastAckedRestoreAt = _forceRestoreAt;
-      }
+      // (the old check read App.S.devForceRestoreAt, which was never filled in, so it never fired)
+      const _skipOfflineMerge = _epochStale || _adminForceNew;
 
       // ── MERGE: for each date key, keep whichever is higher (local offline wins) ──
       let offlineWorkFound = false;
@@ -20533,6 +20683,18 @@ async function _fbMigrateInner() {
         if (localDtNR > App.S.dtNR) { App.S.dtNR = localDtNR; offlineWorkFound = true; }
         if (localDtYg > App.S.dtYg) { App.S.dtYg = localDtYg; offlineWorkFound = true; }
         if (localDtVl > App.S.dtVl) { App.S.dtVl = localDtVl; offlineWorkFound = true; }
+      }
+
+      // ── Admin EDIT (delta): after the normal merge, force only the values the admin changed. ──
+      // Without unsynced local data the cloud copy already holds them, so there is nothing more to do.
+      {
+        const _dlt = (snap.data() || {}).adminDelta;
+        if (_dlt && _dlt.id) {
+          if (!_skipOfflineMerge && !_cloudOnly && _rjAdminDeltaCheck(_dlt)) {
+            if (_rjAdminDeltaApply(_dlt) > 0) offlineWorkFound = true;   // merged result goes back to the cloud below
+          }
+          _rjAdminDeltaAck(_dlt.id);
+        }
       }
 
       if (offlineWorkFound) {
@@ -26738,7 +26900,7 @@ window.devEnterGhostMode = async function (uid, displayLabel) {
   // fbApplyRemote only overwrites lbDisplayName when the viewed doc has a non-empty one.
   App.S.lbDisplayName = "";
   App.S.lbOptIn = false;
-  fbApplyRemote(snap.data());
+  fbApplyRemote(snap.data(), { noAdmin: true });
   App._cloudHydrated = false;          // keep blocked
   // The durable name copy (users/{uid}/data/profile) is only written by an explicit name save,
   // so it is authoritative and also heals a name that an earlier toggle pushed into main.

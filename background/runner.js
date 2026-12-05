@@ -124,6 +124,32 @@ async function callCloudFunction(name, idToken, data) {
   return body.result;
 }
 
+// Admin stamps stored in the user's cloud doc: force = full restore, edit = single edits (0 if none / doc missing).
+async function readCloudAdminStamps(uid, idToken) {
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}` +
+    `/databases/(default)/documents/users/${uid}/data/main?mask.fieldPaths=devForceRestoreAt&mask.fieldPaths=devEditAt`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${idToken}` } });
+  if (res.status === 404) return { force: 0, edit: 0 };
+  if (!res.ok) throw new Error(`admin stamp read failed: ${res.status}`);
+  const j = await res.json().catch(() => ({}));
+  const f = (j && j.fields) || {};
+  const num = (v) => (v ? Number(v.integerValue || v.doubleValue || 0) : 0);
+  return { force: num(f.devForceRestoreAt), edit: num(f.devEditAt) };
+}
+// Is the cloud stamp newer than the one this phone's app last applied (stored by the app in KV)?
+// Never stored yet (first run after the update): only a stamp from the last 30 minutes counts as new.
+async function stampIsNew(cloud, key) {
+  if (!cloud) return false;
+  const raw = await kvGet(key);
+  if (!raw) {
+    if (cloud > Date.now() - 30 * 60 * 1000) return true;
+    await kvSet(key, String(cloud));
+    return false;
+  }
+  return cloud > Number(raw);
+}
+
 addEventListener("periodicSync", async (resolve, reject) => {
   try {
     const uid = await kvGet("bgsync_uid");
@@ -137,12 +163,35 @@ addEventListener("periodicSync", async (resolve, reject) => {
       return;
     }
 
+    // Only push when the app marked real, unconfirmed changes. After a confirmed sync the marker is empty,
+    // and re-pushing the old staged snapshot would silently overwrite anything changed in the cloud since
+    // (for example an admin edit).
+    const pendingSince = await kvGet("bgsync_pending_since");
+    if (!pendingSince) { resolve(); return; }
+
     const payload = JSON.parse(payloadStr);
     const idToken = await refreshIdToken(refreshToken);
-    // One quick retry within the same wake cycle. WorkManager only wakes
-    // this task up roughly every 15 minutes (the Android platform minimum
-    // for periodic work), so it's worth spending a few extra seconds here
-    // to beat a transient blip rather than losing a full cycle to it.
+
+    // An admin changed this account after this phone last looked. If the check itself fails, push nothing
+    // this cycle (the next one tries again).
+    const stamps = await readCloudAdminStamps(uid, idToken);
+    if (await stampIsNew(stamps.force, "bgsync_admin_stamp")) {
+      // full restore: this phone's staged data is obsolete — drop it and the unsynced marker
+      await kvSet("bgsync_payload", "");
+      await kvSet("bgsync_pending_since", "");
+      console.log("Background sync: admin restored this account — staged snapshot dropped");
+      resolve();
+      return;
+    }
+    if (await stampIsNew(stamps.edit, "bgsync_edit_stamp")) {
+      // admin edit: pushing the old snapshot would overwrite it. Drop only the snapshot — this phone's own data and
+      // unsynced marker stay, so the app merges them with the edit the next time it opens.
+      await kvSet("bgsync_payload", "");
+      console.log("Background sync: admin edited this account — staged snapshot dropped");
+      resolve();
+      return;
+    }
+
     try {
       await pushToFirestore(uid, idToken, payload);
     } catch (firstErr) {

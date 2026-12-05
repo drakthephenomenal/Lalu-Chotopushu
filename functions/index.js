@@ -425,6 +425,103 @@ exports.driveBackupUpload = functions
   return { success: true, fileId: createData.id, filename, mode: "created" };
 });
 
+// ── Backup List support ─────────────────────────────────────────────
+// Shared by driveBackupList / driveBackupGet: turns the stored refresh token
+// into a short-lived Drive access token. Returns { accessToken, tokenDoc } or
+// { error: "<reason>" } (same reason strings driveBackupUpload uses).
+async function _driveAccessTokenFor(uid) {
+  const tokenDoc = await admin.firestore().collection("driveBackupTokens").doc(uid).get();
+  if (!tokenDoc.exists || !tokenDoc.data().refreshToken) return { error: "not_authorized" };
+  const refreshParams = new URLSearchParams({
+    grant_type: "refresh_token",
+    client_id: DRIVE_CLIENT_ID.value(),
+    client_secret: DRIVE_CLIENT_SECRET.value(),
+    refresh_token: tokenDoc.data().refreshToken,
+  });
+  const refreshResp = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: refreshParams.toString(),
+  });
+  const refreshData = await refreshResp.json();
+  if (!refreshResp.ok || !refreshData.access_token) {
+    console.error("_driveAccessTokenFor: token refresh failed:", refreshData);
+    return { error: "refresh_failed" };
+  }
+  return { accessToken: refreshData.access_token, tokenDoc };
+}
+
+// Lists this account's backup files in Drive (newest first). The app's
+// drive.file scope only ever shows files this app created, so only the
+// user's own backups can appear here.
+exports.driveBackupList = functions
+  .runWith({ secrets: [DRIVE_CLIENT_SECRET] })
+  .https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+  }
+  const t = await _driveAccessTokenFor(context.auth.uid);
+  if (t.error) return { success: false, reason: t.error };
+
+  // Map sub-folder ids -> names so each row can say Daily / Session / Manual.
+  const subNames = {};
+  const cache = (t.tokenDoc.data().driveSubfolderIds || {});
+  Object.keys(cache).forEach((name) => { if (cache[name] && cache[name].id) subNames[cache[name].id] = name; });
+
+  const params = new URLSearchParams({
+    q: "trashed = false and name contains 'Jap_' and mimeType = 'application/json'",
+    fields: "files(id,name,size,createdTime,modifiedTime,parents)",
+    orderBy: "modifiedTime desc",
+    pageSize: "60",
+    spaces: "drive",
+  });
+  const resp = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${t.accessToken}` },
+  });
+  const body = await resp.json();
+  if (!resp.ok) {
+    console.error("driveBackupList failed:", body);
+    return { success: false, reason: "list_failed" };
+  }
+  const files = (body.files || []).map((f) => ({
+    id: f.id,
+    name: f.name,
+    size: +f.size || 0,
+    modified: f.modifiedTime || f.createdTime || null,
+    folder: (f.parents || []).map((pid) => subNames[pid]).filter(Boolean)[0] || "",
+  }));
+  return { success: true, files };
+});
+
+// Returns the text of ONE backup file (chosen from the list above).
+exports.driveBackupGet = functions
+  .runWith({ secrets: [DRIVE_CLIENT_SECRET] })
+  .https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError("unauthenticated", "Must be signed in.");
+  }
+  const fileId = ((data && data.fileId) || "").toString();
+  if (!/^[A-Za-z0-9_-]{10,100}$/.test(fileId)) {
+    throw new functions.https.HttpsError("invalid-argument", "Bad fileId.");
+  }
+  const t = await _driveAccessTokenFor(context.auth.uid);
+  if (t.error) return { success: false, reason: t.error };
+  const auth = { Authorization: `Bearer ${t.accessToken}` };
+
+  const metaResp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=id,name,size,trashed,mimeType`, { headers: auth });
+  if (!metaResp.ok) return { success: false, reason: "not_found" };
+  const meta = await metaResp.json();
+  if (meta.trashed || !/^Jap_/.test(meta.name || "") || meta.mimeType !== "application/json") {
+    return { success: false, reason: "not_a_backup" };
+  }
+  if ((+meta.size || 0) > 8 * 1024 * 1024) return { success: false, reason: "too_large" };
+
+  const fileResp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: auth });
+  if (!fileResp.ok) return { success: false, reason: "download_failed" };
+  const text = await fileResp.text();
+  return { success: true, name: meta.name, json: text };
+});
+
 // Same developer allow-list as firestore.rules' isDeveloper() — keep both
 // in sync manually, Cloud Functions can't read the rules file at runtime.
 const DEV_EMAILS = [

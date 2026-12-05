@@ -12423,14 +12423,33 @@ function importAllData(input) {
   if (st) st.textContent = "Reading file…";
   const reader = new FileReader();
   reader.onload = function (e) {
+    let data;
     try {
-      const data = JSON.parse(e.target.result);
+      data = JSON.parse(e.target.result);
+    } catch (err) {
+      if (st) {
+        st.textContent = "❌ Could not read file: " + err.message;
+        st.style.color = "var(--red)";
+      }
+      return;
+    }
+    _applyBackupData(data, st, function () { input.value = ""; });
+  };
+  reader.readAsText(file);
+}
+
+// Shared restore core: used by Upload Backup (file) and Backup List (Drive / phone).
+// `data` is an already-parsed backup object; `resetInput` is called when finished or cancelled.
+function _applyBackupData(data, st, resetInput) {
+  resetInput = resetInput || function () {};
+  try {
       // SAFETY: an empty backup (no jap anywhere) would wipe the account — this is exactly how a
       // blank file exported before the app finished loading once erased a user's data.
       if (!_rjapPayloadHasJap(data)) {
         const _okEmpty = window.confirm("\uD83D\uDED1 This backup file is EMPTY \u2014 it contains no jap data at all.\n\nRestoring it will ERASE everything on this account (and the cloud copy).\n\nPress Cancel unless you are absolutely sure.\n\nRestore the empty file anyway?");
-        if (!_okEmpty) { input.value = ""; if (st) st.textContent = "Cancelled \u2014 the file had no jap data."; return; }
+        if (!_okEmpty) { resetInput(); if (st) st.textContent = "Cancelled \u2014 the file had no jap data."; return; }
       }
+      try { _bkSaveSnapshot(); } catch (_e) {} // keep the pre-restore data so a wrong restore can be undone from Backup List
       // ── FULL TAKEOVER: every field is set directly from the backup file,
       // defaulting to empty/zero when the backup doesn't have it. Nothing
       // from the account's current state is preserved or merged in — the
@@ -12640,15 +12659,200 @@ function importAllData(input) {
           ? "Viewed user's account fully replaced! 🙏"
           : "Account fully replaced with backup! 🙏 Jai Radhe!",
       );
-      input.value = "";
+      resetInput();
     } catch (err) {
       if (st) {
-        st.textContent = "❌ Could not read file: " + err.message;
+        st.textContent = "❌ Could not restore: " + err.message;
         st.style.color = "var(--red)";
       }
     }
-  };
-  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════
+// BACKUP LIST — pick a backup (Google Drive / phone) and restore it.
+// Alternative to "Upload Backup": nothing to browse for, just tap one,
+// check the summary, confirm. Restoring goes through _applyBackupData(),
+// the exact same code Upload Backup uses (replaces the account + syncs).
+// ═══════════════════════════════════════════════
+function _bkUid() { try { return (typeof fbUser !== "undefined" && fbUser && fbUser.uid) || "x"; } catch (_e) { return "x"; } }
+function _bkSnapKey() { return "rjap_prerestore_" + _bkUid(); }
+function _bkEsc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function _bkNum(n) { try { return (+n || 0).toLocaleString("en-IN"); } catch (_e) { return String(n || 0); } }
+function _bkTotal(d) {
+  let t = 0; const days = new Set();
+  if (!d || typeof d !== "object") return { total: 0, days: 0 };
+  for (const k of Object.keys(d)) {
+    if (k !== "h28" && k.indexOf("history") !== 0) continue;
+    const m = d[k];
+    if (m && typeof m === "object") for (const dk of Object.keys(m)) { const v = +m[dk] || 0; if (v > 0) { t += v; days.add(dk); } }
+  }
+  return { total: t, days: days.size };
+}
+function _bkFmtDate(ms) {
+  if (!ms) return "Unknown date";
+  const d = new Date(ms); if (isNaN(d.getTime())) return "Unknown date";
+  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
+  const h24 = d.getHours(), h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return d.getDate() + " " + mon + " " + d.getFullYear() + ", " + h12 + ":" + String(d.getMinutes()).padStart(2, "0") + " " + (h24 >= 12 ? "pm" : "am");
+}
+function _bkKind(name, folder) {
+  if (/_D\.json$/i.test(name) || folder === "Daily Backup") return "Daily auto";
+  if (/_S\.json$/i.test(name) || folder === "Session Backup") return "Session auto";
+  return "Manual";
+}
+function _bkSizeLabel(b) { return b ? (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB") : ""; }
+
+// Called by _applyBackupData right before it overwrites anything. Only keeps the snapshot if
+// the current account actually has jap (so an empty account never replaces a good snapshot).
+function _bkSaveSnapshot() {
+  if (typeof isGhostMode === "function" && isGhostMode()) return;
+  const payload = _buildBackupPayload();
+  if (!_rjapPayloadHasJap(payload)) return;
+  try { localStorage.setItem(_bkSnapKey(), JSON.stringify({ ts: Date.now(), json: JSON.stringify(payload) })); } catch (_e) {}
+}
+
+let _bkItems = [];
+function _bkClose() { const o = document.getElementById("bkOverlay"); if (o) o.remove(); }
+function _bkBody(html) { const b = document.getElementById("bkBody"); if (b) b.innerHTML = html; }
+const _BK_BTN = "width:100%;text-align:left;margin-bottom:8px;padding:11px 12px;border-radius:11px;border:1px solid rgba(245,209,122,0.28);background:rgba(255,255,255,0.05);color:var(--tl);font-family:Inter,sans-serif;cursor:pointer;display:block";
+
+function openBackupList() {
+  if (typeof isGhostMode === "function" && isGhostMode()) { toast("Backup List is not available in Admin view 🙏"); return; }
+  if (typeof _rjapGuardReady === "function" && !_rjapGuardReady()) return;
+  _bkClose();
+  const ov = document.createElement("div");
+  ov.id = "bkOverlay";
+  ov.style.cssText = "position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0.82);display:flex;align-items:flex-end;justify-content:center";
+  ov.innerHTML =
+    '<div style="width:100%;max-width:520px;max-height:88dvh;display:flex;flex-direction:column;background:var(--bm);border:1px solid rgba(245,209,122,0.3);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+    '<div style="font-size:15px;font-weight:600;color:var(--gold)">📂 Backup List</div>' +
+    '<button type="button" onclick="_bkClose()" style="background:transparent;border:none;color:var(--td);font-size:22px;line-height:1;padding:2px 8px;cursor:pointer">×</button></div>' +
+    '<div id="bkBody" style="overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:80px"></div></div>';
+  ov.addEventListener("click", function (e) { if (e.target === ov) _bkClose(); });
+  document.body.appendChild(ov);
+  _bkLoad();
+}
+
+async function _bkLoadDrive() {
+  if (typeof fbUser === "undefined" || !fbUser) return { items: [], note: "Sign in with Google to see your Drive backups." };
+  try {
+    const r = await firebase.app().functions().httpsCallable("driveBackupList")({});
+    const d = r && r.data;
+    if (d && d.success) {
+      return { items: (d.files || []).map(function (f) {
+        return { src: "drive", id: f.id, name: f.name, ts: f.modified ? Date.parse(f.modified) : 0, size: f.size, kind: _bkKind(f.name, f.folder) };
+      }) };
+    }
+    if (d && d.reason === "not_authorized") return { items: [], note: "Google Drive is not allowed yet — tap “Allow Google Drive” in Settings first." };
+    return { items: [], note: "Could not read Drive list (" + ((d && d.reason) || "unknown") + ")." };
+  } catch (e) {
+    return { items: [], note: "Drive list unavailable: " + ((e && e.message) || e) };
+  }
+}
+
+async function _bkLoadPhone() {
+  const out = [];
+  const P = (window.Capacitor && window.Capacitor.Plugins) || {};
+  if (!(typeof _isNativeApp === "function" && _isNativeApp()) || !P.Filesystem) return { items: out };
+  const spots = [
+    { directory: "EXTERNAL_STORAGE", folder: "Download/Radha Jap Backup" },
+    { directory: "EXTERNAL_STORAGE", folder: "Download" },
+    { directory: "DOCUMENTS", folder: "Radha Jap Backup" },
+  ];
+  const seen = {};
+  for (const sp of spots) {
+    try {
+      const r = await P.Filesystem.readdir({ path: sp.folder, directory: sp.directory });
+      (r.files || []).forEach(function (f) {
+        const name = typeof f === "string" ? f : f.name;
+        if (!name || !/^Jap_.*\.json$/i.test(name)) return;
+        const key = name + "|" + (typeof f === "object" ? f.size || "" : "");
+        if (seen[key]) return; seen[key] = 1;
+        out.push({ src: "phone", name: name, directory: sp.directory, folder: sp.folder, ts: (f && (f.mtime || f.ctime)) || 0, size: (f && f.size) || 0, kind: _bkKind(name, "") });
+      });
+    } catch (_e) { /* folder missing or not listable — fine */ }
+  }
+  return { items: out };
+}
+
+async function _bkLoad() {
+  _bkBody('<div style="padding:26px 6px;text-align:center;color:var(--td);font-size:13px">Loading your backups…</div>');
+  const res = await Promise.all([_bkLoadDrive(), _bkLoadPhone()]);
+  let items = res[0].items.concat(res[1].items);
+  items.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  items = items.slice(0, 40);
+  // Undo row: the snapshot taken just before the last restore on this device.
+  let snap = null;
+  try { const raw = localStorage.getItem(_bkSnapKey()); if (raw) snap = JSON.parse(raw); } catch (_e) {}
+  if (snap && snap.json) items.unshift({ src: "undo", name: "Before last restore", ts: snap.ts, size: snap.json.length, kind: "Undo", json: snap.json });
+  _bkItems = items;
+  let html = "";
+  if (!items.length) html += '<div style="padding:18px 6px;text-align:center;color:var(--td);font-size:13px;line-height:1.55">No backups found yet.<br>Tap “Download Backup” or “Download Backup in Drive” first, or use Upload Backup.</div>';
+  items.forEach(function (it, i) {
+    const icon = it.src === "drive" ? "☁️" : it.src === "phone" ? "📱" : "↩️";
+    const where = it.src === "drive" ? "Google Drive" : it.src === "phone" ? "This phone" : "This device";
+    const title = it.src === "undo" ? "↩️ Undo last restore" : icon + " " + _bkFmtDate(it.ts);
+    const sub = it.src === "undo" ? "Your data as it was before " + _bkFmtDate(it.ts)
+      : it.kind + " · " + where + (it.size ? " · " + _bkSizeLabel(it.size) : "");
+    html += '<button type="button" onclick="_bkPick(' + i + ')" style="' + _BK_BTN + '"><div style="font-size:13.5px;font-weight:600">' + _bkEsc(title) + '</div><div style="font-size:11.5px;color:var(--td);margin-top:2px">' + _bkEsc(sub) + '</div></button>';
+  });
+  const notes = [res[0].note, res[1].note].filter(Boolean);
+  if (notes.length) html += '<div style="font-size:11.5px;color:var(--td);line-height:1.5;margin-top:6px">' + notes.map(_bkEsc).join("<br>") + "</div>";
+  _bkBody(html);
+}
+
+async function _bkFetchText(it) {
+  if (it.src === "undo") return it.json;
+  if (it.src === "drive") {
+    const r = await firebase.app().functions().httpsCallable("driveBackupGet")({ fileId: it.id });
+    const d = r && r.data;
+    if (!d || !d.success) throw new Error("Drive download failed (" + ((d && d.reason) || "unknown") + ")");
+    return d.json;
+  }
+  const FS = window.Capacitor.Plugins.Filesystem;
+  const r = await FS.readFile({ path: it.folder + "/" + it.name, directory: it.directory, encoding: "utf8" });
+  return typeof r.data === "string" ? r.data : await r.data.text();
+}
+
+let _bkPending = null;
+async function _bkPick(i) {
+  const it = _bkItems[i]; if (!it) return;
+  _bkBody('<div style="padding:26px 6px;text-align:center;color:var(--td);font-size:13px">Opening backup…</div>');
+  try {
+    const text = await _bkFetchText(it);
+    const data = JSON.parse(text);
+    if (!data || typeof data !== "object" || Array.isArray(data) || (!data.history && !data._version)) throw new Error("This file is not a Radha Jap backup.");
+    _bkPending = { it: it, data: data };
+    const b = _bkTotal(data), c = _bkTotal(_buildBackupPayload());
+    const diff = b.total - c.total;
+    let warn;
+    if (b.total === 0) warn = '<div style="color:var(--red);font-size:12.5px;line-height:1.5;margin-top:10px">🛑 This backup has no jap at all. Restoring it would empty your account.</div>';
+    else if (diff < 0) warn = '<div style="color:var(--red);font-size:12.5px;line-height:1.5;margin-top:10px">⚠️ This backup has <b>' + _bkNum(-diff) + '</b> LESS jap than your account now. Restoring removes that.</div>';
+    else if (diff > 0) warn = '<div style="color:var(--green);font-size:12.5px;line-height:1.5;margin-top:10px">✅ This backup has ' + _bkNum(diff) + ' more jap than your account now.</div>';
+    else warn = '<div style="color:var(--td);font-size:12.5px;margin-top:10px">Same jap total as your account now.</div>';
+    const row = function (l, v) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.07);font-size:13px"><span style="color:var(--td)">' + l + '</span><span style="text-align:right">' + v + '</span></div>'; };
+    _bkBody(
+      '<div style="font-size:14px;font-weight:600;margin-bottom:6px">Replace your account with this backup?</div>' +
+      row("Backup", _bkEsc(it.src === "undo" ? "Before last restore" : _bkFmtDate(it.ts))) +
+      row("Source", it.src === "drive" ? "☁️ Google Drive" : it.src === "phone" ? "📱 This phone" : "↩️ This device") +
+      row("Jap in backup", _bkNum(b.total) + " · " + b.days + " days") +
+      row("Jap on account now", _bkNum(c.total) + " · " + c.days + " days") + warn +
+      '<div style="font-size:11.5px;color:var(--td);line-height:1.5;margin-top:10px">Your current data is saved first, so you can undo from this list. After restoring it syncs to the cloud.</div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+      '<button type="button" onclick="_bkLoad()" style="flex:1;padding:12px;border-radius:11px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--tl);font-size:13.5px;cursor:pointer">Cancel</button>' +
+      '<button type="button" onclick="_bkConfirm()" style="flex:1.4;padding:12px;border-radius:11px;border:1px solid rgba(245,209,122,0.6);background:linear-gradient(135deg,rgba(245,209,122,0.3),rgba(245,209,122,0.12));color:var(--gold);font-size:13.5px;font-weight:600;cursor:pointer">Yes, Restore</button></div>'
+    );
+  } catch (e) {
+    _bkBody('<div style="color:var(--red);font-size:13px;line-height:1.5;padding:8px 2px">❌ ' + _bkEsc((e && e.message) || e) + '</div><button type="button" onclick="_bkLoad()" style="' + _BK_BTN + ';text-align:center">← Back to list</button>');
+  }
+}
+
+function _bkConfirm() {
+  const p = _bkPending; if (!p) return;
+  _bkPending = null;
+  _bkClose();
+  _applyBackupData(p.data, document.getElementById("restoreStatus"), function () {});
 }
 
 // ═══════════════════════════════════════════════

@@ -12285,7 +12285,7 @@ async function exportAllData() {
       !window.confirm("\u26A0\uFE0F There is NO jap data in the app right now, so this backup file would be EMPTY.\n\nIf the app only just opened, wait a moment and try again.\n\nSave an empty file anyway?")) return;
   try {
     const json = JSON.stringify(backup, null, 2);
-    const filename = _driveBackupFilename();
+    const filename = _driveBackupFilename("L");   // L = saved locally on this phone/device
     const ok = await saveJsonFile(filename, json);
     if (ok) {
       // The confirmation notification only shows if permission is already
@@ -12698,6 +12698,7 @@ function _bkFmtDate(ms) {
 function _bkKind(name, folder) {
   if (/_D\.json$/i.test(name) || folder === "Daily Backup") return "Daily auto";
   if (/_S\.json$/i.test(name) || folder === "Session Backup") return "Session auto";
+  if (/_L\.json$/i.test(name)) return "Local";
   return "Manual";
 }
 // "Jap_4Dec2026,9.42pm_D.json" -> the time the backup was MADE (the file name is stamped when it is
@@ -12780,7 +12781,7 @@ async function _bkLoadPhone() {
         if (!name || !/^Jap_.*\.json$/i.test(name)) return;
         const key = name + "|" + (typeof f === "object" ? f.size || "" : "");
         if (seen[key]) return; seen[key] = 1;
-        out.push({ src: "phone", name: name, directory: sp.directory, folder: sp.folder, ts: _bkFileTime(name, (f && (f.mtime || f.ctime)) || 0), size: (f && f.size) || 0, kind: _bkKind(name, "") });
+        out.push({ src: "phone", name: name, directory: sp.directory, folder: sp.folder, ts: _bkFileTime(name, (f && (f.mtime || f.ctime)) || 0), size: (f && f.size) || 0, kind: "Local" });
       });
     } catch (_e) { /* folder missing or not listable — fine */ }
   }
@@ -12802,7 +12803,7 @@ function _bkRender() {
   // Undo row: the snapshot taken just before the last restore on this device.
   let snap = null;
   try { const raw = localStorage.getItem(_bkSnapKey()); if (raw) snap = JSON.parse(raw); } catch (_e) {}
-  const counts = { All: _bkAll.length, "Daily auto": 0, "Session auto": 0, Manual: 0 };
+  const counts = { All: _bkAll.length, "Daily auto": 0, "Session auto": 0, Manual: 0, Local: 0 };
   _bkAll.forEach(function (it) { if (counts[it.kind] != null) counts[it.kind]++; });
   let items = _bkFilter === "All" ? _bkAll.slice() : _bkAll.filter(function (it) { return it.kind === _bkFilter; });
   items = items.slice(0, 150);
@@ -12813,7 +12814,8 @@ function _bkRender() {
     return '<button type="button" onclick="_bkSetFilter(\'' + key + '\')" style="flex:0 0 auto;padding:6px 11px;border-radius:16px;font-size:12px;font-family:Inter,sans-serif;cursor:pointer;border:1px solid ' + (on ? "rgba(245,209,122,0.7)" : "rgba(255,255,255,0.18)") + ';background:' + (on ? "rgba(245,209,122,0.22)" : "transparent") + ';color:' + (on ? "var(--gold)" : "var(--td)") + '">' + label + " (" + counts[key] + ")</button>";
   };
   let html = '<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px">' +
-    chip("All", "All") + chip("Daily", "Daily auto") + chip("Session", "Session auto") + chip("Manual", "Manual") + "</div>";
+    chip("All", "All") + chip("Daily", "Daily auto") + chip("Session", "Session auto") + chip("Manual", "Manual") +
+    ((typeof _isNativeApp === "function" && _isNativeApp()) || counts.Local ? chip("Local", "Local") : "") + "</div>";
   if (!items.length) html += '<div style="padding:18px 6px;text-align:center;color:var(--td);font-size:13px;line-height:1.55">No backups found here yet.<br>Tap “Download Backup” or “Download Backup in Drive” first, or use Upload Backup.</div>';
   items.forEach(function (it, i) {
     const icon = it.src === "drive" ? "☁️" : it.src === "phone" ? "📱" : "↩️";
@@ -16973,7 +16975,7 @@ async function saveAutoDriveTime() {
 
 // Backup file name, short and easy to read: "Jap_16Jan2026,5.20am.json"
 // (DEVICE local time, 12-hour clock, so it matches what the person sees on their own clock).
-// suffix (optional): "S" = automatic session backup, "D" = automatic daily backup, "M" = manual upload button
+// suffix (optional): "S" = automatic session backup, "D" = automatic daily backup, "M" = manual upload button, "L" = saved locally on the phone (Download Backup)
 //   → "Jap_4Dec2026,6.42pm_S.json" / "Jap_4Dec2026,6.42pm_D.json"
 function _driveBackupFilename(suffix, when) {
   const d = when ? new Date(when) : new Date();

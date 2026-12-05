@@ -35,11 +35,13 @@ public class DriveQueuePlugin extends Plugin {
     /** { hour, minute } — turns automatic backup ON and (re)schedules the daily job. */
     @PluginMethod
     public void schedule(PluginCall call) {
-        int hour = call.getInt("hour", 21);
+        int hour = call.getInt("hour", 0);   // default 12:00 AM
         int minute = call.getInt("minute", 0);
         SharedPreferences.Editor ed = prefs().edit().putBoolean("enabled", true).putInt("hour", hour).putInt("minute", minute);
         // "Save" of a new daily time: today's daily backup counts as not done yet, so it runs again at the new time
         if (Boolean.TRUE.equals(call.getBoolean("resetDaily", false))) ed.remove("lastDailyQueuedDate");
+        // New time has ALREADY passed today (e.g. now 12:34 PM, set 8:00 AM): no daily backup today, first one is tomorrow
+        if (Boolean.TRUE.equals(call.getBoolean("skipToday", false))) ed.putString("lastDailyQueuedDate", DriveQueueCore.todayKey());
         ed.apply();
         DriveQueueCore.scheduleDaily(getContext());
         if (DriveQueueCore.pendingCount(getContext()) > 0) DriveQueueCore.startUpload(getContext());

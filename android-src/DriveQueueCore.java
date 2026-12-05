@@ -175,7 +175,7 @@ final class DriveQueueCore {
     static void scheduleDaily(Context c) {
         SharedPreferences p = prefs(c);
         if (!p.getBoolean("enabled", false)) return;
-        int hour = p.getInt("hour", 21), minute = p.getInt("minute", 0);
+        int hour = p.getInt("hour", 0), minute = p.getInt("minute", 0);
         Calendar now = Calendar.getInstance();
         Calendar target = Calendar.getInstance();
         target.set(Calendar.HOUR_OF_DAY, hour);

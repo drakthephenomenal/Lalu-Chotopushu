@@ -34,7 +34,7 @@ public class DriveDailyWorker extends Worker {
                 if (json.length() > 2) {
                     // label the backup with the time you chose (e.g. 9:42 pm) even if Android / no internet ran it later
                     java.util.Calendar t = java.util.Calendar.getInstance();
-                    t.set(java.util.Calendar.HOUR_OF_DAY, p.getInt("hour", 21));
+                    t.set(java.util.Calendar.HOUR_OF_DAY, p.getInt("hour", 0));
                     t.set(java.util.Calendar.MINUTE, p.getInt("minute", 0));
                     t.set(java.util.Calendar.SECOND, 0);
                     t.set(java.util.Calendar.MILLISECOND, 0);

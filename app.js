@@ -2013,7 +2013,8 @@ const App = {
     lbOptIn: false,        // leaderboard opt-in
     lbDisplayName: "",     // leaderboard display name
     adOn: false,           // automatic Google Drive backup (daily + after each session) — opt-in
-    adHour: 21,            // daily backup time, device-local (0-23)
+    adHour: 0,             // daily backup time, device-local (0-23). New accounts: 12:00 AM until they change it
+    adOptOut: false,       // person switched Auto Drive Backup OFF on purpose -> the "turn on" popup stays away (synced)
     adMinute: 0,           // 0-59
     driveSrvOK: false,     // Drive upload permission saved on the server (synced across devices)
     driveGranted: false,   // Drive was allowed at least once on any device/browser (synced) -> never show first-login card again
@@ -2233,8 +2234,9 @@ const App = {
       audioMode: !!this.S.audioMode,
       // Auto Drive Backup settings — must be saved locally or they reset on every reopen
       adOn: !!this.S.adOn,
-      adHour: this.S.adHour ?? 21,
+      adHour: this.S.adHour ?? 0,
       adMinute: this.S.adMinute ?? 0,
+      adOptOut: !!this.S.adOptOut,
       audioStopMalas: this.S.audioStopMalas || 0,
       audioStopSecs: this.S.audioStopSecs || 0,
       audioStopDaily: !!this.S.audioStopDaily,
@@ -12261,6 +12263,11 @@ function _buildBackupPayload() {
     dt28Cycles: App.S.dt28Cycles || 0,
     lbDisplayName: App.S.lbDisplayName || "",
     lbOptIn: App.S.lbOptIn || false,
+    // Auto Drive Backup state travels with the file, so a restore / new install keeps it ON/OFF and the same time
+    adOn: !!App.S.adOn,
+    adHour: App.S.adHour ?? 0,
+    adMinute: App.S.adMinute ?? 0,
+    adOptOut: !!App.S.adOptOut,
     screenTimeHistory: App.S.screenTimeHistory || {},
     stotramTimeHistory: App.S.stotramTimeHistory || {},
     padTrace: _ptGet(),
@@ -12557,6 +12564,11 @@ function _applyBackupData(data, st, resetInput) {
       App.S.dt28Cycles = data.dt28Cycles || 0;
       App.S.lbDisplayName = data.lbDisplayName || App.S.lbDisplayName || "";
       App.S.lbOptIn = !!data.lbOptIn;
+      // Auto Drive Backup ON/OFF + time (older backup files don't have these -> keep what the account has now)
+      if (data.adOn !== undefined) App.S.adOn = !!data.adOn;
+      if (typeof data.adHour === "number") App.S.adHour = data.adHour;
+      if (typeof data.adMinute === "number") App.S.adMinute = data.adMinute;
+      if (data.adOptOut !== undefined) App.S.adOptOut = !!data.adOptOut;
       App.S.screenTimeHistory = data.screenTimeHistory || {};
       App.S.stotramTimeHistory = data.stotramTimeHistory || {};
       App.S.padTrace = (data.padTrace && typeof data.padTrace === 'object')
@@ -14713,6 +14725,10 @@ async function lcOnboardingRun(user) {
     try { await lcOnbDriveStep(user); } catch (e) { console.warn("drive step failed:", e); }
     if (!user || (App._uid && App._uid !== user.uid)) return;
 
+    // 1b) Auto Drive Backup -- offered right after Drive access (once per app open until ON, unless switched OFF on purpose)
+    try { await lcOnbAutoBackupStep(user); } catch (e) { console.warn("auto backup step failed:", e); }
+    if (!user || (App._uid && App._uid !== user.uid)) return;
+
     // 2) GPS location -- asked again on every app open until it is on (a synced lastLat from another
     //    device does not count). Not asked if the person switched GPS off in Settings on purpose.
     let gpsOn = false, gpsOptOut = false;
@@ -16815,14 +16831,14 @@ function _adReady() {
 }
 function _adDailyDue() {
   const now = new Date();
-  const target = (App.S.adHour ?? 21) * 60 + (App.S.adMinute ?? 0);
+  const target = (App.S.adHour ?? 0) * 60 + (App.S.adMinute ?? 0);
   if (now.getHours() * 60 + now.getMinutes() < target) return false;   // chosen time not reached yet today
   return _adGet("daily") !== _adToday();
 }
 // Time the daily backup belongs to: today's chosen time if it has passed (upload may be late), else now.
 function _adDailyBackupTime() {
   const now = Date.now();
-  const t = new Date(); t.setHours(App.S.adHour ?? 21, App.S.adMinute ?? 0, 0, 0);
+  const t = new Date(); t.setHours(App.S.adHour ?? 0, App.S.adMinute ?? 0, 0, 0);
   return t.getTime() <= now ? t.getTime() : now;
 }
 function _adSetStatus(kind, msg) {
@@ -16841,7 +16857,7 @@ async function _adNativeSync(withSchedule) {
   const dq = _adDQ();
   if (!dq || typeof fbUser === "undefined" || !fbUser || !fbUser.refreshToken) return false;
   await dq.setAuth({ uid: fbUser.uid, refreshToken: fbUser.refreshToken });
-  if (withSchedule) await dq.schedule({ hour: App.S.adHour ?? 21, minute: App.S.adMinute ?? 0 });
+  if (withSchedule) await dq.schedule({ hour: App.S.adHour ?? 0, minute: App.S.adMinute ?? 0 });
   return true;
 }
 async function _adNativeTick(reason) {
@@ -16957,9 +16973,20 @@ function renderAutoDriveUI() {
   if (tg) tg.classList.toggle("on", on);
   const row = document.getElementById("autoDriveTimeRow");
   if (row) row.style.display = on ? "flex" : "none";
+  // collapsed = title + ON/OFF only; expanded = description, time and status
+  const body = document.getElementById("autoDriveBody");
+  if (body) body.style.display = _adExpanded ? "block" : "none";
+  const chev = document.getElementById("autoDriveChev");
+  if (chev) chev.style.transform = _adExpanded ? "rotate(180deg)" : "none";
+  const stTxt = document.getElementById("autoDriveStateTxt");
+  if (stTxt) {
+    stTxt.textContent = on ? "ON" : "OFF";
+    stTxt.style.color = on ? "#7CE08A" : "var(--td)";
+    stTxt.style.borderColor = on ? "rgba(124,224,138,0.5)" : "rgba(255,255,255,0.2)";
+  }
   const inp = document.getElementById("autoDriveTime");
   if (inp && document.activeElement !== inp && inp.dataset.dirty !== "1") {   // don't overwrite a time that is picked but not saved yet
-    inp.value = String(App.S.adHour ?? 21).padStart(2, "0") + ":" + String(App.S.adMinute ?? 0).padStart(2, "0");
+    inp.value = String(App.S.adHour ?? 0).padStart(2, "0") + ":" + String(App.S.adMinute ?? 0).padStart(2, "0");
   }
   const st = document.getElementById("autoDriveStatus");
   if (!st) return;
@@ -16999,10 +17026,11 @@ function renderAutoDriveUI() {
 async function toggleAutoDrive() {
   if (typeof fbUser === "undefined" || !fbUser) { toast("Sign in with Google first to enable Drive auto-backup."); return; }
   App.S.adOn = !App.S.adOn;
+  App.S.adOptOut = !App.S.adOn;   // switched OFF on purpose -> the "turn on" popup stays away; ON clears it (synced)
   App.save();
   renderAutoDriveUI();
   if (App.S.adOn) {
-    toast("☁️ Auto Drive backup ON — daily at " + _adFmtTime(new Date().setHours(App.S.adHour ?? 21, App.S.adMinute ?? 0, 0, 0)).replace("Today ", "") + " and after each session");
+    toast("☁️ Auto Drive backup ON — daily at " + _adFmtTime(new Date().setHours(App.S.adHour ?? 0, App.S.adMinute ?? 0, 0, 0)).replace("Today ", "") + " and after each session");
     _adSet("fail", 0);
     autoDriveTick("enable");
   } else {
@@ -17012,8 +17040,45 @@ async function toggleAutoDrive() {
   try { if (typeof fbPushFull === "function") fbPushFull().catch(() => {}); } catch (_e) {}
 }
 
-// Called by the Save button next to the time picker. Saving a time re-arms TODAY's daily backup,
-// so e.g. 6:43 PM (already backed up) → changed to 9:03 PM backs up again at 9:03 PM the same day.
+// Expand / collapse the Auto Drive Backup card (collapsed = only title + ON/OFF).
+var _adExpanded = false;   // var (not let): renderAutoDriveUI may run before this line during page load
+function toggleAutoDriveExpand() { _adExpanded = !_adExpanded; try { renderAutoDriveUI(); } catch (_e) {} }
+
+// "Turn on Auto Backup" popup after sign-in (same style/flow as the GPS popup).
+// Asked once per app open until it is ON; never asked if the person switched it OFF on purpose.
+// ON/OFF + time are synced to cloud + JSON, so a new install of an account that already has it ON
+// just starts backing up by itself and never sees this popup.
+async function lcOnbAutoBackupStep(user) {
+  if (window._rjapAdAskedThisOpen) return;
+  if (!(await _waitForCloudHydration(user.uid, 30000))) return;   // can't confirm cloud state -> don't nag
+  if (!App.S || App.S.adOn || App.S.adOptOut) return;
+  if (typeof isGhostMode === "function" && isGhostMode()) return;
+  window._rjapAdAskedThisOpen = true;
+  const go = await _lcOnbModal({
+    icon: "☁️",
+    title: "Turn on Auto Backup",
+    body: "Your Jap data will be backed up to your own Google Drive every day at 12:00 AM (you can change the time) and after each session. If you are offline, it uploads as soon as internet returns. You can change this any time in Settings.",
+    buttons: [
+      { label: "☁️ Turn on Auto Backup", primary: true, value: true },
+      { label: "Not now", value: false },
+    ],
+  });
+  if (!go) return;
+  if (!_driveAllowed()) { try { await connectDriveAccess(); } catch (_e) {} }   // Drive permission is needed to upload
+  if (App.S.adOn) return;
+  App.S.adOn = true;
+  App.S.adOptOut = false;
+  App.save();
+  _adSet("fail", 0);
+  try { renderAutoDriveUI(); } catch (_e) {}
+  toast("☁️ Auto Drive backup ON — daily at " + _adFmtTime(new Date().setHours(App.S.adHour ?? 0, App.S.adMinute ?? 0, 0, 0)).replace("Today ", "") + " and after each session");
+  autoDriveTick("enable");
+  try { if (typeof fbPushFull === "function") fbPushFull().catch(() => {}); } catch (_e) {}
+}
+
+// Called by the Save button next to the time picker.
+//  - time still AHEAD today (e.g. now 12:34 PM, set 9:00 PM)  -> today's daily backup is re-armed and goes at that time.
+//  - time already PASSED today (e.g. now 12:34 PM, set 8:00 AM) -> NO daily backup today; it starts tomorrow at that time.
 async function saveAutoDriveTime() {
   const el = document.getElementById("autoDriveTime");
   const v = el && el.value;
@@ -17024,9 +17089,13 @@ async function saveAutoDriveTime() {
   App.S.adMinute = mm;
   App.save();
   if (el) delete el.dataset.dirty;
-  _adSet("daily", 0);   // web/PWA: today's daily backup counts as not done yet
+  const _now = new Date();
+  const passed = (hh * 60 + mm) <= (_now.getHours() * 60 + _now.getMinutes());
+  _adSet("daily", passed ? _adToday() : 0);   // passed -> today counts as done (first backup tomorrow); ahead -> still to do today
   const label = _adFmtTime(new Date().setHours(hh, mm, 0, 0)).replace("Today ", "");
-  toast("✅ Daily Drive backup time saved: " + label);
+  toast(passed
+    ? "✅ Daily backup time saved: " + label + " — that time has already passed today, so the first daily backup is tomorrow"
+    : "✅ Daily Drive backup time saved: " + label);
   if (_adDQ()) {
     try {
       const dq = _adDQ();
@@ -17034,11 +17103,12 @@ async function saveAutoDriveTime() {
         await dq.setAuth({ uid: fbUser.uid, refreshToken: fbUser.refreshToken });
         // stage the newest snapshot so the daily job backs up current data, then re-arm + reschedule
         try { const payload = _buildBackupPayload(); await dq.stageSnapshot({ json: JSON.stringify(payload) }); _adSet("stagedSig", _adSigOf(payload)); } catch (_e) {}
-        await dq.schedule({ hour: hh, minute: mm, resetDaily: true });
+        // resetDaily re-arms TODAY's backup only when the time is still ahead; skipToday asks the native job not to run today
+        await dq.schedule({ hour: hh, minute: mm, resetDaily: !passed, skipToday: passed });
       }
     } catch (_e) {}
   } else if (App.S.adOn) {
-    autoDriveTick("timer");   // if the new time has already passed today it goes now, otherwise at that time
+    autoDriveTick("timer");   // time ahead -> goes at that time; time passed -> today is already marked done, nothing runs
   }
   try { renderAutoDriveUI(); } catch (_e) {}
   try { if (typeof fbPushFull === "function") fbPushFull().catch(() => {}); } catch (_e) {}
@@ -19144,8 +19214,9 @@ async function fbPushToUid(targetUid, fullReplace) {
     lbDisplayName: App.S.lbDisplayName || "",
     lbOptIn: App.S.lbOptIn || false,
     adOn: !!App.S.adOn,
-    adHour: App.S.adHour ?? 21,
+    adHour: App.S.adHour ?? 0,
     adMinute: App.S.adMinute ?? 0,
+    adOptOut: !!App.S.adOptOut,
     lastDevEdit: firebase.firestore.FieldValue.serverTimestamp(),
     lastDevEditBy: (fbUser && fbUser.email) || "developer",
   };
@@ -19390,8 +19461,9 @@ async function _fbPushFullInner() {
     msConsider: App.S.msConsider || { radha: true, rv: true, hk: true, kv: true, ss: true, ram: true, sr: true, rm: true, nr: true, n28: true },
     lbOptIn: App.S.lbOptIn || false,
     adOn: !!App.S.adOn,
-    adHour: App.S.adHour ?? 21,
+    adHour: App.S.adHour ?? 0,
     adMinute: App.S.adMinute ?? 0,
+    adOptOut: !!App.S.adOptOut,
     favPads: App.S.favPads || {},
     driveSrvOK: !!App.S.driveSrvOK,
     driveGranted: !!(App.S.driveGranted || App.S.driveSrvOK),
@@ -20143,6 +20215,7 @@ function fbApplyRemote(d, opts) {
   if (d.adOn !== undefined) App.S.adOn = !!d.adOn;
   if (d.adHour !== undefined) App.S.adHour = d.adHour;
   if (d.adMinute !== undefined) App.S.adMinute = d.adMinute;
+  if (d.adOptOut !== undefined) App.S.adOptOut = !!d.adOptOut;
   if (d.favPads && typeof d.favPads === "object") App.S.favPads = d.favPads;
   if (d.driveSrvOK === true) App.S.driveSrvOK = true;
   if (d.driveGranted === true || d.driveSrvOK === true) App.S.driveGranted = true;

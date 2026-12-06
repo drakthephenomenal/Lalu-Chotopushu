@@ -6,9 +6,9 @@
 # dev scripts, source zips and store screenshots are never packed.
 set -e
 [ -f setup-www.sh ] && [ -f build-android.sh ] || { echo "❌ Run from repo root."; exit 1; }
-[ -d audio ] || { echo "❌ audio/ folder missing - nothing to bundle."; exit 1; }
-[ -d videos ] || echo "⚠ videos/ folder missing - building without videos."
-[ -d deities ] || { echo "❌ deities/ folder missing - Full must bundle every deity photo."; exit 1; }
+[ -d media/audio ] || { echo "❌ audio/ folder missing - nothing to bundle."; exit 1; }
+[ -d media/videos ] || echo "⚠ videos/ folder missing - building without videos."
+[ -d photos/deities ] || { echo "❌ deities/ folder missing - Full must bundle every deity photo."; exit 1; }
 mkdir -p dist
 TMPD="$(mktemp -d)"
 VER0=$(grep -E '^[0-9]+$' .app-version | sort -n | tail -1)
@@ -45,8 +45,8 @@ def rep(old, new, label, regex=False, need=1):
     if n < need: sys.exit("PATTERN NOT FOUND (app.js changed?): " + label)
     s = s2; print("patched:", label, n)
 rep(r"const FAVVID_MANIFEST_URL = [^;]*;", "const FAVVID_MANIFEST_URL = './videos/manifest.json';", 'video manifest local', True)
-rep("'https://raw.githubusercontent.com/' + FAVVID_GH_OWNER + '/' + FAVVID_GH_REPO + '/' + FAVVID_GH_BRANCH + '/' + sub.path", "'./' + sub.path", 'favourite videos local')
-rep(r'"https://raw\.githubusercontent\.com/" \+ FAVVID_GH_OWNER \+ "/" \+ FAVVID_GH_REPO \+ "/" \+ FAVVID_GH_BRANCH \+\s*"/videos/', '"./videos/', 'padavali + guru-vandana videos local', True, 2)
+rep("'https://raw.githubusercontent.com/' + FAVVID_GH_OWNER + '/' + FAVVID_GH_REPO + '/' + FAVVID_GH_BRANCH + '/media/' + sub.path", "'./' + sub.path", 'favourite videos local')
+rep(r'"https://raw\.githubusercontent\.com/" \+ FAVVID_GH_OWNER \+ "/" \+ FAVVID_GH_REPO \+ "/" \+ FAVVID_GH_BRANCH \+\s*"/media/videos/', '"./videos/', 'padavali + guru-vandana videos local', True, 2)
 rep("if (!_nat) return;\n    var base = RJAP_PWA_URL", "return; /* FULL build: audio is bundled */\n    var base = RJAP_PWA_URL", 'audio redirect off')
 # ---- deities: read everything from the app itself, not from the website ----
 rep(r"function ddBase() { return ddNative() ? RJAP_PWA_URL.replace(/\/$/, '') + '/deities/' : './deities/'; }",
@@ -61,8 +61,8 @@ import json
 IMG = re.compile(r'\.(jpe?g|png|webp)$', re.I)
 EXTS = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG', 'WEBP']
 man, nophoto = {}, []
-for slug in sorted(os.listdir('deities')):
-    d = os.path.join('deities', slug)
+for slug in sorted(os.listdir('photos/deities')):
+    d = os.path.join('photos', 'deities', slug)
     if not os.path.isdir(d) or slug.startswith('.'): continue
     photos = []
     lp = os.path.join(d, 'list.txt')
@@ -106,11 +106,11 @@ import os, sys, re
 MAXPACK = 1300 * 1024 * 1024
 MAXTOTAL = 3600 * 1024 * 1024
 files = []
-for d in ('audio', 'videos', 'deities'):
+for d in ('media/audio', 'media/videos', 'photos/deities'):
     for r, ds, fs in os.walk(d):
         ds[:] = [x for x in ds if not x.startswith('.') and x != '__MACOSX']
         for f in fs:
-            if d == 'deities' and r == 'deities': continue      # admin app.js / index.html next to the folders
+            if d == 'photos/deities' and r == 'photos/deities': continue      # admin app.js / index.html next to the folders
             if f.startswith('.') or f.startswith('._'): continue
             fp = os.path.join(r, f); files.append((fp, os.path.getsize(fp)))
 files.sort()
@@ -129,7 +129,7 @@ for i, pk in enumerate(packs, 1):
     name = "media_%d" % i; names.append(name)
     base = "android/%s/src/main/assets/public" % name
     for fp, _ in pk:
-        dst = os.path.join(base, fp); os.makedirs(os.path.dirname(dst), exist_ok=True)
+        dst = os.path.join(base, fp.split('/', 1)[1]); os.makedirs(os.path.dirname(dst), exist_ok=True)
         try: os.link(fp, dst)
         except OSError:
             import shutil; shutil.copy2(fp, dst)

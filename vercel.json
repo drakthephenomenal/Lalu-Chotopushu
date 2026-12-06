@@ -76,6 +76,33 @@
           "value": "*"
         }
       ]
+    },
+    {
+      "source": "/photos/deities/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, HEAD, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "*"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/:dir(audio|Audio|Audio2|audio2|videos|Videos|video|4veda)/:path*",
+      "destination": "/media/:dir/:path*"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/photos/:path*"
     }
   ]
 }

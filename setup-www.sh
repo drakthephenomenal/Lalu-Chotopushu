@@ -110,7 +110,25 @@ EXCLUDES=(
   --exclude='*.apk'
 )
 
-rsync -a --delete "${EXCLUDES[@]}" ./ www/
+# Photos live in photos/, audio+video in media/ (repo layout). The app expects them at the top
+# level, so build a staging view (symlinks only, no copying) and rsync from that.
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+for e in ./* ./.[!.]*; do
+  [ -e "$e" ] || continue
+  n="$(basename "$e")"
+  case "$n" in photos|media) continue;; esac
+  ln -sfn "$PWD/$n" "$STAGE/$n"
+done
+for d in photos media; do
+  if [ -d "$d" ]; then
+    for e in "$d"/* "$d"/.[!.]*; do
+      [ -e "$e" ] || continue
+      ln -sfn "$PWD/$e" "$STAGE/$(basename "$e")"
+    done
+  fi
+done
+rsync -aL --delete "${EXCLUDES[@]}" "$STAGE"/ www/
 rm -rf www/deities   # rsync --delete leaves excluded folders from older builds in place
 # Photos are packed in the app, so switch off the load-from-website redirect
 echo '/* photos are packed in the app */' > www/native-online-media.js

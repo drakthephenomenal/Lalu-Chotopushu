@@ -9,3 +9,4 @@ www/
 __pycache__/
 release.keystore
 keystore.properties
+.bak-restructure/

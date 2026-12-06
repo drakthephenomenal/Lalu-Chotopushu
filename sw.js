@@ -1,3 +1,4 @@
+// v590: repo layout - photos/ and media/ folders; video links point into media/videos.
 // v589: Jap Shrink Guard — backups with less jap than before are refused unless a Reset/Deduct tagged it; restore warns when the backup has less jap.
 // v579: Manual Drive upload button now saves into the "Manually Uploaded Backup" sub-folder and the file name ends with _M (like _D daily, _S session).
 // v573: Auto Drive backup — Android app now uses a native offline-safe queue (one backup file per session, uploaded when internet returns even with the app closed; daily file at the chosen time).
@@ -517,7 +518,7 @@
 // v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
 // v587: Backup List — Back button without reloading, detailed backup info.
 // v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
-const CACHE = 'radha-jap-v589';
+const CACHE = 'radha-jap-v590';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

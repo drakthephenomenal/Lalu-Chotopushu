@@ -22838,7 +22838,7 @@ const INDEPENDENT_MODE_IMG = {
 const FAVVID_GH_OWNER = 'drakthephenomenal';
 const FAVVID_GH_REPO = 'Lalu-Chotopushu';
 const FAVVID_GH_BRANCH = 'main';
-const FAVVID_MANIFEST_URL = 'https://raw.githubusercontent.com/' + FAVVID_GH_OWNER + '/' + FAVVID_GH_REPO + '/' + FAVVID_GH_BRANCH + '/videos/manifest.json';
+const FAVVID_MANIFEST_URL = 'https://raw.githubusercontent.com/' + FAVVID_GH_OWNER + '/' + FAVVID_GH_REPO + '/' + FAVVID_GH_BRANCH + '/media/videos/manifest.json';
 
 const VIDEO_SUBFOLDERS = [
   { key: 'motivation', title: 'Motivation',     icon: '🔥', type: 'github', path: 'videos/motivation' },
@@ -22885,7 +22885,7 @@ async function getFavVideoFiles(sub) {
     name: name,
     key: name,
     title: favvidTitleFromFilename(name),
-    url: 'https://raw.githubusercontent.com/' + FAVVID_GH_OWNER + '/' + FAVVID_GH_REPO + '/' + FAVVID_GH_BRANCH + '/' + sub.path + '/' + encodeURIComponent(name),
+    url: 'https://raw.githubusercontent.com/' + FAVVID_GH_OWNER + '/' + FAVVID_GH_REPO + '/' + FAVVID_GH_BRANCH + '/media/' + sub.path + '/' + encodeURIComponent(name),
   }));
 }
 
@@ -32070,7 +32070,7 @@ function _pdvInjectBar(body, verseText) {
   if (x.video) {
     var v = document.createElement("video");
     v.src = "https://raw.githubusercontent.com/" + FAVVID_GH_OWNER + "/" + FAVVID_GH_REPO + "/" + FAVVID_GH_BRANCH +
-            "/videos/padavali/" + encodeURIComponent(x.video);
+            "/media/videos/padavali/" + encodeURIComponent(x.video);
     v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", "");
     v.preload = "auto";
     v.style.cssText = "height:26vh;max-height:260px;width:auto;max-width:100%;border-radius:12px;background:#000";
@@ -32121,7 +32121,7 @@ function _gvnInjectVideo(body) {
   wrap.style.cssText = "text-align:center;margin:14px 0 6px";
   var v = document.createElement("video");
   v.src = "https://raw.githubusercontent.com/" + FAVVID_GH_OWNER + "/" + FAVVID_GH_REPO + "/" + FAVVID_GH_BRANCH +
-          "/videos/guru-vandana/" + encodeURIComponent(GVN_VIDEO);
+          "/media/videos/guru-vandana/" + encodeURIComponent(GVN_VIDEO);
   v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", "");
   v.preload = "auto";
   v.style.cssText = "height:26vh;max-height:260px;width:auto;max-width:100%;border-radius:12px;background:#000";

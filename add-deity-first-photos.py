@@ -20,7 +20,7 @@ build-android.sh calls this when DEITY_FIRST=1.
 """
 import json, os, re, shutil, sys
 
-SRC = "deities"
+SRC = "photos/deities"
 WWW = "www"
 OUT = os.path.join(WWW, "deities-first")
 EXTS = ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG", "WEBP"]   # same order as DD_EXTS in app.js

@@ -12296,6 +12296,7 @@ async function exportAllData() {
   const backup = _buildBackupPayload();
   if (!_rjapPayloadHasJap(backup) &&
       !window.confirm("\u26A0\uFE0F There is NO jap data in the app right now, so this backup file would be EMPTY.\n\nIf the app only just opened, wait a moment and try again.\n\nSave an empty file anyway?")) return;
+  if (!_jhManualGate(backup, "download")) return;
   try {
     const _label = await _bkAskName("L");
     const json = JSON.stringify(backup, null, 2);
@@ -12331,6 +12332,7 @@ async function shareBackup() {
   const backup = _buildBackupPayload();
   if (!_rjapPayloadHasJap(backup) &&
       !window.confirm("\u26A0\uFE0F There is NO jap data in the app right now, so this backup file would be EMPTY.\n\nIf the app only just opened, wait a moment and try again.\n\nShare an empty file anyway?")) return;
+  if (!_jhManualGate(backup, "share")) return;
   let json, filename;
   try {
     json = JSON.stringify(backup, null, 2);
@@ -12463,6 +12465,7 @@ function _applyBackupData(data, st, resetInput) {
         const _okEmpty = window.confirm("\uD83D\uDED1 This backup file is EMPTY \u2014 it contains no jap data at all.\n\nRestoring it will ERASE everything on this account (and the cloud copy).\n\nPress Cancel unless you are absolutely sure.\n\nRestore the empty file anyway?");
         if (!_okEmpty) { resetInput(); if (st) st.textContent = "Cancelled \u2014 the file had no jap data."; return; }
       }
+      if (!_jhRestoreGate(data)) { resetInput(); if (st) st.textContent = "Skipped \u2014 the backup has less jap than the app."; return; }
       try { _bkSaveSnapshot(); } catch (_e) {} // keep the pre-restore data so a wrong restore can be undone from Backup List
       // ── FULL TAKEOVER: every field is set directly from the backup file,
       // defaulting to empty/zero when the backup doesn't have it. Nothing
@@ -17029,6 +17032,7 @@ async function _adNativeTickRun(reason) {
   try {
     if (!(await _adNativeSync(reason === "open" || reason === "enable"))) { _adSetStatus("fail", "not signed in on this device"); return; }
     const payload = _buildBackupPayload();
+    if (_jhShrunk(payload)) { _adSetStatus("fail", "skipped: less jap than before (no Reset/Deduct)"); return; }
     const fullSig = _adSigOf(payload);        // any change -> keep the staged snapshot fresh for the daily job
     const sig = _adJapSigOf(payload);         // only new jap -> new session file
     const json = JSON.stringify(payload);
@@ -17071,6 +17075,7 @@ async function _adUpload(kind) {
   _adBusy = true;
   try {
     const payload = _buildBackupPayload();
+    if (_jhShrunk(payload)) { _adSetStatus("fail", "skipped: less jap than before (no Reset/Deduct)"); return false; }
     const sig = _adJapSigOf(payload);
     // the backup is labelled with WHEN IT WAS MADE (for daily: the time you chose), not when the upload finished
     const _at = kind === "daily" ? _adDailyBackupTime() : Date.now();
@@ -17285,7 +17290,7 @@ async function saveAutoDriveTime() {
       if (typeof fbUser !== "undefined" && fbUser && fbUser.refreshToken) {
         await dq.setAuth({ uid: fbUser.uid, refreshToken: fbUser.refreshToken });
         // stage the newest snapshot so the daily job backs up current data, then re-arm + reschedule
-        try { const payload = _buildBackupPayload(); await dq.stageSnapshot({ json: JSON.stringify(payload), japSig: _adJapSigOf(payload) }); _adSet("stagedSig", _adSigOf(payload)); } catch (_e) {}
+        try { const payload = _buildBackupPayload(); if (_jhShrunk(payload)) throw new Error("shrunk"); await dq.stageSnapshot({ json: JSON.stringify(payload), japSig: _adJapSigOf(payload) }); _adSet("stagedSig", _adSigOf(payload)); } catch (_e) {}
         // resetDaily re-arms TODAY's backup only when the time is still ahead; skipToday asks the native job not to run today
         await dq.schedule({ hour: hh, minute: mm, resetDaily: !passed, skipToday: passed });
       }
@@ -17382,6 +17387,7 @@ async function driveBackupNow() {
     toast("Sign in with Google first to back up to Drive.");
     return;
   }
+  if (!_jhManualGate(_buildBackupPayload(), "Google Drive")) return;
   const _label = await _bkAskName("M");
   const btn = document.getElementById("driveBackupNowBtn");
   if (btn) { btn.disabled = true; btn.textContent = "⏳ Backing up…"; }
@@ -19969,6 +19975,7 @@ function fbApplyRemote(d, opts) {
   if (_cloudEpoch > (App.S._seenResetEpoch || 0) || _adminForce) {
     App.S._seenResetEpoch = Math.max(_cloudEpoch, App.S._seenResetEpoch || 0);
     App.S.resetEpoch = Math.max(_cloudEpoch, App.S.resetEpoch || 0);
+    try { localStorage.removeItem(_jhKey()); } catch (_e) {}   // a reset/restore on another device: forget the old high point
     App.S.activityLog = [];
     App.S.audioChantLog = [];
     App.S.audioLogM = { rv: [], kv: [], kaam: [] };
@@ -29592,6 +29599,114 @@ function _rjapPayloadHasJap(d) {
   }
   return false;
 }
+
+
+// ══ JAP SHRINK GUARD ══════════════════════════════════════════════════════════
+// Remembers the highest jap seen per history key. A backup with LESS jap than that is refused
+// unless a Reset / Deduct Jap lowered it on purpose (that is the "tag"). Gifting and
+// "Deduct Name Jap from Lifetime" never touch history, so they never need a tag.
+function _jhKey() { return "rjap_jhwm_" + ((typeof App !== "undefined" && App._uid) || "guest"); }
+function _jhSums(o) {
+  const r = {};
+  if (!o || typeof o !== "object") return r;
+  for (const k of Object.keys(o)) {
+    if (k !== "h28" && k.indexOf("history") !== 0) continue;
+    const m = o[k]; let t = 0;
+    if (m && typeof m === "object") for (const d of Object.keys(m)) t += (+m[d] || 0);
+    r[k] = t;
+  }
+  return r;
+}
+function _jhLoad() { try { return JSON.parse(localStorage.getItem(_jhKey()) || "{}") || {}; } catch (_e) { return {}; } }
+function _jhSave(h) { try { localStorage.setItem(_jhKey(), JSON.stringify(h)); } catch (_e) {} }
+function _jhOff() { return (typeof isGhostMode === "function" && isGhostMode()) || !(App && App._uid); }
+// raise only; called when data is loaded, now and then, and after a good backup
+function _jhBump() {
+  try {
+    if (_jhOff() || !_rjapDataReady()) return;
+    const cur = _jhSums(_buildBackupPayload()), h = _jhLoad();
+    let ch = false;
+    for (const k of Object.keys(cur)) if (cur[k] > (h[k] || 0)) { h[k] = cur[k]; ch = true; }
+    if (ch) _jhSave(h);
+  } catch (_e) {}
+}
+// the TAG: lower the remembered high point by exactly what a Reset / Deduct removed
+function _jhTagDrop(before, why) {
+  try {
+    if (_jhOff()) return;
+    const after = _jhSums(_buildBackupPayload()), h = _jhLoad();
+    for (const k of Object.keys(before)) {
+      const d = (before[k] || 0) - (after[k] || 0);
+      if (d > 0) h[k] = Math.max(0, (h[k] || 0) - d);
+    }
+    h._tag = { at: Date.now(), why: why };
+    _jhSave(h);
+  } catch (_e) {}
+}
+// returns list of [key, remembered, now] where this payload has LESS jap than remembered
+function _jhLower(payload) {
+  const h = _jhLoad(), cur = _jhSums(payload), out = [];
+  for (const k of Object.keys(h)) {
+    if (k.charAt(0) === "_") continue;
+    if ((cur[k] || 0) < (h[k] || 0)) out.push([k, h[k], cur[k] || 0]);
+  }
+  return out;
+}
+function _jhShrunk(payload) { try { return !_jhOff() && _jhLower(payload).length > 0; } catch (_e) { return false; } }
+function _jhNum(n) { try { return (+n || 0).toLocaleString("en-IN"); } catch (_e) { return String(n); } }
+// manual backups: warn, let the person force it. OK = back up anyway (accepted as a tag), Cancel = skip
+function _jhManualGate(payload, where) {
+  if (!_jhShrunk(payload)) return true;
+  const rows = _jhLower(payload).slice(0, 6).map((r) => "\u2022 " + r[0] + ": was " + _jhNum(r[1]) + ", now " + _jhNum(r[2])).join("\n");
+  const ok = window.confirm("\u26A0\uFE0F This backup has LESS jap than before, and no Reset / Deduct explains it.\n\n" + rows + "\n\nSomething may have gone wrong with your data.\n\nOK = back up anyway (" + where + ")\nCancel = skip");
+  if (ok) { _jhSave(Object.assign(_jhSums(payload), { _tag: { at: Date.now(), why: "forced" } })); }
+  return ok;
+}
+// restore: compare the backup with what the app holds NOW
+function _jhRestoreGate(data) {
+  try {
+    const b = _jhSums(data), c = _jhSums(_buildBackupPayload()), low = [];
+    for (const k of Object.keys(c)) if ((b[k] || 0) < c[k]) low.push([k, c[k], b[k] || 0]);
+    if (!low.length) return true;
+    const rows = low.slice(0, 6).map((r) => "\u2022 " + r[0] + ": app now " + _jhNum(r[1]) + ", backup " + _jhNum(r[2]) + " (less by " + _jhNum(r[1] - r[2]) + ")").join("\n");
+    const ok = window.confirm("\u26A0\uFE0F This backup has LESS jap than the app has now.\n\n" + rows + "\n\nOK = restore anyway\nCancel = skip");
+    if (ok && !_jhOff()) _jhSave(Object.assign(_jhSums(data), { _tag: { at: Date.now(), why: "restore" } })); // accepted drop
+    return ok;
+  } catch (_e) { return true; }
+}
+// wrap the actions that really remove jap so they leave the tag
+(function () {
+  function wrap(obj, name, why) {
+    const f = obj && obj[name];
+    if (typeof f !== "function" || f._jhWrapped) return;
+    const w = function () {
+      let before = null;
+      try { before = _jhSums(_buildBackupPayload()); } catch (_e) {}
+      const r = f.apply(this, arguments);
+      const done = function () { if (before) _jhTagDrop(before, why); };
+      if (r && typeof r.then === "function") r.then(done, done); else done();
+      return r;
+    };
+    w._jhWrapped = true;
+    obj[name] = w;
+  }
+  window._jhInstall = function () {
+    wrap(window, "doReset", "reset");
+    wrap(window, "deductTodayJap", "deduct");
+    wrap(window, "deductOtherJap", "deduct");
+    wrap(window, "deductOtherJap28", "deduct");
+    if (window.AudioAdj) wrap(window.AudioAdj, "apply", "deduct");
+  };
+  window._jhInstall();
+  window.addEventListener("load", function () {
+    let n = 0;
+    const t = setInterval(function () { window._jhInstall(); if (++n > 20) clearInterval(t); }, 500);
+    setTimeout(_jhBump, 4000);
+    setInterval(_jhBump, 60000);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) _jhBump(); });
+  });
+})();
+// ══ END JAP SHRINK GUARD ══════════════════════════════════════════════════════
 
 // ── INIT ──
 window.addEventListener("load", async () => {

@@ -515,7 +515,8 @@
 // v585: Auto Drive Backup — compare jap numbers (order-independent) before uploading a session file.
 // v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
 // v587: Backup List — Back button without reloading, detailed backup info.
-const CACHE = 'radha-jap-v587';
+// v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
+const CACHE = 'radha-jap-v588';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

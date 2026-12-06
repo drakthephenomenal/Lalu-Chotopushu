@@ -2015,6 +2015,8 @@ const App = {
     adOn: false,           // automatic Google Drive backup (daily + after each session) — opt-in
     adHour: 0,             // daily backup time, device-local (0-23). New accounts: 12:00 AM until they change it
     adOptOut: false,       // person switched Auto Drive Backup OFF on purpose -> the "turn on" popup stays away (synced)
+    adDailySig: "", adDailyAt: 0,   // newest DAILY backup of the account (any device): jap signature + time (synced)
+    adSessSig: "", adSessAt: 0,     // newest SESSION backup of the account (any device) (synced)
     adMinute: 0,           // 0-59
     driveSrvOK: false,     // Drive upload permission saved on the server (synced across devices)
     driveGranted: false,   // Drive was allowed at least once on any device/browser (synced) -> never show first-login card again
@@ -2237,6 +2239,10 @@ const App = {
       adHour: this.S.adHour ?? 0,
       adMinute: this.S.adMinute ?? 0,
       adOptOut: !!this.S.adOptOut,
+      adDailySig: this.S.adDailySig || "",
+      adDailyAt: this.S.adDailyAt || 0,
+      adSessSig: this.S.adSessSig || "",
+      adSessAt: this.S.adSessAt || 0,
       audioStopMalas: this.S.audioStopMalas || 0,
       audioStopSecs: this.S.audioStopSecs || 0,
       audioStopDaily: !!this.S.audioStopDaily,
@@ -16947,6 +16953,27 @@ function _adNoteJap() {
     _adSet("jparts", JSON.stringify(cur));
   } catch (_e) {}
 }
+// Jap signatures of the newest backups ANY device made (this device's own note + the cloud-synced one).
+function _adIsNewJap(sig) {
+  const saved = [_adGet("jsig"), App.S && App.S.adSessSig, App.S && App.S.adDailySig].filter(Boolean);
+  return saved.indexOf(sig) < 0;     // same jap numbers as a saved backup -> nothing new
+}
+function _adDailyUnchanged() {
+  const last = (App.S && App.S.adDailySig) || _adGet("jdaily");
+  return !!last && last === _adJapSigOf(_buildBackupPayload());
+}
+// A backup was made (queued / uploaded): remember it for ALL devices (cloud sync) so they don't repeat it.
+function _adShareSaved(kind, sig, at) {
+  try {
+    if (!App.S || !sig) return;
+    const k = kind === "daily" ? "Daily" : "Sess";
+    at = +at || Date.now();
+    if (at < (+App.S["ad" + k + "At"] || 0)) return;   // older than what we already know
+    App.S["ad" + k + "Sig"] = sig; App.S["ad" + k + "At"] = at;
+    App.save();
+    if (typeof fbDebouncedPush === "function") fbDebouncedPush();
+  } catch (_e) {}
+}
 function _adReady() {
   if (typeof App === "undefined" || !App || !App.S || !App.S.adOn) return false;
   if (typeof fbUser === "undefined" || !fbUser) return false;
@@ -17008,12 +17035,18 @@ async function _adNativeTickRun(reason) {
     // keep the newest full snapshot on the phone: the daily job uploads it even if the app is closed
     if (_adGet("stagedSig") !== fullSig) { await dq.stageSnapshot({ json, japSig: sig }); _adSet("stagedSig", fullSig); }
     // a finished session (left the app / unsaved one found on open) → its own backup file
+    // share the newest DAILY backup between devices: cloud -> phone job, and phone job -> cloud
+    try {
+      if (dq.setLastDailySig && App.S.adDailySig && _adGet("ndsent") !== App.S.adDailySig) { await dq.setLastDailySig({ sig: App.S.adDailySig }); _adSet("ndsent", App.S.adDailySig); }
+      const _ns = await dq.status();
+      if (_ns && _ns.lastDailyJapSig && (+_ns.lastDailyAt || 0) > (+App.S.adDailyAt || 0)) _adShareSaved("daily", _ns.lastDailyJapSig, +_ns.lastDailyAt);
+    } catch (_e) {}
     // new session file ONLY if new jap was done since the last session file
-    if ((reason === "leave" || reason === "open" || reason === "enable") && _adGet("jsig") !== sig) {
+    if ((reason === "leave" || reason === "open" || reason === "enable") && _adIsNewJap(sig)) {
       const _prev = _adGet("jsig");
       _adSet("jsig", sig);   // mark BEFORE awaiting so a second event can't enqueue the same session again
       _adNoteJap();
-      try { await dq.enqueue({ filename: _driveBackupFilename("S"), json, overwrite: false }); }
+      try { await dq.enqueue({ filename: _driveBackupFilename("S"), json, overwrite: false }); _adShareSaved("session", sig, Date.now()); }
       catch (e) { _adSet("jsig", _prev == null ? "" : _prev); throw e; }
     }
     await dq.kick();
@@ -17050,6 +17083,7 @@ async function _adUpload(kind) {
     if (res && res.data && res.data.success) {
       _adSet("jsig", sig);
       _adNoteJap();
+      _adShareSaved(kind, sig, kind === "daily" ? _at : Date.now());
       _adSet("fail", 0);
       if (kind === "daily") { _adSet("daily", _adToday()); _adSet("dailyAt", _at); _adSet("jdaily", sig); }
       else _adSet("sessAt", _at);
@@ -17082,7 +17116,7 @@ async function autoDriveTick(reason) {
     if (reason !== "online" && reason !== "enable" && now - (+_adGet("fail") || 0) < 5 * 60 * 1000) return;
 
     if (_adDailyDue()) {
-      if (_adGet("jdaily") && _adGet("jdaily") === _adJapSigOf(_buildBackupPayload())) {
+      if (_adDailyUnchanged()) {
         // nothing new since the last DAILY backup -> no daily file today (today still counts as done)
         _adSet("daily", _adToday());
       } else {
@@ -17094,7 +17128,7 @@ async function autoDriveTick(reason) {
 
     // has anything changed since the last saved copy?
     if (reason === "leave" || reason === "open" || reason === "online" || reason === "enable") {
-      if (_adGet("jsig") !== _adJapSigOf(_buildBackupPayload())) _adSet("dirty", 1);
+      if (_adIsNewJap(_adJapSigOf(_buildBackupPayload()))) _adSet("dirty", 1);
     }
     if (_adGet("dirty") === "1") {
       // don't upload more than once every 90 s (quick app-switching); stays "dirty" and goes at the next tick
@@ -17151,9 +17185,10 @@ function renderAutoDriveUI() {
       if (n.pending > 0) lines.push("⏳ " + n.pending + " backup" + (n.pending > 1 ? "s" : "") + " waiting — uploads by itself as soon as internet is available, even if the app is closed.");
       if (n.lastError && /not_authorized|refresh_failed/.test(n.lastError)) lines.push("⚠️ Tap “Allow Google Drive…” above first.");
       else if (n.lastError && n.pending > 0 && !/offline/.test(n.lastError)) lines.push("⚠️ Last try failed (" + n.lastError + ") — will retry.");
-      if (n.lastDailyAt) lines.push("✅ Last daily backup: " + _adFmtTime(n.lastDailyAt));
-      if (n.lastSessionAt) lines.push("✅ Last session backup: " + _adFmtTime(n.lastSessionAt));
-      if (!n.lastDailyAt && !n.lastSessionAt && !n.pending) lines.push("Waiting for the first backup…");
+      const _dAt = Math.max(+n.lastDailyAt || 0, +App.S.adDailyAt || 0), _sAt = Math.max(+n.lastSessionAt || 0, +App.S.adSessAt || 0);   // newest from ANY device
+      if (_dAt) lines.push("✅ Last daily backup: " + _adFmtTime(_dAt));
+      if (_sAt) lines.push("✅ Last session backup: " + _adFmtTime(_sAt));
+      if (!_dAt && !_sAt && !n.pending) lines.push("Waiting for the first backup…");
     }
     st.textContent = lines.join("\n");
     return;
@@ -17163,7 +17198,7 @@ function renderAutoDriveUI() {
     if (s.kind === "noperm" || !_driveAllowed()) lines.push("⚠️ Tap “Allow Google Drive…” above first.");
     else if (s.kind === "offline") lines.push("📶 Waiting for internet — will upload as soon as you are online.");
     else if (s.kind === "fail") lines.push("⚠️ Last try failed (" + (s.msg || "error") + ") — will retry.");
-    const d = +_adGet("dailyAt") || 0, se = +_adGet("sessAt") || 0;
+    const d = Math.max(+_adGet("dailyAt") || 0, +App.S.adDailyAt || 0), se = Math.max(+_adGet("sessAt") || 0, +App.S.adSessAt || 0);   // newest from ANY device
     if (d) lines.push("✅ Last daily backup: " + _adFmtTime(d));
     if (se) lines.push("✅ Last session backup: " + _adFmtTime(se));
     if (!d && !se && !lines.length) lines.push("Waiting for the first backup…");
@@ -18964,9 +18999,9 @@ async function _flushBackupBeforeSignOut() {
       return { ok: false, reason: "timeout" };
     }
     // Web / PWA: upload directly when something changed since the last saved copy.
-    if (_adGet("jsig") === _adJapSigOf(_buildBackupPayload())) return { ok: true };
+    if (!_adIsNewJap(_adJapSigOf(_buildBackupPayload()))) return { ok: true };
     while (_adBusy && Date.now() - t0 < MAX_MS) await sleep(300);   // let a running upload finish first
-    if (_adGet("jsig") === _adJapSigOf(_buildBackupPayload())) return { ok: true };
+    if (!_adIsNewJap(_adJapSigOf(_buildBackupPayload()))) return { ok: true };
     if (await _adUpload("session")) return { ok: true };
     if (navigator.onLine === false) return { ok: false, reason: "offline" };
     if (!_driveAllowed()) return { ok: false, reason: "noperm" };
@@ -19365,6 +19400,10 @@ async function fbPushToUid(targetUid, fullReplace) {
     adHour: App.S.adHour ?? 0,
     adMinute: App.S.adMinute ?? 0,
     adOptOut: !!App.S.adOptOut,
+    adDailySig: App.S.adDailySig || "",
+    adDailyAt: App.S.adDailyAt || 0,
+    adSessSig: App.S.adSessSig || "",
+    adSessAt: App.S.adSessAt || 0,
     lastDevEdit: firebase.firestore.FieldValue.serverTimestamp(),
     lastDevEditBy: (fbUser && fbUser.email) || "developer",
   };
@@ -19612,6 +19651,10 @@ async function _fbPushFullInner() {
     adHour: App.S.adHour ?? 0,
     adMinute: App.S.adMinute ?? 0,
     adOptOut: !!App.S.adOptOut,
+    adDailySig: App.S.adDailySig || "",
+    adDailyAt: App.S.adDailyAt || 0,
+    adSessSig: App.S.adSessSig || "",
+    adSessAt: App.S.adSessAt || 0,
     favPads: App.S.favPads || {},
     driveSrvOK: !!App.S.driveSrvOK,
     driveGranted: !!(App.S.driveGranted || App.S.driveSrvOK),
@@ -20364,6 +20407,8 @@ function fbApplyRemote(d, opts) {
   if (d.adHour !== undefined) App.S.adHour = d.adHour;
   if (d.adMinute !== undefined) App.S.adMinute = d.adMinute;
   if (d.adOptOut !== undefined) App.S.adOptOut = !!d.adOptOut;
+  // newest daily / session backup made by ANY device: the newer one wins
+  ["Daily", "Sess"].forEach((k) => { const at = +d["ad" + k + "At"] || 0; if (at > (+App.S["ad" + k + "At"] || 0)) { App.S["ad" + k + "At"] = at; App.S["ad" + k + "Sig"] = d["ad" + k + "Sig"] || ""; } });
   if (d.favPads && typeof d.favPads === "object") App.S.favPads = d.favPads;
   if (d.driveSrvOK === true) App.S.driveSrvOK = true;
   if (d.driveGranted === true || d.driveSrvOK === true) App.S.driveGranted = true;

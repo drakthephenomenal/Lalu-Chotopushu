@@ -91,6 +91,14 @@ public class DriveQueuePlugin extends Plugin {
         }
     }
 
+    /** { sig } — jap signature of the newest daily backup made by ANY device of this account (shared through the cloud). */
+    @PluginMethod
+    public void setLastDailySig(PluginCall call) {
+        String sig = call.getString("sig", "");
+        if (!sig.isEmpty()) prefs().edit().putString("lastDailyJapSig", sig).apply();
+        call.resolve();
+    }
+
     /** Run the upload job now (it still waits for internet by itself). */
     @PluginMethod
     public void kick(PluginCall call) {
@@ -107,6 +115,7 @@ public class DriveQueuePlugin extends Plugin {
         r.put("lastSessionAt", p.getLong("lastSessionAt", 0));
         r.put("lastUploadAt", p.getLong("lastUploadAt", 0));
         r.put("lastError", p.getString("lastError", ""));
+        r.put("lastDailyJapSig", p.getString("lastDailyJapSig", ""));
         r.put("lastErrorAt", p.getLong("lastErrorAt", 0));
         call.resolve(r);
     }

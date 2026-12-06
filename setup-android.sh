@@ -99,14 +99,14 @@ echo "== 7/7  Installing notification icon + reminder tone =="
 # google-services.json just above. Without this step, notification
 # scheduling silently falls back to Android's default icon/sound instead
 # of throwing an error (see app.js's lcSetupNotifChannel()).
-if [ -f "ic_notification.png" ]; then
+if [ -f "photos/ic_notification.png" ]; then
   mkdir -p android/app/src/main/res/drawable
-  cp ic_notification.png android/app/src/main/res/drawable/ic_stat_notify.png
+  cp photos/ic_notification.png android/app/src/main/res/drawable/ic_stat_notify.png
   echo "  Installed ic_stat_notify.png (notification small icon)."
-  [ -f "ic_notify_color.png" ] && cp ic_notify_color.png android/app/src/main/res/drawable/ic_notify_color.png && echo "  installed ic_notify_color.png (colour notification icon)"
-  [ -f "notif-icon.png" ] && cp notif-icon.png android/app/src/main/res/drawable/ic_large_notify.png && echo "  Installed ic_large_notify.png (large colour icon)."
+  [ -f "photos/ic_notify_color.png" ] && cp photos/ic_notify_color.png android/app/src/main/res/drawable/ic_notify_color.png && echo "  installed ic_notify_color.png (colour notification icon)"
+  [ -f "photos/notif-icon.png" ] && cp photos/notif-icon.png android/app/src/main/res/drawable/ic_large_notify.png && echo "  Installed ic_large_notify.png (large colour icon)."
 else
-  echo "  WARNING: ic_notification.png not found at repo root — notification icon will use the system default."
+  echo "  WARNING: photos/ic_notification.png not found — notification icon will use the system default."
 fi
 if [ -f "reminder_tone.mp3" ]; then
   mkdir -p android/app/src/main/res/raw

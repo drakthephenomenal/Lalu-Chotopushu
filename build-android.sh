@@ -201,11 +201,11 @@ else
   exit 1
 fi
 
-echo "── 6/9  Generate app icon + splash from resources/icon.png ─────"
-if [ -f "resources/icon.png" ]; then
-  npx capacitor-assets generate --android
+echo "── 6/9  Generate app icon + splash from photos/icon.png ─────"
+if [ -f "photos/icon.png" ]; then
+  npx capacitor-assets generate --android --assetPath photos
 else
-  echo "  (skipped — resources/icon.png not found)"
+  echo "  (skipped — photos/icon.png not found)"
 fi
 
 echo "── 6.5/9  Install notification icon + reminder tone ─────────────"
@@ -222,17 +222,17 @@ echo "── 6.5/9  Install notification icon + reminder tone ──────
 # committed at the repo root for this to work — see app.js's
 # lcSetupNotifChannel()/lcScheduleDailyReminder() for where those names
 # are referenced.
-if [ -f "ic_notification.png" ]; then
+if [ -f "photos/ic_notification.png" ]; then
   mkdir -p android/app/src/main/res/drawable
-  cp ic_notification.png android/app/src/main/res/drawable/ic_stat_notify.png
+  cp photos/ic_notification.png android/app/src/main/res/drawable/ic_stat_notify.png
   echo "  installed ic_stat_notify.png (notification small icon)"
-  [ -f "ic_notify_color.png" ] && cp ic_notify_color.png android/app/src/main/res/drawable/ic_notify_color.png && echo "  installed ic_notify_color.png (colour notification icon)"
-  if [ -f "notif-icon.png" ]; then
-    cp notif-icon.png android/app/src/main/res/drawable/ic_large_notify.png
+  [ -f "photos/ic_notify_color.png" ] && cp photos/ic_notify_color.png android/app/src/main/res/drawable/ic_notify_color.png && echo "  installed ic_notify_color.png (colour notification icon)"
+  if [ -f "photos/notif-icon.png" ]; then
+    cp photos/notif-icon.png android/app/src/main/res/drawable/ic_large_notify.png
     echo "  installed ic_large_notify.png (notification large colour icon)"
   fi
 else
-  echo "  ⚠ ic_notification.png not found at repo root — notification icon will fall back to system default."
+  echo "  ⚠ photos/ic_notification.png not found — notification icon will fall back to system default."
 fi
 if [ -f "reminder_tone.mp3" ]; then
   mkdir -p android/app/src/main/res/raw

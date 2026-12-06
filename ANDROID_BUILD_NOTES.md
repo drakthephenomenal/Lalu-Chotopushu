@@ -30,7 +30,7 @@ APK. `build-android.sh` automates all of it — **use `npm run build:apk`
   ```bash
   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1|SHA256"
   ```
-- **Icon**: put a 1024×1024 `resources/icon.png` in the repo root — the
+- **Icon**: put a 1024×1024 `photos/icon.png` — the
   script auto-generates all densities from it via `capacitor-assets`.
 
 ## Why `android/` isn't committed to git

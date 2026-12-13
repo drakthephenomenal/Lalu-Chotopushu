@@ -84,7 +84,12 @@ public class LcVibratePlugin extends Plugin {
                 for (int i = 0; i < n; i++) {
                     a[i + 1] = Math.max(0, Math.min(255, amps.optInt(i, 0)));
                 }
-                v.vibrate(VibrationEffect.createWaveform(timings, a, -1), attrs);
+                try {
+                    v.vibrate(VibrationEffect.createWaveform(timings, a, -1), attrs);
+                } catch (Exception ampErr) {
+                    // strength control failed on this phone -> plain on/off pattern
+                    v.vibrate(VibrationEffect.createWaveform(timings, -1), attrs);
+                }
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 v.vibrate(VibrationEffect.createWaveform(timings, -1), attrs);
             } else {

@@ -215,14 +215,11 @@ function _lcHapticsFallback(arr) {
   }
 }
 
-// Two distinct vibration "feels" (pattern = on,off,on,off... in ms; amps = strength 0-255 per entry):
-//   VIB_TAP   : one crisp 30ms full-strength tick - brief, light on the hand, but clearly felt
-//   VIB_GRAND : three rising pulses, then a big 300ms strike that rolls out in two fading echoes
-const VIB_TAP = { pattern: [30], amps: [255] };
-const VIB_GRAND = {
-  pattern: [80, 70, 110, 70, 160, 90, 300, 60, 200, 60, 120],
-  amps: [120, 0, 170, 0, 220, 0, 255, 0, 200, 0, 130],
-};
+// Two distinct vibration "feels" (pattern = on,off,on,off... in ms), timing-only so it works on every phone:
+//   VIB_TAP   : one firm 50ms tick (shorter than ~40ms is too faint for many phone motors to even spin up)
+//   VIB_GRAND : three rising pulses, then a big 350ms strike that rolls out in two fading echoes
+const VIB_TAP = { pattern: [50] };
+const VIB_GRAND = { pattern: [90, 70, 120, 70, 170, 90, 350, 70, 230, 70, 150] };
 
 function lcVibrate(pattern, amps) {
   const arr = Array.isArray(pattern) ? pattern : [pattern];
@@ -235,7 +232,7 @@ function lcVibrate(pattern, amps) {
       try {
         const p = LV.vibrate(amps ? { pattern: arr, amplitudes: amps } : { pattern: arr });
         // Older APK without the plugin -> the call rejects -> fall back to Capacitor Haptics.
-        if (p && typeof p.catch === "function") p.catch(() => { _lcHapticsFallback(arr); });
+        if (p && typeof p.catch === "function") p.catch((err) => { window._lcVibErr = String((err && err.message) || err); _lcHapticsFallback(arr); });
         return;
       } catch (e) {
         /* fall through */
@@ -3189,11 +3186,11 @@ const App = {
   vib() {
     // every caller of vib() is a completion-type event -> always the grand pattern
     if (!this.S.cfg.vib) return;
-    this._vibRun(VIB_GRAND.pattern, VIB_GRAND.amps);
+    this._vibRun(VIB_GRAND.pattern);
   },
   vibTap() {
     if (!this.S.cfg.vibTap) return;
-    this._vibRun(VIB_TAP.pattern, VIB_TAP.amps);
+    this._vibRun(VIB_TAP.pattern);
   },
   _vibRun(pat, amps) {
     if (navigator.vibrate || _lcIsNative()) {
@@ -8327,8 +8324,12 @@ function tgs(k) {
   const el = m[k] ? document.getElementById(m[k]) : null;
   if (el) App.S.cfg[k] ? el.classList.add("on") : el.classList.remove("on");
   // Preview: when a vibration toggle is switched ON, buzz once so the user can feel what it does
-  if (App.S.cfg[k] && k === "vibTap") { try { lcVibrate(VIB_TAP.pattern, VIB_TAP.amps); } catch (_e) {} }
-  if (App.S.cfg[k] && k === "vib") { try { lcVibrate(VIB_GRAND.pattern, VIB_GRAND.amps); } catch (_e) {} }
+  if (App.S.cfg[k] && (k === "vibTap" || k === "vib")) {
+    window._lcVibErr = "";
+    const _pv = k === "vib" ? VIB_GRAND : VIB_TAP;
+    try { lcVibrate(_pv.pattern); } catch (_e) { window._lcVibErr = String(_e && _e.message || _e); }
+    setTimeout(() => { if (window._lcVibErr) { try { toast("⚠️ Vibration problem: " + window._lcVibErr); } catch (_e) {} } }, 500);
+  }
   App.save();
   fbDebouncedPush();
 }

@@ -204,18 +204,36 @@ function _lcTryWebViewGeolocation(options) {
   });
 }
 
+function _lcHapticsFallback(arr) {
+  try {
+    const { Haptics } = window.Capacitor.Plugins;
+    const total = arr.reduce((a, b) => a + b, 0);
+    Haptics.vibrate({ duration: Math.min(total, 5000) });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function lcVibrate(pattern) {
-  if (_lcIsNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics) {
-    try {
-      const { Haptics } = window.Capacitor.Plugins;
-      const total = Array.isArray(pattern)
-        ? pattern.reduce((a, b) => a + b, 0)
-        : pattern;
-      Haptics.vibrate({ duration: Math.min(total, 5000) });
-      return;
-    } catch (e) {
-      /* fall through to web vibrate below */
+  const arr = Array.isArray(pattern) ? pattern : [pattern];
+  if (_lcIsNative() && window.Capacitor.Plugins) {
+    // 1st choice: our own native plugin (LcVibratePlugin.java). It vibrates with "alarm" usage so
+    // Xiaomi/Redmi/Samsung phones (Android 13+) don't silently drop it, and it plays the real
+    // on/off pattern (e.g. 200-80-200-80-300) instead of one flat buzz.
+    const LV = window.Capacitor.Plugins.LcVibrate;
+    if (LV && typeof LV.vibrate === "function") {
+      try {
+        const p = LV.vibrate({ pattern: arr });
+        // Older APK without the plugin -> the call rejects -> fall back to Capacitor Haptics.
+        if (p && typeof p.catch === "function") p.catch(() => { _lcHapticsFallback(arr); });
+        return;
+      } catch (e) {
+        /* fall through */
+      }
     }
+    // 2nd choice: Capacitor Haptics plugin
+    if (window.Capacitor.Plugins.Haptics && _lcHapticsFallback(arr)) return;
   }
   if (navigator.vibrate) {
     try {
@@ -3154,9 +3172,21 @@ const App = {
   },
 
   // ── Haptic Heartbeat ──
-  // 10ms on every tap; triple long pulse (200-80-200-80-300ms) synced with mala complete
+  // Two independent settings (Settings -> Vibration):
+  //   cfg.vib    = vibrate on MALA COMPLETION (+ milestones / cycle complete)   [default ON]
+  //   cfg.vibTap = short buzz on EVERY TAP                                      [default OFF]
+  // vib()    -> completion-type vibration (checks cfg.vib)
+  // vibTap() -> per-tap vibration (checks cfg.vibTap)
   vib(pat) {
     if (!this.S.cfg.vib) return;
+    this._vibRun(pat);
+  },
+  vibTap() {
+    if (!this.S.cfg.vibTap) return;
+    // 50ms: a 10ms pulse is too faint to feel on many phones' motors
+    this._vibRun([50]);
+  },
+  _vibRun(pat) {
     if (navigator.vibrate || _lcIsNative()) {
       try {
         lcVibrate(pat);
@@ -4141,8 +4171,8 @@ const App = {
     this.ensureMalaWallStart();
     // Defer persistence off the input critical path — tap feels instant
     this._saveSoon();
-    // Haptic heartbeat — 10ms bead feeling
-    this.vib([10]);
+    // Haptic heartbeat — short bead feeling on every tap (only if 'Vibrate on each tap' is on)
+    this.vibTap();
     this.tapTimer();
     // ── Keep the 28 Names timer's idle-window alive too ─────────────────
     // h28() already extends the main Session timer on every 28-Names tap
@@ -4243,7 +4273,7 @@ const App = {
       this.save();
       fbDebouncedPush();
       this.ua();
-      this.vib([10]);
+      this.vibTap();
     }
   },
 
@@ -4471,7 +4501,7 @@ const App = {
     window._rjLastCount28 = "touch";
     // Defer persistence + cloud push off the gesture critical path
     this._saveSoon();
-    this.vib([10]);
+    this.vibTap();
     this.start28Timers();
     // Also drive the unified Jap timer so both tabs share the same clock
     this.tapTimer();
@@ -4533,7 +4563,7 @@ const App = {
         });
       this.save();
       u28();
-      this.vib([10]);
+      this.vibTap();
     }
   },
 
@@ -8284,9 +8314,12 @@ function tgs(k) {
   }
 
   App.S.cfg[k] = !App.S.cfg[k];
-  const m = { sound: "tgSnd", vib: "tgVib" };
+  const m = { sound: "tgSnd", vib: "tgVib", vibTap: "tgVibTap" };
   const el = m[k] ? document.getElementById(m[k]) : null;
   if (el) App.S.cfg[k] ? el.classList.add("on") : el.classList.remove("on");
+  // Preview: when a vibration toggle is switched ON, buzz once so the user can feel what it does
+  if (App.S.cfg[k] && k === "vibTap") { try { lcVibrate([50]); } catch (_e) {} }
+  if (App.S.cfg[k] && k === "vib") { try { lcVibrate([200, 80, 200, 80, 300]); } catch (_e) {} }
   App.save();
   fbDebouncedPush();
 }
@@ -27583,7 +27616,7 @@ function adjSt(id, d) {
   fbDebouncedPush();
   const e = document.getElementById("sc" + id);
   if (e) e.textContent = App.S.stotrams[id][App.S.tk];
-  App.vib([20]);
+  App.vibTap();
 }
 function addSt() {
   const name = document.getElementById("snIn").value.trim();
@@ -29788,6 +29821,8 @@ window.addEventListener("load", async () => {
   if (App.S.cfg.sound) document.getElementById("tgSnd").classList.add("on");
   const tgVibEl = document.getElementById("tgVib");
   if (tgVibEl) { App.S.cfg.vib ? tgVibEl.classList.add("on") : tgVibEl.classList.remove("on"); }
+  const tgVibTapEl = document.getElementById("tgVibTap");
+  if (tgVibTapEl) { App.S.cfg.vibTap ? tgVibTapEl.classList.add("on") : tgVibTapEl.classList.remove("on"); }
 
   // GPS Location toggle — persist across refreshes via localStorage flag.
   // Never auto-request geolocation permission on app load (the user enables it
@@ -40549,7 +40584,7 @@ const AudioChant = (function () {
     }
     lmcATk = S.tk; lmcA = Math.floor(hist()[S.tk] / (S.ms || 108));
     App._saveSoon();
-    try { App.ua(); App.vib([10]); } catch (_e) {}
+    try { App.ua(); App.vibTap(); } catch (_e) {}
     ui(); api.renderLog();
     return true;
   };
@@ -41061,7 +41096,7 @@ const AudioChantM = (function () {
     }
     if (key === k) { lmcATk = s.tk; lmcA = Math.floor(hist(k)[s.tk] / (s.ms || 108)); }
     App._saveSoon();
-    try { App.ua(); App.vib([10]); } catch (_e) {}
+    try { App.ua(); App.vibTap(); } catch (_e) {}
     api.ui();
     return true;
   };

@@ -364,6 +364,14 @@ PKG_LINE=$(head -1 "$MAIN_ACTIVITY")
 # here on every build, right next to the fresh MainActivity.java.
 cp "android-src/PowerPermissionsPlugin.java" "$MAIN_ACTIVITY_DIR/PowerPermissionsPlugin.java"
 echo "  installed PowerPermissionsPlugin.java"
+# Vibration plugin: vibrates with "alarm" usage so Xiaomi/Redmi/Samsung (Android 13+) don't block it.
+cp "android-src/LcVibratePlugin.java" "$MAIN_ACTIVITY_DIR/LcVibratePlugin.java"
+echo "  installed LcVibratePlugin.java"
+# Make sure the VIBRATE permission is in the manifest (the Haptics plugin normally adds it; this is a safety net).
+if ! grep -q 'android.permission.VIBRATE' android/app/src/main/AndroidManifest.xml; then
+  sed -i 's|<application|<uses-permission android:name="android.permission.VIBRATE" />\n    <application|' android/app/src/main/AndroidManifest.xml
+  echo "  added VIBRATE permission to AndroidManifest.xml"
+fi
 cp "android-src/MediaKeepAlivePlugin.java" "$MAIN_ACTIVITY_DIR/MediaKeepAlivePlugin.java"
 cp "android-src/MediaKeepAliveService.java" "$MAIN_ACTIVITY_DIR/MediaKeepAliveService.java"
 echo "  installed MediaKeepAlivePlugin.java + MediaKeepAliveService.java"
@@ -403,6 +411,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Plugins must be registered before super.onCreate().
         registerPlugin(PowerPermissionsPlugin.class);
+        registerPlugin(LcVibratePlugin.class);
         registerPlugin(MediaKeepAlivePlugin.class);
         registerPlugin(DriveQueuePlugin.class);
         registerPlugin(BackupPickerPlugin.class);

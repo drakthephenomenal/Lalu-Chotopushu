@@ -3186,11 +3186,22 @@ const App = {
   vib() {
     // every caller of vib() is a completion-type event -> always the grand pattern
     if (!this.S.cfg.vib) return;
+    this._grandAt = Date.now();
     this._vibRun(VIB_GRAND.pattern);
+  },
+  // true while the grand completion pattern is still playing (~1.5s). A new vibrate() call cuts the
+  // running one short, so nothing else may buzz during this window.
+  _grandRecent() {
+    return Date.now() - (this._grandAt || 0) < 1600;
   },
   vibTap() {
     if (!this.S.cfg.vibTap) return;
-    this._vibRun(VIB_TAP.pattern);
+    // Deferred by one tick: on the tap that COMPLETES a mala, malaOk() runs right after this call in the
+    // same handler and starts the grand pattern. The tick must not fire first / afterwards and cut it off.
+    setTimeout(() => {
+      if (this._grandRecent()) return;
+      this._vibRun(VIB_TAP.pattern);
+    }, 0);
   },
   _vibRun(pat, amps) {
     if (navigator.vibrate || _lcIsNative()) {
@@ -13164,7 +13175,7 @@ function spawnDivineCelebration() {
   }
 
   // Sacred vibration pattern for milestone (only if vibration enabled)
-  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib) {
+  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib && !window.App._grandRecent()) {
     try {
       lcVibrate([100, 50, 100, 50, 200, 100, 300]);
     } catch (e) {}
@@ -21671,7 +21682,7 @@ function cycleDone28() {
   } else {
     toast("🌸 Cycle complete! राधे राधे 🙏");
   }
-  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib) lcVibrate([80, 40, 80, 40, 200]);
+  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib && !window.App._grandRecent()) lcVibrate([80, 40, 80, 40, 200]);
 }
 
 // ── Sankalp ──

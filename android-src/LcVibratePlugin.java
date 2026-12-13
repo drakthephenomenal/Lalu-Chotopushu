@@ -21,8 +21,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * (touch-feedback / silent-mode settings), so the phone never buzzes. Here every vibration is
  * tagged USAGE_ALARM, which those phones allow, and a real on/off pattern is played.
  *
- * JS:  Capacitor.Plugins.LcVibrate.vibrate({ pattern: [200, 80, 200, 80, 300] })
- *      (same meaning as navigator.vibrate: on, off, on, off, ...)
+ * JS:  Capacitor.Plugins.LcVibrate.vibrate({ pattern: [200, 80, 200, 80, 300], amplitudes: [255, 0, 255, 0, 255] })
+ *      pattern    = same meaning as navigator.vibrate: on, off, on, off, ...
+ *      amplitudes = optional strength 0-255 per pattern entry (0 for the "off" entries). Used only
+ *                   when the phone's motor supports strength control; otherwise it is ignored.
  */
 @CapacitorPlugin(name = "LcVibrate")
 public class LcVibratePlugin extends Plugin {
@@ -73,7 +75,17 @@ public class LcVibratePlugin extends Plugin {
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            JSArray amps = call.getArray("amplitudes");
+            boolean useAmp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && n > 0 && amps != null && amps.length() == n && v.hasAmplitudeControl();
+            if (useAmp) {
+                int[] a = new int[n + 1];
+                a[0] = 0;
+                for (int i = 0; i < n; i++) {
+                    a[i + 1] = Math.max(0, Math.min(255, amps.optInt(i, 0)));
+                }
+                v.vibrate(VibrationEffect.createWaveform(timings, a, -1), attrs);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 v.vibrate(VibrationEffect.createWaveform(timings, -1), attrs);
             } else {
                 v.vibrate(timings, -1, attrs);

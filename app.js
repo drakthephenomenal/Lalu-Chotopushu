@@ -215,11 +215,35 @@ function _lcHapticsFallback(arr) {
   }
 }
 
-// Two distinct vibration "feels" (pattern = on,off,on,off... in ms), timing-only so it works on every phone:
-//   VIB_TAP   : one firm 50ms tick (shorter than ~40ms is too faint for many phone motors to even spin up)
-//   VIB_GRAND : three rising pulses, then a big 350ms strike that rolls out in two fading echoes
-const VIB_TAP = { pattern: [50] };
-const VIB_GRAND = { pattern: [90, 70, 120, 70, 170, 90, 350, 70, 230, 70, 150] };
+// Vibration styles the user can pick in Settings -> Preferences (pattern = on,off,on,off... in ms).
+// Defaults keep the previous feel. "ekadashi" = the 60 ms tap / 800 ms mala buzz from the Ekadashi Engine japa counter.
+const VIB_TAP_PRESETS = {
+  classic: [50],
+  ekadashi: [60],
+  light: [40],
+  firm: [100],
+  double: [40, 60, 40],
+};
+const VIB_MALA_PRESETS = {
+  rising: [90, 70, 120, 70, 170, 90, 350, 70, 230, 70, 150],
+  ekadashi: [800],
+  triple: [200, 80, 200, 80, 300],
+  heartbeat: [120, 100, 120, 400, 120, 100, 120],
+  long: [1200],
+};
+function lcVibPattern(kind) {
+  const tap = kind === "tap";
+  const presets = tap ? VIB_TAP_PRESETS : VIB_MALA_PRESETS;
+  let id = tap ? "classic" : "rising";
+  try {
+    const c = (typeof App !== "undefined" && App.S && App.S.cfg) || {};
+    const v = tap ? c.vibTapPat : c.vibMalaPat;
+    if (v && presets[v]) id = v;
+  } catch (_e) {}
+  return presets[id];
+}
+const VIB_TAP = { get pattern() { return lcVibPattern("tap"); } };
+const VIB_GRAND = { get pattern() { return lcVibPattern("mala"); } };
 
 function lcVibrate(pattern, amps) {
   const arr = Array.isArray(pattern) ? pattern : [pattern];
@@ -3186,13 +3210,15 @@ const App = {
   vib() {
     // every caller of vib() is a completion-type event -> always the grand pattern
     if (!this.S.cfg.vib) return;
+    const _gp = VIB_GRAND.pattern;
     this._grandAt = Date.now();
-    this._vibRun(VIB_GRAND.pattern);
+    this._grandMs = _gp.reduce((a, b) => a + b, 0) + 100;
+    this._vibRun(_gp);
   },
   // true while the grand completion pattern is still playing (~1.5s). A new vibrate() call cuts the
   // running one short, so nothing else may buzz during this window.
   _grandRecent() {
-    return Date.now() - (this._grandAt || 0) < 1600;
+    return Date.now() - (this._grandAt || 0) < (this._grandMs || 1600);
   },
   vibTap() {
     if (!this.S.cfg.vibTap) return;
@@ -4688,6 +4714,20 @@ function setSoundType(v) {
   try { App.save(); } catch (_e) {}
   try { fbDebouncedPush(); } catch (_e) {}
   playMalaSound();
+}
+
+// Setting handler for the vibration style <select>s (kind = "tap" | "mala")
+function setVibPattern(kind, v) {
+  const tap = kind === "tap";
+  const presets = tap ? VIB_TAP_PRESETS : VIB_MALA_PRESETS;
+  if (!presets[v]) return;
+  if (!App.S.cfg) App.S.cfg = {};
+  App.S.cfg[tap ? "vibTapPat" : "vibMalaPat"] = v;
+  try { App.save(); } catch (_e) {}
+  try { fbDebouncedPush(); } catch (_e) {}
+  window._lcVibErr = "";
+  try { lcVibrate(presets[v]); } catch (_e) { window._lcVibErr = String((_e && _e.message) || _e); }
+  setTimeout(() => { if (window._lcVibErr) { try { toast("\u26a0\ufe0f Vibration problem: " + window._lcVibErr); } catch (_e) {} } }, 500);
 }
 
 // ==========================================
@@ -7504,6 +7544,11 @@ function populateSettingsUI() {
   // Sound type select
   const stSel = document.getElementById("soundTypeSel");
   if (stSel) stSel.value = (App.S.cfg && App.S.cfg.soundType) || "shankya";
+  // Vibration style selects
+  const vtSel = document.getElementById("vibTapPatSel");
+  if (vtSel) vtSel.value = (App.S.cfg && VIB_TAP_PRESETS[App.S.cfg.vibTapPat] && App.S.cfg.vibTapPat) || "classic";
+  const vmSel = document.getElementById("vibMalaPatSel");
+  if (vmSel) vmSel.value = (App.S.cfg && VIB_MALA_PRESETS[App.S.cfg.vibMalaPat] && App.S.cfg.vibMalaPat) || "rising";
   // App link display (if visible)
   try {
     const linkEl = document.getElementById("appLinkDisplay");

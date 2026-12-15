@@ -3377,6 +3377,27 @@
       <div><label>Vibrate on mala completion</label><div class="sub">Long vibration when a mala completes &amp; on major milestones</div></div>
       <div class="tg" id="tgVib" onclick="tgs('vib')"></div>
     </div>
+    <!-- Vibration style pickers -->
+    <div class="sr" style="align-items:center;margin-top:6px;">
+      <div><label>Tap vibration style</label><div class="sub">Feel of the buzz on each tap</div></div>
+      <select id="vibTapPatSel" onchange="setVibPattern('tap',this.value)" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(74,144,226,0.35);background:rgba(74,144,226,0.10);color:var(--a2);font-size:12px;font-family:Inter,sans-serif;cursor:pointer;max-width:170px">
+        <option value="classic" selected>Classic tick (50 ms)</option>
+        <option value="ekadashi">Ekadashi short (60 ms)</option>
+        <option value="light">Light tap (40 ms)</option>
+        <option value="firm">Firm tap (100 ms)</option>
+        <option value="double">Double tick</option>
+      </select>
+    </div>
+    <div class="sr" style="align-items:center;margin-top:6px;">
+      <div><label>Mala completion vibration</label><div class="sub">Feel of the buzz when a mala completes</div></div>
+      <select id="vibMalaPatSel" onchange="setVibPattern('mala',this.value)" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(74,144,226,0.35);background:rgba(74,144,226,0.10);color:var(--a2);font-size:12px;font-family:Inter,sans-serif;cursor:pointer;max-width:170px">
+        <option value="rising" selected>Rising pulses + strike</option>
+        <option value="ekadashi">Ekadashi long buzz (800 ms)</option>
+        <option value="triple">Triple long</option>
+        <option value="heartbeat">Heartbeat</option>
+        <option value="long">Extra long (1.2 s)</option>
+      </select>
+    </div>
     <!-- Mahamantra Language toggle moved to its own card below Gaudiya -->
     <span id="hkLangLabel" style="display:none">Hindi</span>
     <button onclick="testSound()" style="padding:7px 14px;border-radius:20px;border:1px solid rgba(74,144,226,0.3);background:rgba(74,144,226,0.12);color:var(--a2);font-size:12px;cursor:pointer;font-family:Inter,sans-serif;margin-top:6px">🔔 Test Sound</button>

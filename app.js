@@ -30932,6 +30932,8 @@ async function _mmPlay(stId, entry) {
       (url ? ' <a href="' + escHtml(url) + '" target="_blank" rel="noopener">' + escHtml(_mmT("बाहर खोलें ↗", "বাইরে খুলুন ↗")) + '</a>' : "") + '</div>';
   };
   document.body.appendChild(box);
+  const _bar = document.getElementById("hcj-player-wrap");   // the app's own player bar sits at the bottom: stack above it
+  if (_bar && _bar.offsetHeight) box.style.bottom = (_bar.offsetHeight + 8) + "px";
   if (entry.k === "yt") {
     media.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(entry.s) +
       '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
@@ -30969,7 +30971,7 @@ function _mmOpenSheet(stId) {
   const stName = titleEl && titleEl.textContent ? titleEl.textContent.trim() : "";
   ov.innerHTML = '<div class="mm-sheet">' +
     '<div class="mm-sh"><b>🎧 ' + escHtml(_mmT("मेरा ऑडियो / वीडियो", "আমার অডিও / ভিডিও")) + '</b><button type="button" class="mm-pb mm-sx">✕</button></div>' +
-    '<div class="mm-sub">' + (stName ? escHtml(stName) + ' — ' : '') + escHtml(_mmT("YouTube या ऑडियो लिंक जोड़ें, या फ़ोन से फ़ाइल चुनें। यह इसी फ़ोन में सेव रहेगा।", "YouTube বা অডিও লিঙ্ক যোগ করুন, অথবা ফোন থেকে ফাইল বেছে নিন। এটি এই ফোনেই সেভ থাকবে।")) + '</div>' +
+    '<div class="mm-sub">' + (stName ? escHtml(stName) + ' — ' : '') + escHtml(_mmT("YouTube या ऑडियो लिंक जोड़ें, या फ़ोन से फ़ाइल चुनें। इसी फ़ोन में सेव रहेगा। जिसे सुनना है उसका ▶ दबाएँ — एक समय में एक ही चलेगा।", "YouTube বা অডিও লিঙ্ক যোগ করুন, অথবা ফোন থেকে ফাইল বেছে নিন। এই ফোনেই সেভ থাকবে। যেটি শুনতে চান তার ▶ চাপুন — একসাথে একটিই চলবে।")) + '</div>' +
     '<input class="mm-in mm-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + escHtml(_mmT("YouTube / ऑडियो (mp3) लिंक पेस्ट करें", "YouTube / অডিও (mp3) লিঙ্ক পেস্ট করুন")) + '">' +
     '<input class="mm-in mm-name" type="text" placeholder="' + escHtml(_mmT("नाम (वैकल्पिक)", "নাম (ঐচ্ছিক)")) + '">' +
     '<div class="mm-row"><button type="button" class="mm-btn pri mm-add">➕ ' + escHtml(_mmT("लिंक जोड़ें", "লিঙ্ক যোগ করুন")) + '</button>' +
@@ -30979,8 +30981,15 @@ function _mmOpenSheet(stId) {
   const urlIn = ov.querySelector(".mm-url"), nameIn = ov.querySelector(".mm-name"), listEl = ov.querySelector(".mm-list");
   const render = () => {
     const list = _mmList(stId);
-    if (!list.length) { listEl.innerHTML = '<div class="mm-empty">' + escHtml(_mmT("अभी कुछ नहीं जोड़ा गया", "এখনও কিছু যোগ করা হয়নি")) + '</div>'; return; }
-    listEl.innerHTML = list.map((e, i) =>
+    // If the developer's own recitation exists for this stotram (the player bar at the bottom), it is listed first,
+    // so the reader picks between it and their own versions in one place. Only one plays at a time.
+    const hasBuiltIn = !!(_AUDIO_STOTRAMS[stId] && document.getElementById("hcj-player-wrap"));
+    const biRow = hasBuiltIn
+      ? '<div class="mm-item mm-bi-row' + (_hcjPlaying && !_mmNow ? ' cur' : '') + '"><button type="button" class="mm-pb mm-bi">' + (_hcjPlaying && !_mmNow ? '⏸' : '▶') + '</button>' +
+        '<div class="mm-it">🎵 ' + escHtml(_mmT("ऐप का अपना पाठ (डिफ़ॉल्ट)", "অ্যাপের নিজস্ব পাঠ (ডিফল্ট)")) + '<small>' + escHtml(_mmT("नीचे के प्लेयर वाला", "নীচের প্লেয়ারের অডিও")) + '</small></div></div>'
+      : '';
+    if (!list.length) { listEl.innerHTML = biRow + '<div class="mm-empty">' + escHtml(_mmT("अभी कुछ नहीं जोड़ा गया", "এখনও কিছু যোগ করা হয়নি")) + '</div>'; return; }
+    listEl.innerHTML = biRow + list.map((e, i) =>
       '<div class="mm-item' + (_mmNow && _mmNow.id === e.id ? ' cur' : '') + '" data-i="' + i + '">' +
         '<button type="button" class="mm-pb mm-pl">▶</button>' +
         '<div class="mm-it">' + escHtml(_mmEntryTitle(e)) + '<small>' + (e.k === "yt" ? "YouTube" : e.k === "file" ? "📁 " + escHtml(e.s || "") : escHtml(e.s || "")) + '</small></div>' +
@@ -31024,8 +31033,15 @@ function _mmOpenSheet(stId) {
     inp.click();
   });
   listEl.addEventListener("click", async (ev) => {
+    if (ev.target.closest(".mm-bi")) {
+      _mmClosePlayer();                                   // theirs stops...
+      try { if (_hcjPlaying) _hcjPauseAudio(); else _hcjTogglePlay(); } catch (_e) {}   // ...the app's own starts (or pauses)
+      render();
+      if (_hcjPlaying) close();
+      return;
+    }
     const row = ev.target.closest(".mm-item");
-    if (!row) return;
+    if (!row || !row.hasAttribute("data-i")) return;
     const list = _mmList(stId), e = list[+row.dataset.i];
     if (!e) return;
     if (ev.target.closest(".mm-pl")) { await _mmPlay(stId, e); render(); close(); return; }
@@ -34325,6 +34341,7 @@ function _hcjAdoptWarm(autoplay) {
   return true;
 }
 function _hcjPlayTimed(idx) {
+  try { if (typeof _mmClosePlayer === "function" && _mmNow) _mmClosePlayer(); } catch (_e) {}   // user-added version stops
   if (window.AudioChant && window.AudioChant.busy()) { window.AudioChant.warnBusy(); return; }
   _hcjOfflineSwitch();
   var cfg = _hcjTimedCfg();
@@ -34397,6 +34414,7 @@ function _hcjPlayTimed(idx) {
   });
 }
 function _hcjPlayVerse(idx) {
+  try { if (typeof _mmClosePlayer === "function" && _mmNow) _mmClosePlayer(); } catch (_e) {}   // user-added version stops
   if (window.AudioChant && window.AudioChant.busy()) { window.AudioChant.warnBusy(); return; }   // stotram audio is off while audio chant is on
   window._hcjPlayIdx = idx;
   var _tcfg = _hcjTimedCfg();

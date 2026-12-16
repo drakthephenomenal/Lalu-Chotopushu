@@ -534,7 +534,9 @@
 // v619: Version capsule small + 🎧➕ when no audio; every own link/file offers Audio/Video (files auto-detected); auto-plays the chosen version on open
 // v620: own YouTube links (audio + video) and Gopi Geet video are pre-loaded on the list so they start by themselves on Open
 // v621: Tulasi Arati audio starts at 0:33
-const CACHE = 'radha-jap-v621';
+// v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
+// v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
+const CACHE = 'radha-jap-v623';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

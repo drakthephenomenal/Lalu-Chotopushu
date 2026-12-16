@@ -24266,7 +24266,9 @@ function _stPickOptions(id) {
     Object.keys(cfg.voices).forEach((k) => out.push(["v:" + k, lab[k] || k]));
   }
   const mine = _mmList(id);
-  if (mine.length && !out.length && cfg) out.push(["v:default", "Original"]);
+  // A stotram with its own built-in audio always lists it as "Original" (so it can be picked again after adding your own links).
+  const _hasBuiltIn = !!(cfg && (cfg.yt || cfg.url || cfg.voices || cfg.ytVoices || cfg.sectioned));
+  if (!out.length && cfg && (_hasBuiltIn || mine.length)) out.push(["v:default", "Original"]);
   // Every own link / file offers the same Audio / Video choice as Gopi Geet: YouTube (and unknown links) = both, audio or video files = just that one.
   mine.forEach((e) => {
     const t = _mmEntryTitle(e), k = _mmKind(e);
@@ -24336,7 +24338,8 @@ function _stPickHtml(id) {
   return '<div class="st-pick-wrap">' +
     '<select class="st-pick" data-stpick="' + escHtml(id) + '" data-prev="' + escHtml(cur) + '" data-name="' + nm + '" aria-label="' + (hi ? "ऑडियो संस्करण" : "অডিও ভার্সন") + '" onclick="event.stopPropagation()" onchange="_stPickChange(this)">' +
     opts.map((o) => '<option value="' + escHtml(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + escHtml(o[1]) + "</option>").join("") +
-    '<option value="__add">' + addLab + "</option></select></div>";
+    '<option value="__add">' + addLab + "</option></select>" +
+    (opts.length > 1 ? '<span class="st-pick-n">' + opts.length + "</span>" : "") + "</div>";
 }
 function _stPickChange(sel) {
   const id = sel.dataset.stpick;
@@ -24354,10 +24357,11 @@ function _stPickCss() {
   const el = document.createElement("style");
   el.id = "st-pick-css";
   el.textContent =
-    ".st-pick-wrap{position:relative;flex:0 0 auto;width:128px;margin-right:auto}" +
+    ".st-pick-wrap{position:relative;flex:0 0 auto;width:140px;margin-right:auto}" +
     ".st-pick-wrap::before{content:'🎧';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}" +
-    ".st-pick{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;height:34px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.6);border-radius:999px;padding:0 24px 0 30px;color:var(--tl);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}" +
+    ".st-pick{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;height:34px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.6);border-radius:999px;padding:0 40px 0 30px;color:var(--tl);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}" +
     ".st-pick-wrap::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#ffd700;font-size:14px;pointer-events:none}" +
+    ".st-pick-n{position:absolute;right:26px;top:50%;transform:translateY(-50%);min-width:17px;height:17px;line-height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ffd700;color:#1a1200;font-size:11px;font-weight:700;text-align:center;pointer-events:none}" +
     ".st-pick-add{flex:0 0 auto;margin-right:auto;height:34px;box-sizing:border-box;padding:0 14px;border-radius:999px;border:1px dashed rgba(255,215,0,0.55);background:rgba(255,215,0,0.06);color:var(--tl);font-size:14px;letter-spacing:2px;cursor:pointer}" +
     ".st-pick-add:active{background:rgba(255,215,0,0.2)}";
   document.head.appendChild(el);
@@ -31167,7 +31171,9 @@ function _mmClosePlayer() {
     p.remove();
   }
   if (_mmNow && _mmNow.blobUrl) { try { URL.revokeObjectURL(_mmNow.blobUrl); } catch (_e) {} }
+  const _wasVideo = _mmNow;
   _mmNow = null;
+  try { const _l = document.getElementById("lmo"); if (_wasVideo && _currentStotramId === _wasVideo.stId && _l && _l.classList.contains("show")) _hcjRenderPlayer(_verseIdx); } catch (_e) {}   // built-in audio bar returns
   const b = document.getElementById("lm-mm-btn");
   if (b) b.classList.remove("on");
 }
@@ -31227,6 +31233,7 @@ async function _mmPlay(stId, entry, mode) {
     '<button type="button" class="mm-pb mm-x" title="Close">✕</button></div><div class="mm-media"></div>';
   const media = box.querySelector(".mm-media");
   _mmNow = { stId: stId, id: entry.id, blobUrl: "" };
+  try { const _l = document.getElementById("lmo"); if (_currentStotramId === stId && _l && _l.classList.contains("show")) _hcjRenderPlayer(_verseIdx); } catch (_e) {}   // hide the built-in audio bar
   let loopOn = false;
   const loopBtn = box.querySelector(".mm-loop");
   const setLoop = () => {
@@ -34998,6 +35005,8 @@ function _hcjRenderPlayer(idx) {
   var navBar = document.getElementById("lmNav");
   var _playerCfg = _AUDIO_STOTRAMS[_currentStotramId];
   var _hasAudioPlayer = _hcjHasAudioForIdx(_playerCfg, idx);
+  // The reader's own video is playing at the top: the built-in audio bar must not show underneath it.
+  if (typeof _mmNow !== "undefined" && _mmNow && _mmNow.stId === _currentStotramId) _hasAudioPlayer = false;
   // Sectioned stotrams (gg) show one geetam per card — there's no
   // "verse number" to page through within a song, so the prev/next
   // arrows and the seek box are hidden for them below.

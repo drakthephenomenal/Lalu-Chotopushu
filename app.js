@@ -31800,10 +31800,11 @@ function _gpgVideo(n) {
   if (!window.navigator.onLine) { toast("YouTube-এর জন্য ইন্টারনেট দরকার 🙏"); return; }
   let box;
   if (n === 0) {
+    _gpgAudioOff();
     _mmPlay("gpg", { k: "yt", s: _GPG_VIDEOS[0], id: "gpg_v0", t: "গোপীগীত — " + _GPG_NAMES[0] });
     box = document.getElementById("mmPlayer");
   } else {
-    box = _gpgAudioBox();
+    box = _gpgAudioOn();
   }
   if (!box) return;
   const row = document.createElement("div");
@@ -31822,30 +31823,34 @@ function _gpgVideo(n) {
   const size = box.querySelector(".mm-size");
   if (size) size.addEventListener("click", () => { _gpgPlaceTop(box); });
 }
-// Audio only: the YouTube player stays hidden, just ▶/⏸, loop and close are shown.
-function _gpgAudioBox() {
+// Audio only (Indresh ji): same engine + bottom player bar as Sikshastakam (YouTube plays hidden as audio;
+// seek bar, play/pause, loop, background play). The small box at the top only switches Maharaj Sri / Indresh ji.
+const _GPG_AUDIO_CFG = function () { return { prefix: "gpg", timed: true, marks: [0], yt: _GPG_VIDEOS[1], url: "", noFollow: true }; };
+function _gpgAudioOff() {
+  if (!_AUDIO_STOTRAMS.gpg) return;
+  delete _AUDIO_STOTRAMS.gpg;
+  try { if (_hcjAudio && _hcjAudio._timedFor === "gpg") _hcjStopAudio(); } catch (_e) {}
+  try {
+    const lmo = document.getElementById("lmo");
+    if (_currentStotramId === "gpg" && lmo && lmo.classList.contains("show")) _hcjRenderPlayer(_verseIdx);   // bar goes away, arrows come back
+  } catch (_e) {}
+}
+function _gpgAudioOn() {
   _mmClosePlayer();
-  _hcjStopAudio();
+  try { _hcjStopAudio(); } catch (_e) {}
+  try { if (typeof closeSevaAudioPlayer === "function") closeSevaAudioPlayer(); } catch (_e) {}
   _mmCss();
-  const au = _hcjWarm["gpg_audio"] || _hcjMakeYtAudio(_GPG_VIDEOS[1], 0, false);
-  delete _hcjWarm["gpg_audio"];
+  _AUDIO_STOTRAMS.gpg = _GPG_AUDIO_CFG();
+  try { _hcjRenderPlayer(_verseIdx); } catch (_e) {}
+  _hcjAdoptWarm(true);   // uses the pre-loaded player, starts inside the tap
   const box = document.createElement("div");
   box.id = "mmPlayer";
   box.className = "mm-player";
   box.innerHTML = '<div class="mm-ph" style="margin-bottom:0"><span class="mm-pt">🎧 গোপীগীত — ' + _GPG_NAMES[1] + '</span>' +
-    '<button type="button" class="mm-pb gpg-play" aria-label="Play or pause">⏸</button>' +
-    '<button type="button" class="mm-pb gpg-loop" title="Loop">🔁</button>' +
     '<button type="button" class="mm-pb mm-x" title="Close">✕</button></div>';
-  const play = box.querySelector(".gpg-play"), loop = box.querySelector(".gpg-loop");
-  const paint = () => { play.textContent = au.paused ? "▶" : "⏸"; };
-  au.ontimeupdate = paint;
-  play.addEventListener("click", () => { if (au.paused) au.play(); else au.pause(); paint(); });
-  loop.addEventListener("click", () => { au.loop = !au.loop; loop.style.background = au.loop ? "rgba(255,215,0,0.35)" : ""; });
   box.querySelector(".mm-x").addEventListener("click", () => { _mmClosePlayer(); _mmRefreshSheet(); });
-  box._destroy = () => { au.ontimeupdate = null; au._destroy(); };
-  _mmNow = { stId: "gpg", id: "gpg_v1", blobUrl: "" };
-  document.body.appendChild(box);
-  au.play();   // sent inside the Open tap, so it starts by itself
+  box._destroy = _gpgAudioOff;
+  document.body.appendChild(box);   // _mmNow stays null so the bar's own play button never closes this box
   return box;
 }
 
@@ -34303,6 +34308,7 @@ function _hcjTimedKey() {
 function _hcjTimedSync() {
   var cfg = _hcjTimedCfg();
   if (!cfg || !cfg.timed || !_hcjAudio) return;
+  if (cfg.noFollow) return;   // one clip for the whole page (Gopi Geet audio): don't move the verse
   var k = _hcjTimedIdx(cfg, _hcjAudio.currentTime);
   if (k !== _hcjAudioIdx) {
     _hcjAudioIdx = k; // set first so _hcjOnVerseChange does not restart the clip
@@ -34427,7 +34433,7 @@ function _hcjWarmForFolder(folderKey) {
     if (c && c.timed && c.yt) wl.push({ key: st.id, vid: c.yt, start: +c.marks[0] || 0 });
   });
   // Gopi Geet's audio-only version is pre-loaded too, so it can start inside the Open tap.
-  if (folderKey && STLIST.some((st) => st.id === "gpg" && _stEffCat(st) === folderKey)) wl.push({ key: "gpg_audio", vid: _GPG_VIDEOS[1], start: 0 });
+  if (folderKey && STLIST.some((st) => st.id === "gpg" && _stEffCat(st) === folderKey)) wl.push({ key: "gpg", vid: _GPG_VIDEOS[1], start: 0 });
   _hcjWarmSet(wl);
 }
 function _hcjWarmSet(items) {
@@ -34679,6 +34685,7 @@ function _hcjSetMode(mode) {
 function _hcjOnVerseChange(idx) {
   var cfg = _AUDIO_STOTRAMS[_currentStotramId];
   if (!cfg) return;
+  if (cfg.noFollow) return;   // clip keeps playing while the reader turns pages
   _hcjApplyDefaultVoiceForVerse(idx);
   if (_hcjGroup && (_hcjGroup.id !== _currentStotramId || idx < _hcjGroup.s || idx > _hcjGroup.e || (_hcjGroup.sel && _hcjGroup.sel.indexOf(idx) < 0))) { _hcjGroup = null; try { _gpSyncBtn(); } catch (_e) {} }
   if (_hcjPlaying && _hcjAudioIdx !== idx) {

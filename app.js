@@ -24279,6 +24279,7 @@ function _stPickOptions(id) {
 }
 // "audio" / "video" for an own entry, or "" when both make sense (YouTube, links of unknown type).
 function _mmKind(e) {
+  if (e && e.x) return e.x === "v" ? "a" : "v";   // one of the two versions was deleted
   if (!e || e.k === "yt") return "";
   if (e.ty === "a" || e.ty === "v") return e.ty;
   const n = e.s || "";
@@ -24335,22 +24336,56 @@ function _stPickHtml(id) {
     return '<button type="button" class="st-pick-add" aria-label="' + (hi ? "अपना ऑडियो / वीडियो जोड़ें" : "নিজের অডিও / ভিডিও যোগ করুন") + '" data-id="' + escHtml(id) + '" data-name="' + nm + '" onclick="event.stopPropagation();_mmAddFromCard(this)">🎧 ➕</button>';
   }
   const cur = _stPickCurrent(id);
+  const label = (opts.find((o) => o[0] === cur) || opts[0])[1];
   return '<div class="st-pick-wrap">' +
-    '<select class="st-pick" data-stpick="' + escHtml(id) + '" data-prev="' + escHtml(cur) + '" data-name="' + nm + '" aria-label="' + (hi ? "ऑडियो संस्करण" : "অডিও ভার্সন") + '" onclick="event.stopPropagation()" onchange="_stPickChange(this)">' +
-    opts.map((o) => '<option value="' + escHtml(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + escHtml(o[1]) + "</option>").join("") +
-    '<option value="__add">' + addLab + "</option></select>" +
+    '<button type="button" class="st-pick" data-stpick="' + escHtml(id) + '" data-name="' + nm + '" aria-label="' + (hi ? "ऑडियो संस्करण" : "অডিও ভার্সন") + '" onclick="event.stopPropagation();_stPickMenu(this)">' + escHtml(label) + '</button>' +
     (opts.length > 1 ? '<span class="st-pick-n">' + opts.length + "</span>" : "") + "</div>";
 }
-function _stPickChange(sel) {
-  const id = sel.dataset.stpick;
-  if (sel.value === "__add") {
-    sel.value = sel.dataset.prev || sel.options[0].value;
-    _mmAddFromCard({ dataset: { id: id, name: sel.dataset.name || "" } });
-    return;
+// Version list. Own links / files get a delete button; built-in versions don't.
+function _stPickMenu(btn) {
+  _mmCss();
+  const id = btn.dataset.stpick, name = btn.dataset.name || "";
+  const hi = typeof secLang === "function" && secLang("sv") === "hi";
+  const old = document.getElementById("stPickMenu");
+  if (old) old.remove();
+  const ov = document.createElement("div");
+  ov.id = "stPickMenu";
+  ov.className = "mm-ov";
+  const cur = _stPickCurrent(id);
+  ov.innerHTML = '<div class="mm-sheet"><div class="mm-sh"><b>🎧 ' + escHtml(name) + '</b><button type="button" class="mm-pb stm-x">✕</button></div>' +
+    _stPickOptions(id).map((o) => '<div class="stm-row"><button type="button" class="stm-opt" data-v="' + escHtml(o[0]) + '">' + (o[0] === cur ? "✓ " : "") + escHtml(o[1]) + '</button>' +
+      (o[0].indexOf("m:") === 0 ? '<button type="button" class="mm-pb stm-del" data-v="' + escHtml(o[0]) + '" aria-label="Delete">🗑</button>' : '') + '</div>').join("") +
+    '<button type="button" class="mm-btn stm-add">' + (hi ? "➕ अपना लिंक / फ़ाइल जोड़ें" : "➕ নিজের লিংক / ফাইল যোগ করুন") + '</button></div>';
+  ov.addEventListener("click", async (ev) => {
+    if (ev.target === ov || ev.target.closest(".stm-x")) { ov.remove(); return; }
+    if (ev.target.closest(".stm-add")) { ov.remove(); _mmAddFromCard({ dataset: { id: id, name: name } }); return; }
+    const del = ev.target.closest(".stm-del");
+    if (del) {
+      if (!confirm(hi ? "इसे हटा दें?" : "এটি মুছে ফেলবেন?")) return;
+      await _stPickDelete(id, del.dataset.v);
+      ov.remove(); renderSt();
+      return;
+    }
+    const opt = ev.target.closest(".stm-opt");
+    if (opt) {
+      _stPickSave(id, opt.dataset.v); _stPickSync(id, opt.dataset.v); ov.remove();
+      try { _hcjWarmForFolder(window._stActiveFolder); _mmVWarmForFolder(window._stActiveFolder); } catch (_e) {}   // pre-load the newly chosen YouTube version
+    }
+  });
+  document.body.appendChild(ov);
+}
+// Removes one version. A link offering both keeps the other; removing the last one removes the entry.
+async function _stPickDelete(stId, val) {
+  const q = _stPickParseM(val), list = _mmList(stId), i = list.findIndex((x) => x.id === q.id);
+  if (i < 0) return;
+  const e = list[i];
+  if (_mmNow && _mmNow.id === e.id) _mmClosePlayer();
+  if (!_mmKind(e)) { e.x = q.mode; e.m = q.mode === "v" ? "a" : "v"; }
+  else {
+    if (e.k === "file") { try { await StAudioDB.del("my:" + e.id); } catch (_e) {} }
+    list.splice(i, 1);
   }
-  sel.dataset.prev = sel.value;
-  _stPickSave(id, sel.value);
-  try { _hcjWarmForFolder(window._stActiveFolder); _mmVWarmForFolder(window._stActiveFolder); } catch (_e) {}   // pre-load the newly chosen YouTube version
+  _mmSave(stId, list);
 }
 function _stPickCss() {
   const old = document.getElementById("st-pick-css"); if (old) old.remove();
@@ -24362,12 +24397,15 @@ function _stPickCss() {
     ".st-pick{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;height:34px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.6);border-radius:999px;padding:0 40px 0 30px;color:var(--tl);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}" +
     ".st-pick-wrap::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#ffd700;font-size:14px;pointer-events:none}" +
     ".st-pick-n{position:absolute;right:26px;top:50%;transform:translateY(-50%);min-width:17px;height:17px;line-height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ffd700;color:#1a1200;font-size:11px;font-weight:700;text-align:center;pointer-events:none}" +
+    ".st-pick{text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer}" +
+    ".stm-row{display:flex;gap:8px;margin:8px 0}.stm-opt{flex:1;min-width:0;text-align:left;padding:12px;border-radius:12px;border:1px solid rgba(255,193,7,0.4);background:rgba(255,193,7,0.08);color:var(--tl);font-size:14px;cursor:pointer}" +
     ".st-pick-add{flex:0 0 auto;margin-right:auto;height:34px;box-sizing:border-box;padding:0 14px;border-radius:999px;border:1px dashed rgba(255,215,0,0.55);background:rgba(255,215,0,0.06);color:var(--tl);font-size:14px;letter-spacing:2px;cursor:pointer}" +
     ".st-pick-add:active{background:rgba(255,215,0,0.2)}";
   document.head.appendChild(el);
 }
 function _stPickSync(id, val) {
-  document.querySelectorAll("select[data-stpick]").forEach((el) => { if (el.dataset.stpick === id) el.value = val; });
+  const o = _stPickOptions(id).find((x) => x[0] === val);
+  document.querySelectorAll(".st-pick[data-stpick]").forEach((el) => { if (o && el.dataset.stpick === id) el.textContent = o[1]; });
 }
 // Called while the reader opens (before the player is drawn).
 function _stPickApplyVoice(id) {
@@ -31334,7 +31372,9 @@ function _mmOpenSheet(stId, opts) {
     const p = _mmParse(urlIn.value);
     if (!p) { toast(_mmT("सही YouTube या ऑडियो लिंक डालें", "সঠিক YouTube বা অডিও লিঙ্ক দিন")); return; }
     const list = _mmList(stId);
-    if (list.some((e) => e.k === p.k && e.s === p.s)) { toast(_mmT("यह पहले से जुड़ा है", "এটি আগেই যোগ করা আছে")); return; }
+    const had = list.find((e) => e.k === p.k && e.s === p.s);
+    if (had && had.x) { delete had.x; _mmSave(stId, list); urlIn.value = ""; render(); toast(_mmT("जुड़ गया 🎧", "যোগ হয়েছে 🎧")); return; }   // re-adding restores a deleted version
+    if (had) { toast(_mmT("यह पहले से जुड़ा है", "এটি আগেই যোগ করা আছে")); return; }
     const entry = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: nameIn.value.trim().slice(0, 60), k: p.k, s: p.s };
     if (!entry.t) entry.t = (p.k === "yt" ? "YouTube " : "Audio ") + (list.length + 1);
     list.push(entry);

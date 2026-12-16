@@ -531,7 +531,8 @@
 // v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
 // v617: Tulasi Arati — YouTube audio added; Shikshashtakam moved above Gopi Geet (Brahma Madhva Gaudiya Sampraday)
 // v618: Stotram cards simplified (one row: version chip + read tick + Open; 'add my own' inside the chip menu); reader-header 🎧 button removed
-const CACHE = 'radha-jap-v618';
+// v619: Version capsule small + 🎧➕ when no audio; every own link/file offers Audio/Video (files auto-detected); auto-plays the chosen version on open
+const CACHE = 'radha-jap-v619';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

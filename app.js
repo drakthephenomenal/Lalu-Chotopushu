@@ -24266,9 +24266,40 @@ function _stPickOptions(id) {
     Object.keys(cfg.voices).forEach((k) => out.push(["v:" + k, lab[k] || k]));
   }
   const mine = _mmList(id);
-  if (mine.length && !out.length) out.push(cfg ? ["v:default", "Original"] : ["", "—"]);
-  mine.forEach((e) => out.push(["m:" + e.id, _mmEntryTitle(e)]));
+  if (mine.length && !out.length && cfg) out.push(["v:default", "Original"]);
+  // Every own link / file offers the same Audio / Video choice as Gopi Geet: YouTube (and unknown links) = both, audio or video files = just that one.
+  mine.forEach((e) => {
+    const t = _mmEntryTitle(e), k = _mmKind(e);
+    if (k !== "a") out.push(["m:" + e.id + ":v", t + " (Video)"]);
+    if (k !== "v") out.push(["m:" + e.id + ":a", t + " (Audio)"]);
+  });
   return out;
+}
+// "audio" / "video" for an own entry, or "" when both make sense (YouTube, links of unknown type).
+function _mmKind(e) {
+  if (!e || e.k === "yt") return "";
+  if (e.ty === "a" || e.ty === "v") return e.ty;
+  const n = e.s || "";
+  if (/\.(mp4|m4v|mov|webm|3gp|mkv)(\?|#|$)/i.test(n)) return "v";
+  if (/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)(\?|#|$)/i.test(n)) return "a";
+  return e.k === "file" ? "a" : "";
+}
+function _mmFileTy(f) {
+  const t = (f && f.type) || "";
+  if (t.indexOf("audio") === 0) return "a";
+  if (t.indexOf("video") === 0) return "v";
+  return /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test((f && f.name) || "") ? "v" : "a";
+}
+function _stPickParseM(p) { const a = String(p || "").split(":"); return { id: a[1] || "", mode: a[2] || "" }; }
+// The choice shown in the capsule: the saved one if it still exists, otherwise the first option.
+function _stPickCurrent(id) {
+  const opts = _stPickOptions(id), saved = _stPickAll()[id];
+  if (saved) {
+    if (opts.some((o) => o[0] === saved)) return saved;
+    const m = opts.find((o) => o[0].indexOf(saved + ":") === 0);   // older save without audio/video
+    if (m) return m[0];
+  }
+  return opts.length ? opts[0][0] : "";
 }
 // "Add your own YouTube / link / audio-video" button, shown just above Open on every stotram card.
 function _stAddMediaHtml(st, hi) {
@@ -24295,13 +24326,13 @@ function _stPickHtml(id) {
   const opts = _stPickOptions(id);
   const hi = typeof secLang === "function" && secLang("sv") === "hi";
   const st = (typeof STLIST !== "undefined" && STLIST.find((x) => x.id === id)) || { id: id };
-  const addLab = hi ? "➕ अपना लिंक जोड़ें" : "➕ নিজের লিংক যোগ করুন";
+  const addLab = hi ? "➕ अपना लिंक / फ़ाइल जोड़ें" : "➕ নিজের লিংক / ফাইল যোগ করুন";
   const nm = escHtml(typeof stName === "function" ? stName(st) : id);
   if (!opts.length) {
-    // No versions yet: a small compact "add" chip instead of a dropdown.
-    return '<button type="button" class="st-pick-add" data-id="' + escHtml(id) + '" data-name="' + nm + '" onclick="event.stopPropagation();_mmAddFromCard(this)">🎧 ' + (hi ? "➕ अपना ऑडियो" : "➕ নিজের অডিও") + '</button>';
+    // No audio yet: just a small 🎧 ➕ capsule.
+    return '<button type="button" class="st-pick-add" aria-label="' + (hi ? "अपना ऑडियो / वीडियो जोड़ें" : "নিজের অডিও / ভিডিও যোগ করুন") + '" data-id="' + escHtml(id) + '" data-name="' + nm + '" onclick="event.stopPropagation();_mmAddFromCard(this)">🎧 ➕</button>';
   }
-  const cur = _stPickAll()[id] || opts[0][0];
+  const cur = _stPickCurrent(id);
   return '<div class="st-pick-wrap">' +
     '<select class="st-pick" data-stpick="' + escHtml(id) + '" data-prev="' + escHtml(cur) + '" data-name="' + nm + '" aria-label="' + (hi ? "ऑडियो संस्करण" : "অডিও ভার্সন") + '" onclick="event.stopPropagation()" onchange="_stPickChange(this)">' +
     opts.map((o) => '<option value="' + escHtml(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + escHtml(o[1]) + "</option>").join("") +
@@ -24318,15 +24349,15 @@ function _stPickChange(sel) {
   _stPickSave(id, sel.value);
 }
 function _stPickCss() {
-  if (document.getElementById("st-pick-css")) return;
+  const old = document.getElementById("st-pick-css"); if (old) old.remove();
   const el = document.createElement("style");
   el.id = "st-pick-css";
   el.textContent =
-    ".st-pick-wrap{position:relative;flex:1 1 0;min-width:0}" +
-    ".st-pick-wrap::before{content:'🎧';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none}" +
-    ".st-pick{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;height:40px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.6);border-radius:12px;padding:0 28px 0 32px;color:var(--tl);font-size:13px;text-overflow:ellipsis}" +
-    ".st-pick-wrap::after{content:'▾';position:absolute;right:11px;top:50%;transform:translateY(-50%);color:#ffd700;font-size:15px;pointer-events:none}" +
-    ".st-pick-add{flex:1 1 0;min-width:0;height:40px;box-sizing:border-box;border-radius:12px;border:1px dashed rgba(255,215,0,0.5);background:rgba(255,215,0,0.06);color:var(--tl);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".st-pick-wrap{position:relative;flex:0 0 auto;width:128px;margin-right:auto}" +
+    ".st-pick-wrap::before{content:'🎧';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}" +
+    ".st-pick{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;height:34px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.6);border-radius:999px;padding:0 24px 0 30px;color:var(--tl);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}" +
+    ".st-pick-wrap::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#ffd700;font-size:14px;pointer-events:none}" +
+    ".st-pick-add{flex:0 0 auto;margin-right:auto;height:34px;box-sizing:border-box;padding:0 14px;border-radius:999px;border:1px dashed rgba(255,215,0,0.55);background:rgba(255,215,0,0.06);color:var(--tl);font-size:14px;letter-spacing:2px;cursor:pointer}" +
     ".st-pick-add:active{background:rgba(255,215,0,0.2)}";
   document.head.appendChild(el);
 }
@@ -24344,10 +24375,10 @@ function _stPickApplyVoice(id) {
 }
 // Start whatever was chosen on the box.
 function _stPickStart(id) {
-  const p = _stPickAll()[id] || "";
+  const p = _stPickCurrent(id);
   if (p.indexOf("m:") === 0) {
-    const e = _mmList(id).find((x) => "m:" + x.id === p);
-    if (e) { _mmPlay(id, e); return; }
+    const q = _stPickParseM(p), e = _mmList(id).find((x) => x.id === q.id);
+    if (e) { _mmPlay(id, e, q.mode || _mmKind(e) || e.m || "v"); return; }   // plays automatically when the reader opens
   }
   if (id === "gpg") { _gpgVideo(p === "g:1" ? 1 : 0); return; }
   _rjAutoStart(id, false);
@@ -27969,7 +28000,7 @@ function _stReadBtnHtml(id, hi) {
     txt = hi ? 'आज अभी नहीं पढ़ा' : 'আজ এখনো পড়া হয়নি';
   }
   if (_u) { txt = n >= need ? _u.done : (n > 0 ? _u.part(_hcjNum(n, _lg), _hcjNum(need - n, _lg)) : _u.none); }
-  return '<div id="strd' + id + '" class="st-read-status" style="display:flex;align-items:center;gap:6px;height:40px;box-sizing:border-box;flex-shrink:0;padding:0 10px;border-radius:12px;font-family:\'Hind Siliguri\',sans-serif;font-size:12.5px;font-weight:700;border:1px solid ' + bd + ';background:' + bg + ';color:' + col + '" title="' + escHtml(txt) + '" aria-label="' + escHtml(txt) + '" onclick="event.stopPropagation();toast(this.title)">' +
+  return '<div id="strd' + id + '" class="st-read-status" style="display:flex;align-items:center;gap:6px;height:34px;box-sizing:border-box;flex-shrink:0;padding:0 10px;border-radius:999px;font-family:\'Hind Siliguri\',sans-serif;font-size:12.5px;font-weight:700;border:1px solid ' + bd + ';background:' + bg + ';color:' + col + '" title="' + escHtml(txt) + '" aria-label="' + escHtml(txt) + '" onclick="event.stopPropagation();toast(this.title)">' +
     '<span style="font-size:17px">' + icon + '</span>' + (n > 0 && n < need ? '<span>' + n + '/' + need + '</span>' : '') + '</div>';
 }
 function _stPadRefresh(id) {
@@ -31149,7 +31180,7 @@ async function _mmPlay(stId, entry, mode) {
       if (!blob) { fail(""); toast(_mmT("फ़ाइल नहीं मिली — फिर से जोड़ें", "ফাইল পাওয়া যায়নি — আবার যোগ করুন")); return; }
       src = URL.createObjectURL(blob);
       _mmNow.blobUrl = src;
-      isVideo = !!(blob.type && blob.type.indexOf("video") === 0);
+      isVideo = entry.ty ? entry.ty === "v" : !!(blob.type && blob.type.indexOf("video") === 0);
     }
     const el = document.createElement(isVideo ? "video" : "audio");
     el.controls = true; el.autoplay = true; el.preload = "auto"; el.setAttribute("playsinline", "");
@@ -31202,8 +31233,8 @@ function _mmOpenSheet(stId, opts) {
     if (!list.length) { listEl.innerHTML = biRow + '<div class="mm-empty">' + escHtml(_mmT("अभी कुछ नहीं जोड़ा गया", "এখনও কিছু যোগ করা হয়নি")) + '</div>'; return; }
     listEl.innerHTML = biRow + list.map((e, i) =>
       '<div class="mm-item' + (_mmCur(e) ? ' cur' : '') + '" data-i="' + i + '">' +
-        '<button type="button" class="mm-pb mm-pl" data-m="v" title="' + escHtml(_mmT("वीडियो (ऊपर)", "ভিডিও (উপরে)")) + '">' + (_mmCur(e) === "v" ? "⏹" : "🎬") + '</button>' +
-        '<button type="button" class="mm-pb mm-pl" data-m="a" title="' + escHtml(_mmT("ऑडियो (नीचे)", "অডিও (নিচে)")) + '">' + (_mmCur(e) === "a" ? "⏹" : "🎧") + '</button>' +
+        (_mmKind(e) !== "a" ? '<button type="button" class="mm-pb mm-pl" data-m="v" title="' + escHtml(_mmT("वीडियो (ऊपर)", "ভিডিও (উপরে)")) + '">' + (_mmCur(e) === "v" ? "⏹" : "🎬") + '</button>' : '') +
+        (_mmKind(e) !== "v" ? '<button type="button" class="mm-pb mm-pl" data-m="a" title="' + escHtml(_mmT("ऑडियो (नीचे)", "অডিও (নিচে)")) + '">' + (_mmCur(e) === "a" ? "⏹" : "🎧") + '</button>' : '') +
         '<div class="mm-it">' + escHtml(_mmEntryTitle(e)) + '<small>' + (e.k === "yt" ? "YouTube" : e.k === "file" ? "📁 " + escHtml(e.s || "") : escHtml(e.s || "")) + '</small></div>' +
         '<button type="button" class="mm-pb mm-del" title="Delete">🗑</button></div>').join("");
   };
@@ -31220,7 +31251,7 @@ function _mmOpenSheet(stId, opts) {
     if (!entry.t) entry.t = (p.k === "yt" ? "YouTube " : "Audio ") + (list.length + 1);
     list.push(entry);
     if (!_mmSave(stId, list)) return;
-    if (fromList) { _stPickSave(stId, "m:" + entry.id); }
+    if (fromList) { _stPickSave(stId, "m:" + entry.id + ":" + (_mmKind(entry) || "v")); }
     urlIn.value = ""; nameIn.value = "";
     render();
     toast(_mmT("जुड़ गया 🎧", "যোগ হয়েছে 🎧"));
@@ -31235,11 +31266,11 @@ function _mmOpenSheet(stId, opts) {
       if (!f) return;
       if (!_stIsMediaFile(f)) { toast(_mmT("ऑडियो या वीडियो फ़ाइल चुनें", "অডিও বা ভিডিও ফাইল বাছুন")); return; }
       if (f.size > _ST_MEDIA_MAX) { toast(_mmT("फ़ाइल बहुत बड़ी है (अधिकतम 300 MB)", "ফাইল অনেক বড় (সর্বোচ্চ ৩০০ MB)")); return; }
-      const entry = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: nameIn.value.trim().slice(0, 60) || (f.name || "Audio").replace(/\.[^.]+$/, ""), k: "file", s: f.name || "" };
+      const entry = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: nameIn.value.trim().slice(0, 60) || (f.name || "Audio").replace(/\.[^.]+$/, ""), k: "file", s: f.name || "", ty: _mmFileTy(f) };
       try { await StAudioDB.put("my:" + entry.id, f); } catch (_e) { toast(_mmT("फ़ाइल इस फ़ोन में सेव नहीं हो पाई", "ফাইলটি এই ফোনে সেভ করা যায়নি")); return; }
       const list = _mmList(stId); list.push(entry);
       if (!_mmSave(stId, list)) { try { await StAudioDB.del("my:" + entry.id); } catch (_e) {} return; }
-      if (fromList) { _stPickSave(stId, "m:" + entry.id); }
+      if (fromList) { _stPickSave(stId, "m:" + entry.id + ":" + (_mmKind(entry) || "v")); }
       nameIn.value = "";
       render();
       toast(_mmT("जुड़ गया 🎧", "যোগ হয়েছে 🎧"));
@@ -31270,7 +31301,7 @@ function _mmOpenSheet(stId, opts) {
       const md = _plb.dataset.m === "a" ? "a" : "v";
       if (!fromList && _mmCur(e) === md) { _mmClosePlayer(); render(); return; }   // tapping the active one stops it
       e.m = md; _mmSave(stId, list);                                                  // remembered for the card's Open button
-      if (fromList) { _stPickSave(stId, "m:" + e.id); ov.remove(); try { showLyrics(stId); } catch (_e) {} return; }
+      if (fromList) { _stPickSave(stId, "m:" + e.id + ":" + md); ov.remove(); try { showLyrics(stId); } catch (_e) {} return; }
       await _mmPlay(stId, e, md); render(); close(); return;
     }
     if (ev.target.closest(".mm-del")) {

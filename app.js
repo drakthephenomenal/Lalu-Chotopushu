@@ -24241,6 +24241,61 @@ function _svRenderSearch(list, groups, activeKey, folderTitle) {
   return true;
 }
 
+// ── Audio choice on the stotram box (pre-select before Open) ──
+// Saved per stotram: "v:<voice>" built-in voice, "m:<id>" My audio/video, "g:<n>" Gopi Geet video.
+const _ST_PICK_KEY = "rjap_stAudioPick";
+var _stPickApplied = false;
+function _stPickAll() { try { return JSON.parse(localStorage.getItem(_ST_PICK_KEY) || "{}") || {}; } catch (_e) { return {}; } }
+function _stPickSave(id, val) {
+  const all = _stPickAll(); all[id] = val;
+  try { localStorage.setItem(_ST_PICK_KEY, JSON.stringify(all)); } catch (_e) {}
+}
+function _stPickOptions(id) {
+  const cfg = _AUDIO_STOTRAMS[id], out = [];
+  if (id === "gpg") {
+    _GPG_VIDEOS.forEach((_v, i) => out.push(["g:" + i, "Video — Version " + (i + 1)]));
+  } else if (cfg && cfg.voices) {
+    const lab = Object.assign({ default: "Original", ankit: "Ankit", shuvam: "Shuvam", harindu: "Harindu", alt: "Version 2" }, cfg.voiceLabels || {});
+    Object.keys(cfg.voices).forEach((k) => out.push(["v:" + k, lab[k] || k]));
+  }
+  const mine = _mmList(id);
+  if (mine.length && !out.length) out.push(cfg ? ["v:default", "Original"] : ["", "—"]);
+  mine.forEach((e) => out.push(["m:" + e.id, _mmEntryTitle(e)]));
+  return out;
+}
+function _stPickHtml(id) {
+  const opts = _stPickOptions(id);
+  if (opts.length < 2) return "";
+  const cur = _stPickAll()[id];
+  return '<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span aria-hidden="true">🎧</span>' +
+    '<select data-stpick="' + escHtml(id) + '" aria-label="Audio" onclick="event.stopPropagation()" onchange="_stPickSave(this.dataset.stpick,this.value)" ' +
+    'style="flex:1;min-width:0;background:#0b1024;border:1px solid rgba(255,215,0,0.35);border-radius:10px;padding:8px 10px;color:var(--tl);font-size:13px">' +
+    opts.map((o) => '<option value="' + escHtml(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + escHtml(o[1]) + "</option>").join("") +
+    "</select></div>";
+}
+function _stPickSync(id, val) {
+  document.querySelectorAll("select[data-stpick]").forEach((el) => { if (el.dataset.stpick === id) el.value = val; });
+}
+// Called while the reader opens (before the player is drawn).
+function _stPickApplyVoice(id) {
+  if (_stPickApplied) { _hcjVoice = "default"; _hcjVoiceUserOverridden = false; _stPickApplied = false; }
+  const p = _stPickAll()[id], cfg = _AUDIO_STOTRAMS[id];
+  if (!p || p.indexOf("v:") !== 0 || !cfg || !cfg.voices || !cfg.voices[p.slice(2)]) return;
+  _hcjVoice = p.slice(2);
+  _hcjVoiceUserOverridden = true;
+  _stPickApplied = true;
+}
+// Start whatever was chosen on the box.
+function _stPickStart(id) {
+  const p = _stPickAll()[id] || "";
+  if (p.indexOf("m:") === 0) {
+    const e = _mmList(id).find((x) => "m:" + x.id === p);
+    if (e) { _mmPlay(id, e); return; }
+  }
+  if (id === "gpg") { _gpgVideo(p === "g:1" ? 1 : 0); return; }
+  _rjAutoStart(id, false);
+}
+
 function renderSt() {
   const list = document.getElementById("stList");
   try { if (window.prefetchGita) window.prefetchGita(); } catch (_e) {}   // Gita text is downloaded on demand: start it as soon as S&V is shown
@@ -24680,6 +24735,7 @@ function renderSt() {
         '</div>' +
         headerRight +
       '</div>' +
+      (hasLyrics ? _stPickHtml(st.id) : '') +
       (_noCount
         ? '<div class="st-row" style="justify-content:' + (_reqTxt ? 'space-between' : 'flex-end') + '">' + (RV_PAD_REQ[st.id] ? _stReadBtnHtml(st.id, _stHi) : '') + (hasLyrics ? '<button class="st-open-btn" onclick="showLyrics(\'' + st.id + '\')">' + ((_hcjL && _stUiMap[_hcjL]) ? _stUiMap[_hcjL].open : (_stHi ? 'खोलें' : 'খুলুন')) + '</button>' : '') + '</div>'
         : (
@@ -31692,6 +31748,7 @@ function showLyrics(id) {
   _verseNavLocked = false;
   _hcjStopAudio();
   if (_hcjVoiceAutoOffline) { _hcjVoice = "default"; _hcjVoiceAutoOffline = false; }
+  try { _stPickApplyVoice(id); } catch (_e) {}
 
   const allSt = [
     ...STLIST,
@@ -31705,7 +31762,28 @@ function showLyrics(id) {
   document.getElementById("lmo").classList.add("show");
   _initSwipeHandler();
   // Autoplay on open (stotram audio): start verse 1 if this stotram has audio.
-  try { _rjAutoStart(id, false); } catch (_e) {}
+  try { _stPickStart(id); } catch (_e) {}
+}
+
+// Gopi Geet: visible YouTube video player, autoplays on open. Version 1 is the default, Version 2 optional.
+const _GPG_VIDEOS = ["P47M8CTv5JM", "QKC-SNH7YMo"];
+function _gpgVideo(n) {
+  if (!window.navigator.onLine) { toast("YouTube ভিডিওর জন্য ইন্টারনেট দরকার 🙏"); return; }
+  _mmPlay("gpg", { k: "yt", s: _GPG_VIDEOS[n], id: "gpg_v" + n, t: "গোপীগীত" });
+  const box = document.getElementById("mmPlayer");
+  if (!box) return;
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:6px;margin-top:6px";
+  _GPG_VIDEOS.forEach((_v, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mm-pb";
+    b.textContent = "Version " + (i + 1);
+    b.style.cssText = "flex:1" + (i === n ? ";background:rgba(255,215,0,0.35)" : "");
+    b.addEventListener("click", () => { if (i !== n) { _stPickSave("gpg", "g:" + i); _stPickSync("gpg", "g:" + i); _gpgVideo(i); } });
+    row.appendChild(b);
+  });
+  box.appendChild(row);
 }
 
 
@@ -33498,9 +33576,12 @@ var _AUDIO_STOTRAMS = {
     ytByVerse: { 35: { shuvam: "DbF1LCl1neA" } }
   },
   bss: { prefix: "bss" },
-  sks: { prefix: "sks" },
-  rak: { prefix: "rak" },
-  lns: { prefix: "lns" },
+  // YouTube audio only, autoplays on open (starts at 44s)
+  sks: { prefix: "sks", timed: true, marks: [44], yt: "L9NrTUOvaQw", url: "", loopAt: 44 },
+  // YouTube audio only, autoplays on open (starts at 55s)
+  rak: { prefix: "rak", timed: true, marks: [55], yt: "4d4drbRt9Oo", url: "", loopAt: 55 },
+  // YouTube audio only, autoplays on open (starts at 0s)
+  lns: { prefix: "lns", timed: true, marks: [0], yt: "zPwYOxlkkrM", url: "" },
   tpr: { prefix: "tpr" },
   tjd: { prefix: "tjd" },
   tpd: { prefix: "tpd" },
@@ -34001,7 +34082,11 @@ function _hcjSeekLabel(idx) {
 // explicit user choice, which then takes priority over defaultVoiceByVerse
 // for the rest of the session.
 function _hcjSetVoice(v, isUserAction) {
-  if (isUserAction) { _hcjVoiceUserOverridden = true; _hcjVoiceAutoOffline = false; }
+  if (isUserAction) {
+    _hcjVoiceUserOverridden = true; _hcjVoiceAutoOffline = false;
+    const _c = _AUDIO_STOTRAMS[_currentStotramId];
+    if (_c && _c.voices && _c.voices[v]) { _stPickSave(_currentStotramId, "v:" + v); _stPickSync(_currentStotramId, "v:" + v); }
+  }
   if (_hcjVoice === v) return;
   _hcjVoice = v;
   var wasPlaying = _hcjPlaying;
@@ -34225,7 +34310,7 @@ function _hcjMakeYtAudio(videoId, startSec, noAutoplay) {
     if (st !== null) {
       a._state = st;
       if (st === 0) {
-        if (a.loop) { a._t = 0; cmd("seekTo", [0, true]); cmd("playVideo"); a._state = 3; }
+        if (a.loop) { a._t = a._loopAt || 0; cmd("seekTo", [a._t, true]); cmd("playVideo"); a._state = 3; }
         else if (a.onended) a.onended();
       }
     }
@@ -34385,6 +34470,7 @@ function _hcjPlayTimed(idx) {
     _hcjBindTimed();
   }
   _hcjAudio.loop = _hcjMode === "loop";
+  _hcjAudio._loopAt = cfg.loopAt || 0;   // loop skips the intro too
   _hcjAudioIdx = idx;
   if (_hcjAudio._yt && _hcjAudio._fresh !== false) {
     _hcjAudio._fresh = false; // iframe already starts at this verse via ?start=

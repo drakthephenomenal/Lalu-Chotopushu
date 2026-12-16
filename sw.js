@@ -1,3 +1,5 @@
+// v607: choose the audio on the stotram box before opening.
+// v606: Gopi Geet video player (2 versions); Shikshashtakam, Radhikashtakam, Lakshmi Nrisimha stotram autoplay YouTube audio.
 // v590: repo layout - photos/ and media/ folders; video links point into media/videos.
 // v589: Jap Shrink Guard — backups with less jap than before are refused unless a Reset/Deduct tagged it; restore warns when the backup has less jap.
 // v579: Manual Drive upload button now saves into the "Manually Uploaded Backup" sub-folder and the file name ends with _M (like _D daily, _S session).
@@ -518,7 +520,7 @@
 // v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
 // v587: Backup List — Back button without reloading, detailed backup info.
 // v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
-const CACHE = 'radha-jap-v605';
+const CACHE = 'radha-jap-v607';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

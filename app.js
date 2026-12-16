@@ -24912,8 +24912,9 @@ function _dnaFill(root) {
     back.querySelector('.st-back-btn').addEventListener('click', () => { window._stActiveFolder = null; window._dnaTab = 'narad'; renderSt(); });
   }
   const tn = root.querySelector('[data-t="narad"]'), tp = root.querySelector('[data-t="padma"]');
-  if (tn) tn.textContent = _dnaL('नारद पुराण संस्करण', 'নারদ পুরাণ সংস্করণ');
-  if (tp) tp.textContent = _dnaL('पद्म पुराण संस्करण', 'পদ্ম পুরাণ সংস্করণ');
+  const _tabHtml = (label, ref) => '<span class="dna-tab-t">' + escHtml(label) + '</span><span class="dna-tab-ref">' + escHtml(ref) + '</span>';
+  if (tn) tn.innerHTML = _tabHtml(_dnaL('नारद पुराण संस्करण', 'নারদ পুরাণ সংস্করণ'), _dnaL('नारद पुराण (पूर्वभाग, ८२.२२–२४)', 'নারদ পুরাণ (পূর্বভাগ, ৮২.২২–২৪)'));
+  if (tp) tp.innerHTML = _tabHtml(_dnaL('पद्म पुराण संस्करण', 'পদ্ম পুরাণ সংস্করণ'), _dnaL('पद्म पुराण (ब्रह्मखण्ड, २५.१५–१८)', 'পদ্ম পুরাণ (ব্রহ্মখণ্ড, ২৫.১৫–১৮)'));
   const um = root.querySelector('.dna-unmute');
   if (um) um.textContent = _dnaL('🔊 आवाज़ चालू करें', '🔊 শব্দ চালু করুন');
   const op = root.querySelector('.dna-yt-open');
@@ -25025,7 +25026,8 @@ function renderDashbidhNaamAparadh(list) {
       '.dna-v{white-space:pre-line;text-align:center;color:#1a0800;font-size:20px;line-height:2}',
       '.dna-w{color:#6b5b4b;font-size:13px;line-height:1.9;margin-top:10px}.dna-w b{color:#8b4513}.dna-w span{color:#1e4fbf}',
       '.dna-a{color:#2e7d32;font-size:14px;line-height:1.8;margin-top:8px}',
-      '.dna-tab{flex:1;padding:10px 6px;border-radius:12px;border:1px solid rgba(255,215,0,0.30);background:rgba(255,215,0,0.06);color:rgba(255,215,0,0.75);font-family:"Hind Siliguri",sans-serif;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '.dna-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;border-radius:12px;border:1px solid rgba(255,215,0,0.30);background:rgba(255,215,0,0.06);color:rgba(255,215,0,0.75);font-family:"Hind Siliguri",sans-serif;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '.dna-tab-ref{font-size:11px;font-weight:600;line-height:1.3;opacity:0.85}',
       '.dna-tab.on{background:linear-gradient(135deg,#ffe27a 0%,#ffc107 45%,#e69500 100%);color:#2a1a00;border-color:transparent;box-shadow:0 0 12px rgba(255,200,0,0.4)}',
       '.dna-player{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,215,0,0.30)}',
       '.dna-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}',
@@ -25062,7 +25064,6 @@ function renderDashbidhNaamAparadh(list) {
       '<button type="button" class="dna-tab' + (tab === 'narad' ? ' on' : '') + '" data-t="narad"></button>' +
       '<button type="button" class="dna-tab' + (tab === 'padma' ? ' on' : '') + '" data-t="padma"></button>' +
     '</div>' +
-    '<div class="dna-ref">' + (tab === 'padma' ? 'Padma Purāṇa (Brahma-khaṇḍa, 25.15–18)' : 'Nārada Purāṇa (Pūrva-bhāga, 82.22–24)') + '</div>' +
     (vid ? '<div class="dna-player"></div>' +
         '<a class="dna-yt-open" href="https://youtu.be/' + vid + (tab === 'padma' ? '?t=' + Math.floor(DNA_PADMA_START) : '') + '" target="_blank" rel="noopener"></a>' : '') +
     '<div class="dna-name"></div>' +

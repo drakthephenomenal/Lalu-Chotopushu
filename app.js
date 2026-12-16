@@ -33889,7 +33889,7 @@ var _AUDIO_STOTRAMS = {
   tjd: { prefix: "tjd" },
   tpd: { prefix: "tpd" },
   // Tulasi Arati (Namo Namah Tulasi Krishnapreyasi) — flat single page, YouTube audio
-  tar: { prefix: "tar", timed: true, marks: [0], yt: "Kb_tyJSmcE4", url: "" },
+  tar: { prefix: "tar", timed: true, marks: [33], yt: "Kb_tyJSmcE4", url: "" },   // starts at 0:33
   ach: { prefix: "ach" },
   // Govinda Damodara Stotram (Laghu) — flat single-page view, one full-recitation
   // clip: audio/gdm_1.mp3 (same convention as ach_1.mp3).

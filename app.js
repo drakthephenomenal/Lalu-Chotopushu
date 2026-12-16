@@ -24347,6 +24347,7 @@ function _stPickChange(sel) {
   }
   sel.dataset.prev = sel.value;
   _stPickSave(id, sel.value);
+  try { _hcjWarmForFolder(window._stActiveFolder); _mmVWarmForFolder(window._stActiveFolder); } catch (_e) {}   // pre-load the newly chosen YouTube version
 }
 function _stPickCss() {
   const old = document.getElementById("st-pick-css"); if (old) old.remove();
@@ -24552,6 +24553,7 @@ function renderSt() {
   // ── Level 2: inside a folder — back button + its stotrams ──
   const group = groups.find((g) => g.key === activeKey);
   try { _hcjWarmForFolder(activeKey); } catch (_e) {}
+    try { _mmVWarmForFolder(activeKey); } catch (_e) {}
   if (!group) {
     // Folder no longer exists (shouldn't happen) — bail back to menu.
     window._stActiveFolder = null;
@@ -31079,8 +31081,83 @@ function _mmCss() {
   document.head.appendChild(st);
 }
 function _mmEntryTitle(e) { return e.t || (e.k === "yt" ? "YouTube" : e.k === "file" ? (e.s || "Audio") : "Audio"); }
+// ── Pre-loaded YouTube VIDEO players (own links played as video, Gopi Geet video). iOS lets a video start only inside the tap,
+// and an iframe needs a moment to load — so it is loaded early (parked off-screen while the list is shown) and laid over the
+// player slot when Open is tapped. Moving an iframe reloads it, so it stays on <body> and follows the slot.
+var _mmVWarm = {};
+function _mmVWarmUp(id) {
+  if (_mmVWarm[id] || !window.navigator.onLine) return;
+  const box = document.createElement("div");
+  const park = () => { box.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:180px;overflow:hidden;z-index:411;border-radius:10px;background:#000"; };
+  park();
+  const fr = document.createElement("iframe");
+  fr.title = "YouTube";
+  fr.allow = "autoplay; encrypted-media; picture-in-picture";
+  fr.allowFullscreen = true;
+  fr.style.cssText = "width:100%;height:100%;border:0";
+  box.appendChild(fr);
+  document.body.appendChild(box);
+  let playing = false, shown = null, timer = 0;
+  const send = (m) => { try { fr.contentWindow.postMessage(JSON.stringify(m), "*"); } catch (_e) {} };
+  const post = (func, args) => send({ event: "command", func: func, args: args || [] });
+  const listen = () => send({ event: "listening", id: 1, channel: "widget" });
+  const play = () => { post("unMute"); post("setVolume", [100]); post("playVideo"); };
+  const onMsg = (e) => {
+    if (e.source !== fr.contentWindow) return;
+    let d = e.data;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_e) { return; } }
+    if (!d) return;
+    const st = d.event === "onStateChange" ? d.info : (d.info && d.info.playerState);
+    if (st === 1) playing = true;
+  };
+  const hide = () => { if (!shown) return; shown = null; clearInterval(timer); post("pauseVideo"); park(); };
+  const place = () => {
+    if (!shown) return;
+    if (!shown.isConnected || !shown.getClientRects().length) { hide(); return; }
+    const r = shown.getBoundingClientRect();
+    box.style.left = r.left + "px"; box.style.top = r.top + "px";
+    box.style.width = r.width + "px"; box.style.height = r.height + "px";
+  };
+  window.addEventListener("message", onMsg);
+  fr.addEventListener("load", () => { listen(); setTimeout(listen, 700); if (shown) play(); });
+  const origin = /^https?:/.test(location.protocol) ? "&origin=" + encodeURIComponent(location.origin) : "";
+  fr.src = "https://www.youtube.com/embed/" + encodeURIComponent(id) + "?playsinline=1&rel=0&enablejsapi=1" + origin;
+  _mmVWarm[id] = {
+    hide: hide,
+    show: (slot) => {
+      Object.keys(_mmVWarm).forEach((k) => { if (k !== id) _mmVWarm[k].hide(); });
+      shown = slot; playing = false;
+      place();
+      play();   // synchronous: still inside the user's tap
+      clearInterval(timer);
+      timer = setInterval(place, 250);
+      // Still blocked / not loaded yet: start on the next tap, with sound.
+      setTimeout(() => { if (!playing && shown === slot) _apArmRetry(() => { if (!playing && shown === slot) play(); }); }, 2500);
+    },
+    destroy: () => { hide(); clearInterval(timer); window.removeEventListener("message", onMsg); box.remove(); delete _mmVWarm[id]; }
+  };
+}
+function _mmVWarmSet(ids) {
+  const keep = {}; ids.forEach((i) => { keep[i] = 1; });
+  Object.keys(_mmVWarm).forEach((k) => { if (!keep[k]) _mmVWarm[k].destroy(); });
+  ids.forEach((i) => _mmVWarmUp(i));
+}
+// Warm the YouTube VIDEO versions currently chosen on the cards of the open folder.
+function _mmVWarmForFolder(folderKey) {
+  const ids = [];
+  if (folderKey) STLIST.forEach((st) => {
+    if (_stEffCat(st) !== folderKey || st.parent) return;
+    let pk = ""; try { pk = _stPickCurrent(st.id); } catch (_e) {}
+    if (pk.indexOf("m:") === 0) {
+      const q = _stPickParseM(pk), e = _mmList(st.id).find((x) => x.id === q.id);
+      if (e && e.k === "yt" && q.mode !== "a") ids.push(e.s);
+    } else if (st.id === "gpg" && pk === "g:0") ids.push(_GPG_VIDEOS[0]);
+  });
+  _mmVWarmSet(ids);
+}
 function _mmClosePlayer() {
   try { _mmAudOff(); } catch (_e) {}
+  try { Object.keys(_mmVWarm).forEach((k) => _mmVWarm[k].hide()); } catch (_e) {}
   const p = document.getElementById("mmPlayer");
   if (p) {
     if (p._destroy) p._destroy();
@@ -31115,7 +31192,7 @@ async function _mmAudStart(stId, entry) {
     }
     cfg = { prefix: stId, timed: true, marks: [0], yt: "", url: src, noFollow: true };
   }
-  try { if (_hcjWarm[stId]) { _hcjWarm[stId]._destroy(); delete _hcjWarm[stId]; } } catch (_e) {}   // never reuse the built-in song's pre-loaded player
+  try { if (_hcjWarm[stId] && !(cfg.yt && _hcjWarm[stId]._vid === cfg.yt)) { _hcjWarm[stId]._destroy(); delete _hcjWarm[stId]; } } catch (_e) {}   // never reuse the built-in song's pre-loaded player (the reader's own pre-loaded YouTube audio is kept)
   _mmAud = { stId: stId, id: entry.id, had: Object.prototype.hasOwnProperty.call(_AUDIO_STOTRAMS, stId), orig: _AUDIO_STOTRAMS[stId], blobUrl: blobUrl };
   _AUDIO_STOTRAMS[stId] = cfg;
   try { _hcjRenderPlayer(_verseIdx); } catch (_e) {}
@@ -31168,9 +31245,13 @@ async function _mmPlay(stId, entry, mode) {
   _gpgPlaceTop(box);   // video player sits at the TOP (audio plays in the bottom bar)
   { const _sz = box.querySelector(".mm-size"); if (_sz) _sz.addEventListener("click", () => { setTimeout(() => _gpgPlaceTop(box), 0); }); }
   if (entry.k === "yt") {
-    media.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(entry.s) +
-      '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
     loopBtn.style.display = "none";
+    if (_mmVWarm[entry.s]) {
+      // Pre-loaded player laid over this slot: "play" runs inside the Open tap, so it starts by itself (same trick as Dashbidh Naam Aparadh).
+      media.style.cssText = "aspect-ratio:16/9;width:100%;background:#000;border-radius:10px";
+      _mmVWarm[entry.s].show(media);
+    } else media.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(entry.s) +
+      '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   } else {
     let src = entry.s, isVideo = /\.(mp4|m4v|mov|webm|3gp|mkv)(\?|#|$)/i.test(entry.s || "");
     if (entry.k === "file") {
@@ -33586,6 +33667,7 @@ function closeLyrics() {
   _hcjStopAudio();
   _lyrDriveRemove();
   try { _hcjWarmForFolder(window._stActiveFolder); } catch (_e) {}
+  try { _mmVWarmForFolder(window._stActiveFolder); } catch (_e) {}
   _hcjGroup = null;
   _hcjGrpLoop = null;
   try { _gpClose(); var _gpb = document.getElementById('gp-open-btn'); if (_gpb) _gpb.remove(); var _gpl = document.getElementById('gp-loop-btn'); if (_gpl) _gpl.remove(); } catch (_e) {}
@@ -34585,10 +34667,17 @@ function _hcjWarmForFolder(folderKey) {
   if (folderKey) STLIST.forEach(function (st) {
     if (_stEffCat(st) !== folderKey || st.parent) return;
     var c = _AUDIO_STOTRAMS[st.id];
+    var pk = ""; try { pk = _stPickCurrent(st.id); } catch (_e) {}
+    if (pk.indexOf("m:") === 0) {
+      // The chosen version is the reader's own link: pre-load that one (YouTube audio) instead of the built-in song.
+      var q = _stPickParseM(pk), me = _mmList(st.id).find(function (x) { return x.id === q.id; });
+      if (me && me.k === "yt" && q.mode === "a") wl.push({ key: st.id, vid: me.s, start: 0 });
+      return;
+    }
     if (c && c.timed && c.yt) wl.push({ key: st.id, vid: c.yt, start: +c.marks[0] || 0 });
   });
   // Gopi Geet's audio-only version is pre-loaded too, so it can start inside the Open tap.
-  if (folderKey && STLIST.some((st) => st.id === "gpg" && _stEffCat(st) === folderKey)) wl.push({ key: "gpg", vid: _GPG_VIDEOS[1], start: 0 });
+  if (folderKey && !wl.some((x) => x.key === "gpg") && STLIST.some((st) => st.id === "gpg" && _stEffCat(st) === folderKey)) wl.push({ key: "gpg", vid: _GPG_VIDEOS[1], start: 0 });
   _hcjWarmSet(wl);
 }
 function _hcjWarmSet(items) {
@@ -34599,8 +34688,10 @@ function _hcjWarmSet(items) {
   });
   if (!window.navigator.onLine) return;
   (items || []).forEach(function (it) {
+    if (_hcjWarm[it.key] && _hcjWarm[it.key]._vid !== it.vid) { try { _hcjWarm[it.key]._destroy(); } catch (_e) {} delete _hcjWarm[it.key]; }   // a different version was chosen
     if (_hcjWarm[it.key] || (_hcjAudio && _hcjAudio._timedFor === it.key)) return;
     var w = _hcjMakeYtAudio(it.vid, it.start || 0, true);
+    w._vid = it.vid;
     w._timedFor = it.key;
     w._fresh = false; // always seek explicitly on Play
     _hcjWarm[it.key] = w;

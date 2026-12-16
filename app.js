@@ -30823,6 +30823,250 @@ const _HI_MEANING_IDS = ["rsn", "svb", "yms", "rks", "bgv", "gpg", "blv"];
 
 // ── Sectioned-stotram picker (svb, blv, …) lives in stotrams.js ─────────────
 
+// ═══════════════════════════════════════════════════════════════════════
+// MY AUDIO / VIDEO — the reader can add their own YouTube link, audio link (mp3 etc.) or an audio/video
+// file from the phone to ANY stotram, and play it in a small player while reading.
+// Saved on this device (localStorage key rjap_my_media_v1: { stotramId: [ {id, t, k:'yt'|'url'|'file', s} ] });
+// picked files are kept in the same IndexedDB as custom-stotram audio (StAudioDB) under the key "my:<entryId>".
+// ═══════════════════════════════════════════════════════════════════════
+const _MM_KEY = "rjap_my_media_v1";
+let _mmNow = null; // { stId, id, blobUrl } — what the small player is playing
+function _mmT(hi, bn) { return secLang('sv') === 'hi' ? hi : bn; }
+function _mmAll() {
+  try { const o = JSON.parse(localStorage.getItem(_MM_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (_e) { return {}; }
+}
+function _mmList(stId) { const a = _mmAll()[stId]; return Array.isArray(a) ? a : []; }
+function _mmSave(stId, list) {
+  try {
+    const o = _mmAll();
+    if (list.length) o[stId] = list; else delete o[stId];
+    localStorage.setItem(_MM_KEY, JSON.stringify(o));
+    return true;
+  } catch (_e) { toast(_mmT("सेव नहीं हो पाया", "সেভ করা যায়নি")); return false; }
+}
+// Turns whatever the person pasted into { k, s }: a YouTube video id, or a direct media URL.
+function _mmParse(raw) {
+  let t = (raw || "").trim();
+  if (!t) return null;
+  const yt = _stYtId(t);
+  if (yt && (/youtu/i.test(t) || /^[A-Za-z0-9_-]{11}$/.test(t))) return { k: "yt", s: yt };
+  if (!/^https?:\/\//i.test(t)) {
+    if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(t)) t = "https://" + t; else return null;
+  }
+  const d = t.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/);   // Drive share link -> direct stream link
+  if (d) t = "https://drive.google.com/uc?export=download&id=" + d[1];
+  return { k: "url", s: t };
+}
+function _mmCss() {
+  if (document.getElementById("mmCss")) return;
+  const st = document.createElement("style");
+  st.id = "mmCss";
+  st.textContent = [
+    '.lm-mm-btn{position:absolute;top:max(env(safe-area-inset-top),10px);right:94px;width:34px;height:34px;padding:0;border:1px solid rgba(255,215,0,0.50);border-radius:50%;background:rgba(4,10,30,0.70);color:#ffd700;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:20;-webkit-tap-highlight-color:transparent}',
+    '.lm-mm-btn.on{background:rgba(255,215,0,0.28)}',
+    '.mm-player{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom),0px) + 76px);width:min(94vw,380px);z-index:410;box-sizing:border-box;background:rgba(8,12,30,0.96);border:1px solid rgba(255,215,0,0.40);border-radius:14px;padding:8px;box-shadow:0 6px 24px rgba(0,0,0,0.5);font-family:"Hind Siliguri",sans-serif}',
+    '.mm-player.mini{width:min(58vw,210px)}',
+    '.mm-ph{display:flex;align-items:center;gap:6px;margin-bottom:6px;color:#ffd700;font-size:13px}',
+    '.mm-pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.mm-pb{flex:none;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid rgba(255,215,0,0.40);background:rgba(255,215,0,0.08);color:#ffd700;font-size:13px;cursor:pointer}',
+    '.mm-media iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}',
+    '.mm-media audio,.mm-media video{display:block;width:100%;border-radius:8px}',
+    '.mm-media video{max-height:34vh;background:#000}',
+    '.mm-err{color:#ffb4a8;font-size:12px;line-height:1.5;padding:4px 2px}',
+    '.mm-err a{color:#ffd700}',
+    '.mm-ov{position:fixed;inset:0;z-index:420;background:rgba(0,0,0,0.55);display:flex;align-items:flex-end;justify-content:center}',
+    '.mm-sheet{box-sizing:border-box;width:100%;max-width:520px;max-height:84vh;overflow:auto;background:#0b1026;border:1px solid rgba(255,215,0,0.35);border-bottom:none;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);color:#fff;font-family:"Hind Siliguri",sans-serif}',
+    '.mm-sh{display:flex;align-items:center;gap:8px;margin-bottom:4px}',
+    '.mm-sh b{flex:1;color:#ffd700;font-size:16px}',
+    '.mm-sub{color:rgba(255,255,255,0.65);font-size:12px;margin-bottom:12px;line-height:1.5}',
+    '.mm-in{box-sizing:border-box;width:100%;margin-bottom:8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,215,0,0.30);background:rgba(0,0,0,0.40);color:#fff;font-size:14px;font-family:inherit}',
+    '.mm-row{display:flex;gap:8px;margin-bottom:14px}',
+    '.mm-btn{flex:1;padding:10px 8px;border-radius:10px;border:1px solid rgba(255,215,0,0.45);background:rgba(255,215,0,0.12);color:#ffd700;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}',
+    '.mm-btn.pri{background:linear-gradient(135deg,#ffe27a 0%,#ffc107 45%,#e69500 100%);color:#2a1a00;border-color:transparent}',
+    '.mm-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.10)}',
+    '.mm-item.cur .mm-it{color:#ffd700}',
+    '.mm-it{flex:1;min-width:0;font-size:14px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.mm-it small{display:block;color:rgba(255,255,255,0.5);font-size:11px;overflow:hidden;text-overflow:ellipsis}',
+    '.mm-empty{color:rgba(255,255,255,0.55);font-size:13px;text-align:center;padding:10px 0}'
+  ].join("");
+  document.head.appendChild(st);
+}
+function _mmEntryTitle(e) { return e.t || (e.k === "yt" ? "YouTube" : e.k === "file" ? (e.s || "Audio") : "Audio"); }
+function _mmClosePlayer() {
+  const p = document.getElementById("mmPlayer");
+  if (p) {
+    p.querySelectorAll("audio,video").forEach((m) => { try { m.pause(); m.removeAttribute("src"); m.load(); } catch (_e) {} });
+    p.remove();
+  }
+  if (_mmNow && _mmNow.blobUrl) { try { URL.revokeObjectURL(_mmNow.blobUrl); } catch (_e) {} }
+  _mmNow = null;
+  const b = document.getElementById("lm-mm-btn");
+  if (b) b.classList.remove("on");
+}
+async function _mmPlay(stId, entry) {
+  _mmClosePlayer();
+  try { if (typeof _hcjStopAudio === "function") _hcjStopAudio(); } catch (_e) {}            // the built-in recitation stops, theirs starts
+  try { if (typeof closeSevaAudioPlayer === "function") closeSevaAudioPlayer(); } catch (_e) {}
+  _mmCss();
+  const box = document.createElement("div");
+  box.id = "mmPlayer";
+  box.className = "mm-player";
+  box.innerHTML = '<div class="mm-ph"><span class="mm-pt">🎧 ' + escHtml(_mmEntryTitle(entry)) + '</span>' +
+    '<button type="button" class="mm-pb mm-loop" title="Loop">🔁</button>' +
+    '<button type="button" class="mm-pb mm-size" title="Size">⤡</button>' +
+    '<button type="button" class="mm-pb mm-x" title="Close">✕</button></div><div class="mm-media"></div>';
+  const media = box.querySelector(".mm-media");
+  _mmNow = { stId: stId, id: entry.id, blobUrl: "" };
+  let loopOn = false;
+  const loopBtn = box.querySelector(".mm-loop");
+  const setLoop = () => {
+    loopBtn.style.background = loopOn ? "rgba(255,215,0,0.35)" : "";
+    const m = media.querySelector("audio,video");
+    if (m) m.loop = loopOn;
+  };
+  loopBtn.addEventListener("click", () => { loopOn = !loopOn; setLoop(); });
+  box.querySelector(".mm-size").addEventListener("click", () => { box.classList.toggle("mini"); });
+  box.querySelector(".mm-x").addEventListener("click", () => { _mmClosePlayer(); _mmRefreshSheet(); });
+  const fail = (url) => {
+    media.innerHTML = '<div class="mm-err">' + escHtml(_mmT("यह लिंक यहाँ नहीं चल पाया।", "এই লিঙ্কটি এখানে চালানো যাচ্ছে না।")) +
+      (url ? ' <a href="' + escHtml(url) + '" target="_blank" rel="noopener">' + escHtml(_mmT("बाहर खोलें ↗", "বাইরে খুলুন ↗")) + '</a>' : "") + '</div>';
+  };
+  document.body.appendChild(box);
+  if (entry.k === "yt") {
+    media.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(entry.s) +
+      '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+    loopBtn.style.display = "none";
+  } else {
+    let src = entry.s, isVideo = /\.(mp4|m4v|mov|webm|3gp|mkv)(\?|#|$)/i.test(entry.s || "");
+    if (entry.k === "file") {
+      let blob = null;
+      try { blob = await StAudioDB.get("my:" + entry.id); } catch (_e) {}
+      if (!_mmNow || _mmNow.id !== entry.id) return;   // closed or replaced while loading
+      if (!blob) { fail(""); toast(_mmT("फ़ाइल नहीं मिली — फिर से जोड़ें", "ফাইল পাওয়া যায়নি — আবার যোগ করুন")); return; }
+      src = URL.createObjectURL(blob);
+      _mmNow.blobUrl = src;
+      isVideo = !!(blob.type && blob.type.indexOf("video") === 0);
+    }
+    const el = document.createElement(isVideo ? "video" : "audio");
+    el.controls = true; el.autoplay = true; el.preload = "auto"; el.setAttribute("playsinline", "");
+    el.addEventListener("error", () => fail(entry.k === "url" ? entry.s : ""));
+    el.src = src;
+    media.appendChild(el);
+    try { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (_e) {}
+  }
+  const b = document.getElementById("lm-mm-btn");
+  if (b) b.classList.add("on");
+}
+function _mmRefreshSheet() { const ov = document.getElementById("mmSheet"); if (ov && ov._render) ov._render(); }
+function _mmOpenSheet(stId) {
+  _mmCss();
+  const old = document.getElementById("mmSheet");
+  if (old) old.remove();
+  const ov = document.createElement("div");
+  ov.id = "mmSheet";
+  ov.className = "mm-ov";
+  const titleEl = document.getElementById("lmTitle");
+  const stName = titleEl && titleEl.textContent ? titleEl.textContent.trim() : "";
+  ov.innerHTML = '<div class="mm-sheet">' +
+    '<div class="mm-sh"><b>🎧 ' + escHtml(_mmT("मेरा ऑडियो / वीडियो", "আমার অডিও / ভিডিও")) + '</b><button type="button" class="mm-pb mm-sx">✕</button></div>' +
+    '<div class="mm-sub">' + (stName ? escHtml(stName) + ' — ' : '') + escHtml(_mmT("YouTube या ऑडियो लिंक जोड़ें, या फ़ोन से फ़ाइल चुनें। यह इसी फ़ोन में सेव रहेगा।", "YouTube বা অডিও লিঙ্ক যোগ করুন, অথবা ফোন থেকে ফাইল বেছে নিন। এটি এই ফোনেই সেভ থাকবে।")) + '</div>' +
+    '<input class="mm-in mm-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + escHtml(_mmT("YouTube / ऑडियो (mp3) लिंक पेस्ट करें", "YouTube / অডিও (mp3) লিঙ্ক পেস্ট করুন")) + '">' +
+    '<input class="mm-in mm-name" type="text" placeholder="' + escHtml(_mmT("नाम (वैकल्पिक)", "নাম (ঐচ্ছিক)")) + '">' +
+    '<div class="mm-row"><button type="button" class="mm-btn pri mm-add">➕ ' + escHtml(_mmT("लिंक जोड़ें", "লিঙ্ক যোগ করুন")) + '</button>' +
+    '<button type="button" class="mm-btn mm-file">📁 ' + escHtml(_mmT("फ़ाइल चुनें", "ফাইল বাছুন")) + '</button></div>' +
+    '<div class="mm-list"></div></div>';
+  const sheet = ov.querySelector(".mm-sheet");
+  const urlIn = ov.querySelector(".mm-url"), nameIn = ov.querySelector(".mm-name"), listEl = ov.querySelector(".mm-list");
+  const render = () => {
+    const list = _mmList(stId);
+    if (!list.length) { listEl.innerHTML = '<div class="mm-empty">' + escHtml(_mmT("अभी कुछ नहीं जोड़ा गया", "এখনও কিছু যোগ করা হয়নি")) + '</div>'; return; }
+    listEl.innerHTML = list.map((e, i) =>
+      '<div class="mm-item' + (_mmNow && _mmNow.id === e.id ? ' cur' : '') + '" data-i="' + i + '">' +
+        '<button type="button" class="mm-pb mm-pl">▶</button>' +
+        '<div class="mm-it">' + escHtml(_mmEntryTitle(e)) + '<small>' + (e.k === "yt" ? "YouTube" : e.k === "file" ? "📁 " + escHtml(e.s || "") : escHtml(e.s || "")) + '</small></div>' +
+        '<button type="button" class="mm-pb mm-del" title="Delete">🗑</button></div>').join("");
+  };
+  ov._render = render;
+  const close = () => ov.remove();
+  ov.addEventListener("click", (ev) => { if (ev.target === ov) close(); });
+  ov.querySelector(".mm-sx").addEventListener("click", close);
+  ov.querySelector(".mm-add").addEventListener("click", () => {
+    const p = _mmParse(urlIn.value);
+    if (!p) { toast(_mmT("सही YouTube या ऑडियो लिंक डालें", "সঠিক YouTube বা অডিও লিঙ্ক দিন")); return; }
+    const list = _mmList(stId);
+    if (list.some((e) => e.k === p.k && e.s === p.s)) { toast(_mmT("यह पहले से जुड़ा है", "এটি আগেই যোগ করা আছে")); return; }
+    const entry = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: nameIn.value.trim().slice(0, 60), k: p.k, s: p.s };
+    if (!entry.t) entry.t = (p.k === "yt" ? "YouTube " : "Audio ") + (list.length + 1);
+    list.push(entry);
+    if (!_mmSave(stId, list)) return;
+    urlIn.value = ""; nameIn.value = "";
+    render();
+    toast(_mmT("जुड़ गया 🎧", "যোগ হয়েছে 🎧"));
+  });
+  ov.querySelector(".mm-file").addEventListener("click", () => {
+    let inp = document.getElementById("mmFileInput");
+    if (!inp) { inp = document.createElement("input"); inp.type = "file"; inp.id = "mmFileInput"; inp.style.display = "none"; document.body.appendChild(inp); }
+    inp.accept = _ST_MEDIA_ACCEPT;
+    inp.value = "";
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      if (!_stIsMediaFile(f)) { toast(_mmT("ऑडियो या वीडियो फ़ाइल चुनें", "অডিও বা ভিডিও ফাইল বাছুন")); return; }
+      if (f.size > _ST_MEDIA_MAX) { toast(_mmT("फ़ाइल बहुत बड़ी है (अधिकतम 300 MB)", "ফাইল অনেক বড় (সর্বোচ্চ ৩০০ MB)")); return; }
+      const entry = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: nameIn.value.trim().slice(0, 60) || (f.name || "Audio").replace(/\.[^.]+$/, ""), k: "file", s: f.name || "" };
+      try { await StAudioDB.put("my:" + entry.id, f); } catch (_e) { toast(_mmT("फ़ाइल इस फ़ोन में सेव नहीं हो पाई", "ফাইলটি এই ফোনে সেভ করা যায়নি")); return; }
+      const list = _mmList(stId); list.push(entry);
+      if (!_mmSave(stId, list)) { try { await StAudioDB.del("my:" + entry.id); } catch (_e) {} return; }
+      nameIn.value = "";
+      render();
+      toast(_mmT("जुड़ गया 🎧", "যোগ হয়েছে 🎧"));
+    };
+    inp.click();
+  });
+  listEl.addEventListener("click", async (ev) => {
+    const row = ev.target.closest(".mm-item");
+    if (!row) return;
+    const list = _mmList(stId), e = list[+row.dataset.i];
+    if (!e) return;
+    if (ev.target.closest(".mm-pl")) { await _mmPlay(stId, e); render(); close(); return; }
+    if (ev.target.closest(".mm-del")) {
+      if (_mmNow && _mmNow.id === e.id) _mmClosePlayer();
+      if (e.k === "file") { try { await StAudioDB.del("my:" + e.id); } catch (_e) {} }
+      list.splice(+row.dataset.i, 1);
+      _mmSave(stId, list);
+      render();
+    }
+  });
+  document.body.appendChild(ov);
+  render();
+}
+// Called whenever a reader opens: makes sure the 🎧 button exists, and stops a player that belongs to another stotram.
+function _mmOnOpen(stId) {
+  _mmCss();
+  if (_mmNow && _mmNow.stId !== stId) _mmClosePlayer();
+  const sh = document.getElementById("mmSheet"); if (sh) sh.remove();
+  const lmd = document.querySelector("#lmo .lmd");
+  if (!lmd) return;
+  let b = document.getElementById("lm-mm-btn");
+  if (!b) {
+    b = document.createElement("button");
+    b.id = "lm-mm-btn";
+    b.type = "button";
+    b.className = "lm-mm-btn";
+    b.textContent = "🎧";
+    lmd.appendChild(b);
+  }
+  b.title = _mmT("मेरा ऑडियो / वीडियो", "আমার অডিও / ভিডিও");
+  b.setAttribute("aria-label", b.title);
+  b.onclick = () => _mmOpenSheet(_currentStotramId || stId);
+  b.classList.toggle("on", !!(_mmNow && _mmNow.stId === stId));
+}
+function _mmCleanup() {
+  _mmClosePlayer();
+  const sh = document.getElementById("mmSheet"); if (sh) sh.remove();
+  const b = document.getElementById("lm-mm-btn"); if (b) b.remove();
+}
+
 // ── showLyrics — watery card swipe reader ──
 let _verses = [],
   _verseIdx = 0,
@@ -31305,6 +31549,7 @@ function showLyrics(id) {
   var existingLmo = document.getElementById("lmo");
   if (existingLmo) existingLmo.removeAttribute("data-minimized");
   _currentStotramId = id;
+  try { _mmOnOpen(id); } catch (_e) {}   // 🎧 My audio / video button
   if (window._lyrDriveFallback !== id) window._lyrDriveFallback = null;
   // Inherit the global translation preference set on the list screen
   _translationVisible = _hasTranslationSt(id)
@@ -33022,6 +33267,7 @@ function closeLyrics() {
   /* Reset scroll area bottom override set by _hcjRenderPlayer */
   var _lci = document.querySelector("#lmo .lm-card-inner");
   if (_lci) _lci.style.bottom = "";
+  try { _mmCleanup(); } catch (_e) {}
   _hcjStopAudio();
   _lyrDriveRemove();
   try { _hcjWarmForFolder(window._stActiveFolder); } catch (_e) {}

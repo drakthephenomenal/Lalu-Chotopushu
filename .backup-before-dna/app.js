@@ -23989,7 +23989,7 @@ function _svVerseSearch(words, groups, scoped, activeKey) {
   res.building = !vi.done;
   const gOf = {};
   groups.forEach((g) => {
-    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd' || g.key === 'dna') return;
+    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd') return;
     if (scoped && g.key !== activeKey) return;
     (g.items || []).forEach((st) => { if (st && !st.__head && st.id && !gOf[st.id]) gOf[st.id] = { st: st, g: g }; });
   });
@@ -24070,7 +24070,7 @@ function _svRenderSearch(list, groups, activeKey, folderTitle) {
     });
   }
   groups.forEach((g) => {
-    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd' || g.key === 'dna') return;
+    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd') return;
     if (scoped && g.key !== activeKey) return;
     (g.items || []).forEach((st) => {
       if (!st || st.__head || !st.id || seen[st.id]) return;
@@ -24256,11 +24256,6 @@ function renderSt() {
   // (folder menu) — put it back above the list before clearing so it isn't destroyed.
   const _af = document.getElementById('stAddForm');
   if (_af && _af.parentNode === list) list.parentNode.insertBefore(_af, list.nextSibling);
-  // Dashbidh Naam Aparadh (Narad Puran tab): a language switch only swaps the text, so the video keeps playing.
-  if (window._stActiveFolder === 'dna' && !window._svQuery) {
-    const _dr = document.getElementById('dnaRoot');
-    if (_dr && _dr.parentNode === list && _dr.dataset.tab === 'narad' && window._dnaTab === 'narad') { try { _dnaFill(_dr); return; } catch (_e) {} }
-  }
   list.innerHTML = "";
 
   // "Stotram Tracker" title + "Add Your Stotram" box don't apply inside
@@ -24272,11 +24267,10 @@ function renderSt() {
   // view too — no jap-counter tracker / add-stotram box there either.
   const inSeva = window._stActiveFolder === 'rv' && !!window._stSevaOpen;
   const inVed = window._stActiveFolder === 'rv' && !!window._stVedOpen;
-  const inDna = window._stActiveFolder === 'dna';   // Dashbidh Naam Aparadh: reading + video page
-  if (trackerTitle) trackerTitle.style.display = (inVideos || inSeva || inVed || inDna) ? 'none' : '';
+  if (trackerTitle) trackerTitle.style.display = (inVideos || inSeva || inVed) ? 'none' : '';
   // Rasik / Bhakta photo gallery (folder 'rjbj'): no Add-Your-Stotram box there.
   const inRjbj = window._stActiveFolder === 'rjbj';
-  if (addForm) addForm.style.display = (inVideos || inSeva || inVed || inRjbj || inDna) ? 'none' : '';
+  if (addForm) addForm.style.display = (inVideos || inSeva || inVed || inRjbj) ? 'none' : '';
   try { _svSyncBar(inSeva || inVed); } catch (_e) {}
 
   // Inject premium glow animations once
@@ -24327,7 +24321,6 @@ function renderSt() {
     { key: 'ru',      title: 'শ্রী সম্প্রদায় (রামানুজ পরম্পরা)', titleHi: 'श्री सम्प्रदाय (रामानुज परम्परा)', icon: '🪷', img: 'sampraday/tilaks/sri.png' },
     { key: 'bmg',     title: 'ব্রাহ্ম মাধ্ব গৌড়ীয় সম্প্রদায়', titleHi: 'ब्रह्म माध्व गौड़ीय सम्प्रदाय', icon: '🕉️', img: ST_FOLDER_ICON_IMG.bmg },
     { key: 'sk',      title: 'শঙ্করাচার্য (অদ্বৈত / স্মার্ত) পরম্পরা', titleHi: 'शंकराचार्य (अद्वैत / स्मार्त) परम्परा', icon: '🕉️', img: RV_POET_IMG.sh, imgRound: true },
-    { key: 'dna',     title: 'দশবিধ নামাপরাধ', titleHi: 'दशविध नामापराध', icon: '📿' },
     { key: 'krishna', title: 'শ্রীকৃষ্ণ', titleHi: 'श्रीकृष्ण', icon: '🦚' },
     { key: 'shiv',    title: 'ভগবান শিব', titleHi: 'भगवान शिव', icon: '🔱', img: ST_FOLDER_ICON_IMG.shiv },
     { key: 'rjbj', title: 'রসিক, বৈষ্ণব ও অন্যান্য ভক্ত এবং সন্তজন দর্শন ও পরিচিতি', titleHi: 'रसिक, वैष्णव एवं अन्य भक्त तथा संतजन दर्शन एवं परिचय', icon: '🙏' },
@@ -24389,7 +24382,6 @@ function renderSt() {
         window._stRvSub = null;
         window._stSevaSection = null;
         window._ddSel = null;
-        window._dnaTab = 'narad';
         renderSt();
       });
       list.appendChild(tile);
@@ -24430,12 +24422,6 @@ function renderSt() {
 
   if (activeKey === 'rv' && window._stSevaOpen) {
     renderSevaPaddhati(list);
-    return;
-  }
-
-  // Dashbidh Naam Aparadh: Narad Puran / Padma Puran tabs.
-  if (activeKey === 'dna') {
-    renderDashbidhNaamAparadh(list);
     return;
   }
 
@@ -24829,78 +24815,6 @@ function renderVed4(list) {
   const t = setInterval(() => {
     if (!body.isConnected) { audios.forEach((a) => { try { a.pause(); } catch (_e) {} }); clearInterval(t); }
   }, 500);
-}
-
-// ═══ Dashbidh Naam Aparadh (दशविध नामापराध) ═══════════════════════════════
-// Two tabs: Narad Puran Version (video + text) and Padma Puran Version (coming soon).
-// Text lives in dna-text.js (window.DNA_TEXT = {hi:[blocks], bn:[blocks]}); language follows the S&V Hindi/Bangla choice.
-const DNA_VIDEO_ID = 'lxcKLZomyyA';
-function _dnaL(hi, bn) { return secLang('sv') === 'hi' ? hi : bn; }
-function _dnaFill(root) {
-  const tab = root.dataset.tab;
-  const hi = secLang('sv') === 'hi';
-  const back = root.querySelector('.dna-back');
-  if (back) back.innerHTML = '<button class="st-back-btn">← ' + escHtml(_dnaL('फ़ोल्डर सूची', 'ফোল্ডার তালিকা')) + '</button>' +
-    '<span class="st-back-title">' + escHtml(_dnaL('दशविध नामापराध', 'দশবিধ নামাপরাধ')) + '</span>';
-  if (back) back.querySelector('.st-back-btn').addEventListener('click', () => { window._stActiveFolder = null; window._dnaTab = 'narad'; renderSt(); });
-  const tn = root.querySelector('[data-t="narad"]'), tp = root.querySelector('[data-t="padma"]');
-  if (tn) tn.textContent = _dnaL('नारद पुराण संस्करण', 'নারদ পুরাণ সংস্করণ');
-  if (tp) tp.textContent = _dnaL('पद्म पुराण संस्करण', 'পদ্ম পুরাণ সংস্করণ');
-  const txt = root.querySelector('.dna-text');
-  if (!txt) return;
-  const T = window.DNA_TEXT && window.DNA_TEXT[hi ? 'hi' : 'bn'];
-  if (!T) { txt.innerHTML = '<div class="dna-soon">…</div>'; return; }
-  txt.innerHTML = T.map((b) => '<div class="dna-' + b.k + '">' + escHtml(b.t) + '</div>').join('');
-  const op = root.querySelector('.dna-yt-open');
-  if (op) op.textContent = _dnaL('YouTube पर खोलें ↗', 'YouTube-এ খুলুন ↗');
-}
-function renderDashbidhNaamAparadh(list) {
-  if (!document.getElementById('dna-styles')) {
-    const st = document.createElement('style');
-    st.id = 'dna-styles';
-    st.textContent = [
-      '.dna-tabs{display:flex;gap:8px;margin:4px 0 14px}',
-      '.dna-tab{flex:1;padding:10px 6px;border-radius:12px;border:1px solid rgba(255,215,0,0.30);background:rgba(255,215,0,0.06);color:rgba(255,215,0,0.75);font-family:"Hind Siliguri",sans-serif;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-      '.dna-tab.on{background:linear-gradient(135deg,#ffe27a 0%,#ffc107 45%,#e69500 100%);color:#2a1a00;border-color:transparent;box-shadow:0 0 12px rgba(255,200,0,0.4)}',
-      '.dna-player{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,215,0,0.30)}',
-      '.dna-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}',
-      '.dna-yt-open{display:block;text-align:right;margin:6px 2px 0;font-size:12px;color:rgba(255,215,0,0.7);text-decoration:none}',
-      '.dna-text{margin:14px 0 120px;font-family:"Hind Siliguri",serif;color:rgba(255,255,255,0.92)}',
-      '.dna-h1{font-size:19px;font-weight:700;line-height:1.5;color:#ffd700;margin:6px 0 10px}',
-      '.dna-h2{font-size:16px;font-weight:700;line-height:1.5;color:#ffc107;margin:20px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(245,209,122,0.28)}',
-      '.dna-p{font-size:15px;line-height:1.95;margin:0 0 12px;text-align:left}',
-      '.dna-li{font-size:15px;line-height:1.8;margin:0 0 4px;padding-left:10px}',
-      '.dna-soon{text-align:center;padding:40px 10px;color:rgba(255,215,0,0.6);font-size:15px}',
-    ].join('');
-    document.head.appendChild(st);
-  }
-  const tab = window._dnaTab === 'padma' ? 'padma' : 'narad';
-  window._dnaTab = tab;
-  try { if (typeof closeSevaAudioPlayer === 'function') closeSevaAudioPlayer(); } catch (_e) {}
-  try { ddAudioStop(); } catch (_e) {}
-
-  const root = document.createElement('div');
-  root.id = 'dnaRoot';
-  root.dataset.tab = tab;
-  root.innerHTML =
-    '<div class="st-back-row dna-back"></div>' +
-    '<div class="dna-tabs">' +
-      '<button type="button" class="dna-tab' + (tab === 'narad' ? ' on' : '') + '" data-t="narad"></button>' +
-      '<button type="button" class="dna-tab' + (tab === 'padma' ? ' on' : '') + '" data-t="padma"></button>' +
-    '</div>' +
-    (tab === 'narad'
-      ? '<div class="dna-player"><iframe src="https://www.youtube.com/embed/' + DNA_VIDEO_ID + '?autoplay=1&playsinline=1&rel=0" title="Dashbidh Naam Aparadh" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>' +
-        '<a class="dna-yt-open" href="https://youtu.be/' + DNA_VIDEO_ID + '" target="_blank" rel="noopener"></a>' +
-        '<div class="dna-text"></div>'
-      : '<div class="dna-soon">' + escHtml(_dnaL('जल्द ही आ रहा है 🙏', 'শীঘ্রই আসছে 🙏')) + '</div>');
-  list.appendChild(root);
-  _dnaFill(root);
-  root.querySelectorAll('.dna-tab').forEach((b) => b.addEventListener('click', () => {
-    if (window._dnaTab === b.dataset.t) return;
-    window._dnaTab = b.dataset.t;
-    renderSt();
-    try { list.scrollIntoView({ block: 'start' }); } catch (_e) {}
-  }));
 }
 
 function renderSevaPaddhati(list) {

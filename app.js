@@ -24843,6 +24843,26 @@ const DNA_BTNS = {
   bn: ['গুরুকে অপমান করা', 'সাধু-মহাত্মাদের নিন্দা করা', 'ভগবান শিব ও হরির মধ্যে ভেদ করা', 'বেদের নিন্দা করা', 'ভগবানের নামের জোরে পাপ করা', 'ভগবানের নামের মহিমাকে অর্থবাদ (অতিরঞ্জন) মনে করা', 'নাম নিতে গিয়ে ভণ্ডামি ছড়ানো', 'অলস ও নাস্তিককে ভগবানের নাম উপদেশ দেওয়া', 'ভগবানের নামের মহিমা শুনেও নাম জপ না করা', 'নামের অনাদর করা'],
   hi: ['गुरु का अपमान करना', 'साधु महात्माओं की निंदा करना', 'भगवान शिव और हरि में भेद करना', 'वेद की निंदा करना', 'भगवान नाम के बल पर पाप करना', 'भगवान नाम की महिमा को अर्थवाद समझना', 'नाम लेने में पाखंड फैलाना', 'आलसी और नास्तिक को भगवान नाम उपदेश करना', 'भगवान नाम की महिमा सुनकर भगवान नाम ना जपना', 'नाम का अनादर करना'],
 };
+const DNA_PADMA_VIDEO_ID = 'UQF6vlwltLg';
+const DNA_PADMA_START = 17.5;   // seconds
+const DNA_PADMA = {
+  name: { bn: 'পরম পূজ্য শ্রী রাজেন্দ্র দাস জী মহারাজ', hi: 'परम पूज्य श्री राजेन्द्र दास जी महाराज' },
+  btns: {
+    bn: ['সাধু-সন্তদের নিন্দা করা', 'শ্রীহরি ও শ্রীশিবে ভেদ করা', 'গুরুদেবের অবজ্ঞা করা', 'বেদ-শাস্ত্র-পুরাণের নিন্দা করা', 'হরিনামে অর্থবাদ কল্পনা করা', 'নামের বলে পাপ করা', 'অন্য সাধনের সাথে নামের তুলনা করা', 'প্রমাদ: শুনেও নাম জপ না করা', 'শ্রদ্ধাহীনকে জোর করে নাম-মহিমা শোনানো', 'মহিমা শুনেও নামে প্রীতি না হওয়া'],
+    hi: ['संतों की निंदा करना', 'श्री हरि और श्री शिव में भेद करना', 'गुरुदेव की अवज्ञा करना', 'वेद-शास्त्र-पुराणों की निंदा करना', 'हरिनाम में अर्थवाद की कल्पना करना', 'नाम के बल पर पाप करना', 'अन्य साधनों से नाम की तुलना करना', 'प्रमाद: सुनकर भी नाम न जपना', 'श्रद्धाहीन को जबरदस्ती नाम महिमा सुनाना', 'महिमा सुनकर भी नाम में प्रीति न होना'],
+  },
+  anchors: {
+    bn: ['সনৎকুমারজি নারদজিকে বলছেন', 'এরপর ‘শিবস্য', 'তৃতীয় অপরাধ হলো', 'এরপর ‘শ্রুতিশাস্ত্র', 'পঞ্চম নামাপরাধ', 'এরপর ‘নাম্নো', 'মহারাজজি বলছেন', 'অষ্টম নামাপরাধ', 'নবম নামাপরাধ', 'আর দশম অপরাধ'],
+    hi: ['पद्मपुराणमें सत्ताम निंदा', 'के सिवा श्री विष्णु', 'तीसरा अपराध है श्री गुरुदेव', 'श्रुति शास्त्रनिदर्शनम्', 'पांचवां नामापराध है', 'नाम नोबल राज्य', 'एक नामापराध और है', 'और आठवां', 'और नौवां', 'और दसवां अपराध'],
+  },
+};
+// Raw pasted text → blocks: timestamps removed. Hindi joins into one block, Bengali keeps a paragraph per line.
+function _dnaRaw(lang) {
+  const raw = (window.DNA_PADMA_RAW && window.DNA_PADMA_RAW[lang]) || '';
+  const lines = raw.replace(/\[\d+:\d+\]/g, ' ').replace(/सकहिं/g, lang === 'bn' ? 'সকহিঁ' : 'सकहिं')
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l !== 'টাইমস্ট্যাম্পসহ বাংলা অনুবাদ');
+  return (lang === 'hi' && lines.length ? [lines.join(' ')] : lines).map((t) => ({ k: 'p', t: t }));
+}
 // First place (in order) where each of the 10 aparadhs begins in the text.
 const DNA_ANCHORS = {
   bn: ['প্রথম: নামদাতা গুরুর প্রতি অপরাধ', 'দ্বিতীয়: সাধু-নাম নিন্দা', 'আর "ভেদং হরে-হরো"', 'বেদ ভগবানের বাঙ্ময় স্বরূপ', '(পঞ্চম অপরাধ)', '(ষষ্ঠ অপরাধ)', '(সপ্তম অপরাধ)', '(অষ্টম অপরাধ)', '(নবম অপরাধ)', '(দশম অপরাধ)'],
@@ -24850,9 +24870,10 @@ const DNA_ANCHORS = {
 };
 function _dnaL(hi, bn) { return secLang('sv') === 'hi' ? hi : bn; }
 // Splits the text where an aparadh starts; the words stay exactly as they are.
-function _dnaBuild(lang) {
-  const src = (window.DNA_TEXT && window.DNA_TEXT[lang]) || [];
-  const anchors = DNA_ANCHORS[lang] || [];
+function _dnaBuild(lang, tab) {
+  const padma = tab === 'padma';
+  const src = padma ? _dnaRaw(lang) : ((window.DNA_TEXT && window.DNA_TEXT[lang]) || []);
+  const anchors = (padma ? DNA_PADMA.anchors : DNA_ANCHORS)[lang] || [];
   const out = [];
   let n = 0;
   src.forEach((b) => {
@@ -24876,46 +24897,6 @@ function _dnaBuild(lang) {
   });
   return out;
 }
-// ── Padma Puran tab. Text is read, unchanged, from padma-ref.txt / padma-bn.txt / padma-hi.txt ──
-const PDM_VIDEO_ID = 'UQF6vlwltLg';
-const PDM_ANCHORS = {
-  bn: ['সনৎকুমারজি নারদজিকে', 'শিবস্য শ্রীবিষ্ণোর্য', 'তৃতীয় অপরাধ', 'শ্রুতিশাস্ত্রনিন্দনম্', 'পঞ্চম নামাপরাধ', 'নামের বলে বলীয়ান', 'আরেকটি নামাপরাধ', 'অষ্টম নামাপরাধ', 'নবম নামাপরাধ', 'দশম অপরাধ'],
-  hi: ['संतों की निंदा करना', 'अपनी बुद्धि में', 'तीसरा अपराध', 'वेदों की निंदा', 'पांचवां नामापराध', 'नाम के बल पर', 'सातवां अपराध', 'आठवां नामापराध', 'नौवां नामापराध', 'दसवां अपराध'],
-};
-const PDM_BTNS = {
-  bn: ['সাধু-সন্তদের নিন্দা করা', 'শিব ও বিষ্ণুর নামে ভেদ করা', 'শ্রীগুরুদেবের অবজ্ঞা করা', 'বেদ-শাস্ত্র-পুরাণের নিন্দা করা', 'হরিনামে অর্থবাদ কল্পনা করা', 'নামের বলে পাপ করা', 'অন্য শুভ কর্মের সাথে নামের তুলনা', 'প্রমাদ (নাম জপে অসাবধানতা)', 'শ্রদ্ধাহীনকে নাম-মহিমা শোনানো', 'মহিমা শুনেও নামে প্রীতি না হওয়া'],
-  hi: ['संतों की निंदा करना', 'शिव और विष्णु के नाम में भेद करना', 'श्री गुरुदेव की अवज्ञा करना', 'वेद-शास्त्र-पुराण की निंदा करना', 'हरिनाम में अर्थवाद की कल्पना', 'नाम के बल पर पाप करना', 'अन्य शुभ कर्मों से नाम की तुलना', 'प्रमाद (नाम जप में असावधानी)', 'अश्रद्धालु को नाम महिमा सुनाना', 'महिमा सुनकर भी नाम में प्रीति न होना'],
-};
-var _pdmText = {};
-function _pdmLoad(name) {
-  if (!_pdmText[name]) _pdmText[name] = fetch('./padma-' + name + '.txt').then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .catch((e) => { delete _pdmText[name]; throw e; });
-  return _pdmText[name];
-}
-function _pdmFill(root, lang) {
-  const ref = root.querySelector('.pdm-ref'), txt = root.querySelector('.dna-text');
-  const fail = (el) => () => { el.textContent = _dnaL('पाठ लोड नहीं हुआ', 'লেখা লোড হয়নি'); };
-  _pdmLoad('ref').then((t) => { ref.textContent = t.trim(); }).catch(fail(ref));
-  _pdmLoad(lang).then((t) => {
-    // Bangla: only the continuous version. Hindi: drop the heading and [mm:ss] stamps.
-    const mark = 'টাইমস্ট্যাম্প ছাড়া)';
-    if (t.indexOf(mark) >= 0) t = t.slice(t.indexOf(mark) + mark.length);
-    t = t.replace('Timestamped Transcript', '').replace(/\[\d+:\d+\]/g, '').replace(/\s+/g, ' ').trim();
-    const cuts = [];
-    let from = 0;
-    PDM_ANCHORS[lang].forEach((a, i) => {
-      const at = t.indexOf(a, from);
-      if (at < 0) return;
-      let start = at;
-      if (lang === 'bn') start = Math.max(from, t.lastIndexOf('। ', at) + 2, t.lastIndexOf('? ', at) + 2);
-      cuts.push([start, i + 1]);
-      from = at + a.length;
-    });
-    const div = (s, n) => '<div class="dna-p"' + (n ? ' id="dna-mk-' + n + '"><span class="dna-num">' + n + '.</span>' : '>') + escHtml(s) + '</div>';
-    txt.innerHTML = div(t.slice(0, cuts.length ? cuts[0][0] : t.length)) +
-      cuts.map((c, j) => div(t.slice(c[0], j + 1 < cuts.length ? cuts[j + 1][0] : t.length), c[1])).join('');
-  }).catch(fail(txt));
-}
 function _dnaFill(root) {
   const lang = secLang('sv') === 'hi' ? 'hi' : 'bn';
   const back = root.querySelector('.dna-back');
@@ -24932,11 +24913,10 @@ function _dnaFill(root) {
   const op = root.querySelector('.dna-yt-open');
   if (op) op.textContent = _dnaL('YouTube पर खोलें ↗', 'YouTube-এ খুলুন ↗');
   const nm = root.querySelector('.dna-name');
-  const pdm = root.dataset.tab === 'padma';
-  if (nm) nm.textContent = pdm ? '' : (lang === 'hi' ? DNA_NAME_HI : DNA_NAME_BN);
+  if (nm) nm.textContent = root.dataset.tab === 'padma' ? DNA_PADMA.name[lang] : (lang === 'hi' ? DNA_NAME_HI : DNA_NAME_BN);
   const bt = root.querySelector('.dna-btns');
   if (bt) {
-    bt.innerHTML = (pdm ? PDM_BTNS : DNA_BTNS)[lang].map((t, i) => '<button type="button" class="dna-btn" data-n="' + (i + 1) + '">' + (i + 1) + '. ' + escHtml(t) + '</button>').join('');
+    bt.innerHTML = (root.dataset.tab === 'padma' ? DNA_PADMA : { btns: DNA_BTNS }).btns[lang].map((t, i) => '<button type="button" class="dna-btn" data-n="' + (i + 1) + '">' + (i + 1) + '. ' + escHtml(t) + '</button>').join('');
     bt.querySelectorAll('.dna-btn').forEach((b) => b.addEventListener('click', () => {
       const el = document.getElementById('dna-mk-' + b.dataset.n);
       if (!el) return;
@@ -24946,8 +24926,7 @@ function _dnaFill(root) {
   }
   const txt = root.querySelector('.dna-text');
   if (!txt) return;
-  if (pdm) { _pdmFill(root, lang); return; }
-  const blocks = _dnaBuild(lang);
+  const blocks = _dnaBuild(lang, root.dataset.tab);
   txt.innerHTML = blocks.length ? blocks.map((b) => {
     if (b.n) return '<div class="dna-p dna-mk" id="dna-mk-' + b.n + '"><span class="dna-num">' + b.n + '.</span>' + escHtml(b.t) + '</div>';
     return '<div class="dna-' + b.k + '">' + escHtml(b.t) + '</div>';
@@ -24955,13 +24934,11 @@ function _dnaFill(root) {
 }
 // Like the stotram audio: the player is loaded BEFORE the folder tap, so playVideo runs inside the tap
 // and starts with sound. Moving an iframe reloads it, so it stays in list's parent and is laid over .dna-player.
-var _dnaWarms = {};
-function _dnaWarmUp(list, key) {
-  key = key || 'narad';
-  let _dnaWarm = _dnaWarms[key];
+var _dnaWarm = null;
+function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
   const host = list && list.parentNode;
   if (!host || !window.navigator.onLine) return null;
-  if (_dnaWarm && _dnaWarm.box.parentNode === host) return _dnaWarm;
+  if (_dnaWarm && _dnaWarm.box.parentNode === host && _dnaWarm.id === id) return _dnaWarm;
   if (_dnaWarm) _dnaWarm.destroy();
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   const box = document.createElement('div');
@@ -24975,6 +24952,8 @@ function _dnaWarmUp(list, key) {
   box.appendChild(fr);
   host.appendChild(box);
   let playing = false, shown = null, timer = 0;
+  const startAt = id === DNA_PADMA_VIDEO_ID ? DNA_PADMA_START : 0;
+  let sought = !startAt;
   const send = (msg) => { try { fr.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (_e) {} };
   const post = (func, args) => send({ event: 'command', func: func, args: args || [] });
   const listen = () => send({ event: 'listening', id: 1, channel: 'widget' });
@@ -24985,7 +24964,7 @@ function _dnaWarmUp(list, key) {
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_e) { return; } }
     if (!d) return;
     const st = d.event === 'onStateChange' ? d.info : (d.info && d.info.playerState);
-    if (st === 1) playing = true;
+    if (st === 1) { playing = true; if (!sought) { sought = true; post('seekTo', [startAt, true]); } }
   };
   const hide = () => { if (!shown) return; shown = null; clearInterval(timer); post('pauseVideo'); park(); };
   const place = () => {
@@ -25000,8 +24979,9 @@ function _dnaWarmUp(list, key) {
   window.addEventListener('message', onMsg);
   fr.addEventListener('load', () => { listen(); setTimeout(listen, 700); if (shown) play(); });
   const origin = /^https?:/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
-  fr.src = 'https://www.youtube.com/embed/' + (key === 'padma' ? PDM_VIDEO_ID + '?start=17&' : DNA_VIDEO_ID + '?') + 'playsinline=1&rel=0&enablejsapi=1' + origin;
-  _dnaWarm = _dnaWarms[key] = {
+  fr.src = 'https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0&enablejsapi=1' + (startAt ? '&start=' + Math.floor(startAt) : '') + origin;
+  _dnaWarm = {
+    id: id,
     box: box,
     show: (slot) => {
       shown = slot; playing = false;
@@ -25014,7 +24994,7 @@ function _dnaWarmUp(list, key) {
         if (!playing && shown === slot) _apArmRetry(() => { if (!playing && shown === slot) play(); });
       }, 2500);
     },
-    destroy: () => { hide(); window.removeEventListener('message', onMsg); box.remove(); delete _dnaWarms[key]; },
+    destroy: () => { hide(); window.removeEventListener('message', onMsg); box.remove(); _dnaWarm = null; },
   };
   return _dnaWarm;
 }
@@ -25050,6 +25030,7 @@ function renderDashbidhNaamAparadh(list) {
   try { if (typeof closeSevaAudioPlayer === 'function') closeSevaAudioPlayer(); } catch (_e) {}
   try { ddAudioStop(); } catch (_e) {}
 
+  const vid = tab === 'padma' ? DNA_PADMA_VIDEO_ID : DNA_VIDEO_ID;
   const root = document.createElement('div');
   root.id = 'dnaRoot';
   root.dataset.tab = tab;
@@ -25059,17 +25040,14 @@ function renderDashbidhNaamAparadh(list) {
       '<button type="button" class="dna-tab' + (tab === 'narad' ? ' on' : '') + '" data-t="narad"></button>' +
       '<button type="button" class="dna-tab' + (tab === 'padma' ? ' on' : '') + '" data-t="padma"></button>' +
     '</div>' +
-    '<div class="dna-player"></div>' +
-        '<a class="dna-yt-open" href="https://youtu.be/' + (tab === 'padma' ? PDM_VIDEO_ID + '?t=17' : DNA_VIDEO_ID) + '" target="_blank" rel="noopener"></a>' +
-        '<div class="dna-name"></div>' +
-        (tab === 'padma' ? '<div class="pdm-ref dna-p" style="white-space:pre-wrap;margin-top:12px"></div>' : '') +
-        '<div class="dna-btns"></div>' +
-        '<div class="dna-text"></div>';
+    (vid ? '<div class="dna-player"></div>' +
+        '<a class="dna-yt-open" href="https://youtu.be/' + vid + (tab === 'padma' ? '?t=' + Math.floor(DNA_PADMA_START) : '') + '" target="_blank" rel="noopener"></a>' : '') +
+    '<div class="dna-name"></div>' +
+    '<div class="dna-btns"></div>' +
+    '<div class="dna-text"></div>';
   list.appendChild(root);
   _dnaFill(root);
-  const w = _dnaWarmUp(list, tab);
-  if (w) w.show(root.querySelector('.dna-player'));
-  if (tab === 'narad') { _dnaWarmUp(list, 'padma'); ['ref', 'bn', 'hi'].forEach((n) => { _pdmLoad(n).catch(() => {}); }); }
+  if (vid) { const w = _dnaWarmUp(list, vid); if (w) w.show(root.querySelector('.dna-player')); }
   root.querySelectorAll('.dna-tab').forEach((b) => b.addEventListener('click', () => {
     if (window._dnaTab === b.dataset.t) return;
     window._dnaTab = b.dataset.t;

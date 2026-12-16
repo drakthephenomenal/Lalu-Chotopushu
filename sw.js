@@ -518,7 +518,7 @@
 // v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
 // v587: Backup List — Back button without reloading, detailed backup info.
 // v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
-const CACHE = 'radha-jap-v598';
+const CACHE = 'radha-jap-v599';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -601,6 +601,7 @@ const LAZY_LOCAL_ASSETS = [
   './hcp-langs.js',
   './rsn-langs.js',
   './dna-text.js',
+  './dna-padma.js',
   './panchangData.js',
   './gurudev/2.png',
   './Panchojanno%20Shankya.mp3',

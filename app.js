@@ -24253,7 +24253,7 @@ function _stPickSave(id, val) {
 function _stPickOptions(id) {
   const cfg = _AUDIO_STOTRAMS[id], out = [];
   if (id === "gpg") {
-    _GPG_VIDEOS.forEach((_v, i) => out.push(["g:" + i, "Video — Version " + (i + 1)]));
+    out.push(["g:0", _GPG_NAMES[0] + " (Video)"], ["g:1", _GPG_NAMES[1] + " (Audio)"]);
   } else if (cfg && cfg.voices) {
     const lab = Object.assign({ default: "Original", ankit: "Ankit", shuvam: "Shuvam", harindu: "Harindu", alt: "Version 2" }, cfg.voiceLabels || {});
     Object.keys(cfg.voices).forEach((k) => out.push(["v:" + k, lab[k] || k]));
@@ -24267,11 +24267,30 @@ function _stPickHtml(id) {
   const opts = _stPickOptions(id);
   if (opts.length < 2) return "";
   const cur = _stPickAll()[id];
-  return '<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span aria-hidden="true">🎧</span>' +
-    '<select data-stpick="' + escHtml(id) + '" aria-label="Audio" onclick="event.stopPropagation()" onchange="_stPickSave(this.dataset.stpick,this.value)" ' +
-    'style="flex:1;min-width:0;background:#0b1024;border:1px solid rgba(255,215,0,0.35);border-radius:10px;padding:8px 10px;color:var(--tl);font-size:13px">' +
+  const hi = typeof secLang === "function" && secLang("sv") === "hi";
+  const num = String(opts.length).replace(/\d/g, (d) => (hi ? "०१२३४५६७८९" : "০১২৩৪৫৬৭৮৯")[+d]);
+  const hint = hi ? num + " वर्ज़न उपलब्ध — चुनने के लिए दबाएँ" : num + "টি ভার্সন আছে — বেছে নিতে চাপুন";
+  _stPickCss();
+  return '<div style="margin-top:10px">' +
+    '<div class="st-pick-hint">✨ ' + hint + '</div>' +
+    '<div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true">🎧</span>' +
+    '<div class="st-pick-wrap">' +
+    '<select class="st-pick" data-stpick="' + escHtml(id) + '" aria-label="' + hint + '" onclick="event.stopPropagation()" onchange="_stPickSave(this.dataset.stpick,this.value)">' +
     opts.map((o) => '<option value="' + escHtml(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + escHtml(o[1]) + "</option>").join("") +
-    "</select></div>";
+    "</select></div></div></div>";
+}
+function _stPickCss() {
+  if (document.getElementById("st-pick-css")) return;
+  const el = document.createElement("style");
+  el.id = "st-pick-css";
+  el.textContent =
+    ".st-pick-hint{display:inline-block;margin-bottom:6px;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;color:#2a1a00;background:linear-gradient(135deg,#ffe27a,#ffc107);animation:stPickPulse 1.8s ease-in-out infinite}" +
+    ".st-pick-wrap{position:relative;flex:1;min-width:0}" +
+    ".st-pick{-webkit-appearance:none;appearance:none;width:100%;background:#0b1024;border:2px solid #ffc107;border-radius:10px;padding:8px 40px 8px 10px;color:var(--tl);font-size:13px}" +
+    '.st-pick-wrap::after{content:"▼";position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#ffd700;font-size:14px;pointer-events:none}' +
+    "@keyframes stPickPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,193,7,0.7)}50%{box-shadow:0 0 0 6px rgba(255,193,7,0)}}" +
+    "@media (prefers-reduced-motion:reduce){.st-pick-hint{animation:none}}";
+  document.head.appendChild(el);
 }
 function _stPickSync(id, val) {
   document.querySelectorAll("select[data-stpick]").forEach((el) => { if (el.dataset.stpick === id) el.value = val; });
@@ -30951,6 +30970,9 @@ function _mmEntryTitle(e) { return e.t || (e.k === "yt" ? "YouTube" : e.k === "f
 function _mmClosePlayer() {
   const p = document.getElementById("mmPlayer");
   if (p) {
+    if (p._destroy) p._destroy();
+    const inner = document.querySelector("#lmo .lm-card-inner");
+    if (inner) inner.style.removeProperty("top");
     p.querySelectorAll("audio,video").forEach((m) => { try { m.pause(); m.removeAttribute("src"); m.load(); } catch (_e) {} });
     p.remove();
   }
@@ -31765,27 +31787,67 @@ function showLyrics(id) {
   try { _stPickStart(id); } catch (_e) {}
 }
 
-// Gopi Geet: visible YouTube video player, autoplays on open. Version 1 is the default, Version 2 optional.
+// Gopi Geet player, at the top of the page: Maharaj Sri = video (default), Indresh ji = audio only.
 const _GPG_VIDEOS = ["P47M8CTv5JM", "QKC-SNH7YMo"];
+const _GPG_NAMES = ["Maharaj Sri", "Indresh ji"];
+function _gpgPlaceTop(box) {
+  box.style.bottom = "auto";
+  box.style.top = "calc(env(safe-area-inset-top, 0px) + 116px)";   // below the title, text-size and translation controls
+  const inner = document.querySelector("#lmo .lm-card-inner");
+  if (inner) inner.style.setProperty("top", Math.round(box.getBoundingClientRect().bottom + 6) + "px", "important");
+}
 function _gpgVideo(n) {
-  if (!window.navigator.onLine) { toast("YouTube ভিডিওর জন্য ইন্টারনেট দরকার 🙏"); return; }
-  _mmPlay("gpg", { k: "yt", s: _GPG_VIDEOS[n], id: "gpg_v" + n, t: "গোপীগীত" });
-  const box = document.getElementById("mmPlayer");
+  if (!window.navigator.onLine) { toast("YouTube-এর জন্য ইন্টারনেট দরকার 🙏"); return; }
+  let box;
+  if (n === 0) {
+    _mmPlay("gpg", { k: "yt", s: _GPG_VIDEOS[0], id: "gpg_v0", t: "গোপীগীত — " + _GPG_NAMES[0] });
+    box = document.getElementById("mmPlayer");
+  } else {
+    box = _gpgAudioBox();
+  }
   if (!box) return;
   const row = document.createElement("div");
   row.style.cssText = "display:flex;gap:6px;margin-top:6px";
-  _GPG_VIDEOS.forEach((_v, i) => {
+  _GPG_NAMES.forEach((name, i) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "mm-pb";
-    b.textContent = "Version " + (i + 1);
-    b.style.cssText = "flex:1" + (i === n ? ";background:rgba(255,215,0,0.35)" : "");
+    b.textContent = name;
+    b.style.cssText = "flex:1;width:auto;border-radius:10px" + (i === n ? ";background:rgba(255,215,0,0.35)" : "");
     b.addEventListener("click", () => { if (i !== n) { _stPickSave("gpg", "g:" + i); _stPickSync("gpg", "g:" + i); _gpgVideo(i); } });
     row.appendChild(b);
   });
   box.appendChild(row);
+  _gpgPlaceTop(box);
+  const size = box.querySelector(".mm-size");
+  if (size) size.addEventListener("click", () => { _gpgPlaceTop(box); });
 }
-
+// Audio only: the YouTube player stays hidden, just ▶/⏸, loop and close are shown.
+function _gpgAudioBox() {
+  _mmClosePlayer();
+  _hcjStopAudio();
+  _mmCss();
+  const au = _hcjWarm["gpg_audio"] || _hcjMakeYtAudio(_GPG_VIDEOS[1], 0, false);
+  delete _hcjWarm["gpg_audio"];
+  const box = document.createElement("div");
+  box.id = "mmPlayer";
+  box.className = "mm-player";
+  box.innerHTML = '<div class="mm-ph" style="margin-bottom:0"><span class="mm-pt">🎧 গোপীগীত — ' + _GPG_NAMES[1] + '</span>' +
+    '<button type="button" class="mm-pb gpg-play" aria-label="Play or pause">⏸</button>' +
+    '<button type="button" class="mm-pb gpg-loop" title="Loop">🔁</button>' +
+    '<button type="button" class="mm-pb mm-x" title="Close">✕</button></div>';
+  const play = box.querySelector(".gpg-play"), loop = box.querySelector(".gpg-loop");
+  const paint = () => { play.textContent = au.paused ? "▶" : "⏸"; };
+  au.ontimeupdate = paint;
+  play.addEventListener("click", () => { if (au.paused) au.play(); else au.pause(); paint(); });
+  loop.addEventListener("click", () => { au.loop = !au.loop; loop.style.background = au.loop ? "rgba(255,215,0,0.35)" : ""; });
+  box.querySelector(".mm-x").addEventListener("click", () => { _mmClosePlayer(); _mmRefreshSheet(); });
+  box._destroy = () => { au.ontimeupdate = null; au._destroy(); };
+  _mmNow = { stId: "gpg", id: "gpg_v1", blobUrl: "" };
+  document.body.appendChild(box);
+  au.play();   // sent inside the Open tap, so it starts by itself
+  return box;
+}
 
 // ── Tappable red names inside lyrics (Bhakta Namavali) ──────────────────
 // In lyrics text, ⟦R:key|word⟧ shows "word" in red; tapping it opens a small note.
@@ -34364,6 +34426,8 @@ function _hcjWarmForFolder(folderKey) {
     var c = _AUDIO_STOTRAMS[st.id];
     if (c && c.timed && c.yt) wl.push({ key: st.id, vid: c.yt, start: +c.marks[0] || 0 });
   });
+  // Gopi Geet's audio-only version is pre-loaded too, so it can start inside the Open tap.
+  if (folderKey && STLIST.some((st) => st.id === "gpg" && _stEffCat(st) === folderKey)) wl.push({ key: "gpg_audio", vid: _GPG_VIDEOS[1], start: 0 });
   _hcjWarmSet(wl);
 }
 function _hcjWarmSet(items) {

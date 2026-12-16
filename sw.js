@@ -1,3 +1,5 @@
+// v609: "more versions available" label on the stotram box audio dropdown.
+// v608: Gopi Geet - Maharaj Sri (video) / Indresh ji (audio only), player at the top.
 // v607: choose the audio on the stotram box before opening.
 // v606: Gopi Geet video player (2 versions); Shikshashtakam, Radhikashtakam, Lakshmi Nrisimha stotram autoplay YouTube audio.
 // v590: repo layout - photos/ and media/ folders; video links point into media/videos.
@@ -520,7 +522,7 @@
 // v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
 // v587: Backup List — Back button without reloading, detailed backup info.
 // v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
-const CACHE = 'radha-jap-v607';
+const CACHE = 'radha-jap-v609';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

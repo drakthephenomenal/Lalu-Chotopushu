@@ -1748,21 +1748,54 @@ div:has(> #lCurQ) > .lbar-pct, div:has(> #dCurQ) > .lbar-pct { font-size: 14px !
 div:has(> #lCurQ), div:has(> #dCurQ) { column-gap: 6px; }
 #lCurQ, #dCurQ { margin-left: auto !important; }
 
-/* Title gets its own space left of the minimize (⌄) and close (✕) buttons; long titles wrap to 2 lines. */
-.lmt {
-  left: 12px !important;
-  right: 94px !important;
-  transform: none !important;
-  max-width: none !important;
-  display: -webkit-box !important;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal !important;
-  overflow: hidden;
-  height: auto !important;
-  max-height: 36px;
-  font-size: 14px !important;
-  line-height: 18px;
-  letter-spacing: 0 !important;
-  text-align: center;
+/* ═══ Reader header: three calm rows ═══
+   1) back            language            minimize  close
+   2) text size                                 translation
+   3) title, on its own line under every control            */
+#lmo { --hd: max(env(safe-area-inset-top), 10px); --ink:#7a3b00; --line:#e6d3ad; --fill:#fbf5e9; }
+
+/* Row 1 */
+#lmo .lmx, #lmo .lm-minimize-btn, #lmo .sts-back-btn {
+  top: var(--hd) !important; width: 40px !important; height: 40px !important;
+  background: var(--fill) !important; border: 1px solid var(--line) !important;
+  color: var(--ink) !important; font-size: 18px !important; box-shadow: none !important;
 }
+#lmo .lmx { right: 12px !important; }
+#lmo .lm-minimize-btn { right: 60px !important; }
+#lmo .sts-back-btn { left: 12px !important; }
+#lmo .lm-translate-lang-wrap {
+  top: calc(var(--hd) + 7px) !important; left: 50% !important; right: auto !important;
+  transform: translateX(-50%) !important; margin: 0 !important; white-space: nowrap;
+}
+#lmo .lm-lang-btn { background: var(--fill) !important; border-color: var(--line) !important; color: var(--ink) !important; }
+#lmo .lm-lang-btn.active { background: var(--ink) !important; color: #fff !important; }
+
+/* Row 2: two matching 38px capsules */
+#lmo #lyr-fs-ctrl, #lmo .lm-translate-wrap {
+  top: calc(var(--hd) + 50px) !important; height: 38px; box-sizing: border-box;
+  background: var(--fill) !important; border: 1px solid var(--line) !important;
+  border-radius: 999px; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+#lmo #lyr-fs-ctrl { left: 12px; padding: 0 3px; gap: 2px; }
+#lmo #lyr-fs-ctrl button {
+  background: transparent; border: 0; box-shadow: none; text-shadow: none;
+  color: var(--ink); width: 34px; min-width: 34px; height: 34px;
+}
+#lmo #lyr-fs-label { background: transparent; text-shadow: none; color: var(--ink); }
+#lmo .lm-translate-wrap { padding: 0 5px 0 14px !important; }
+#lmo .lm-toggle-label { color: var(--ink) !important; }
+#lmo .lm-toggle-sw:not(.on) { background: #d9cbb0 !important; border-color: #d9cbb0 !important; }
+
+/* Row 3: the title */
+#lmo .lmt {
+  top: calc(var(--hd) + 96px) !important; left: 16px !important; right: 16px !important;
+  transform: none !important; max-width: none !important;
+  height: 46px !important; box-sizing: border-box;
+  display: flex !important; align-items: center; justify-content: center;
+  white-space: normal !important; overflow: hidden; text-align: center;
+  font-size: 16px !important; line-height: 21px; letter-spacing: 0 !important;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Verses start below the header */
+#lmo .lmd .lm-card-inner, #lmo.has-sts-back .lmd .lm-card-inner { top: calc(var(--hd) + 148px) !important; }

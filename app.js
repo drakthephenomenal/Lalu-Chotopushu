@@ -31467,7 +31467,7 @@ let _translationVisible = false;
 // অর্থ২:). Resets to 'bn' whenever a new stotram opens.
 let _translationLang = "bn";
 // Global preference set from the Stotram list screen toggle
-let _globalTranslationPref = false;
+let _globalTranslationPref = true;
 
 function setGlobalTranslation(on) {
   _globalTranslationPref = on;
@@ -31949,7 +31949,7 @@ function showLyrics(id) {
   if (id === "pdv") _translationVisible = true;   // Padavali: translation stays ON when opened
   // Developer-only translation (Kelimal, Hit Caturashi Ji): keep it off for everyone else.
   if (_translationDevBlocked(id)) {
-    if (_translationVisible) _devNoteShow(); // global Translation ON counts as trying to open it
+    // no note here: ON is only the default, the note shows if the person taps the switch
     _translationVisible = false;
   }
   // Geet Govindam: global Translation ON -> soft note (not for the section picker, which shows no translation).

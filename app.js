@@ -24270,6 +24270,26 @@ function _stPickOptions(id) {
   mine.forEach((e) => out.push(["m:" + e.id, _mmEntryTitle(e)]));
   return out;
 }
+// "Add your own YouTube / link / audio-video" button, shown just above Open on every stotram card.
+function _stAddMediaHtml(st, hi) {
+  _stAddMediaCss();
+  let n = 0; try { n = _mmList(st.id).length; } catch (_e) {}
+  const lab = hi ? "अपना YouTube / लिंक / ऑडियो-वीडियो जोड़ें" : "নিজের YouTube / লিংক / অডিও-ভিডিও যোগ করুন";
+  return '<button type="button" class="st-addmedia" data-id="' + escHtml(st.id) + '" data-name="' + escHtml(stName(st)) + '" onclick="event.stopPropagation();_mmAddFromCard(this)">' +
+    '<span aria-hidden="true">➕</span><span>' + escHtml(lab) + '</span>' + (n ? '<b>' + n + '</b>' : '') + '</button>';
+}
+function _mmAddFromCard(btn) {
+  _stAddMediaCss();
+  _mmOpenSheet(btn.dataset.id, { fromList: true, name: btn.dataset.name || "" });
+}
+function _stAddMediaCss() {
+  if (document.getElementById("st-addmedia-css")) return;
+  const el = document.createElement("style");
+  el.id = "st-addmedia-css";
+  el.textContent = ".st-addmedia{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin-top:10px;padding:9px 12px;border-radius:12px;border:1.5px dashed rgba(255,215,0,0.55);background:rgba(255,215,0,0.07);color:#ffd700;font-size:13px;font-weight:600;font-family:\"Hind Siliguri\",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+    ".st-addmedia:active{background:rgba(255,215,0,0.20)}.st-addmedia b{min-width:20px;padding:1px 6px;border-radius:999px;background:#ffc107;color:#2a1a00;font-size:11px}";
+  document.head.appendChild(el);
+}
 function _stPickHtml(id) {
   const opts = _stPickOptions(id);
   if (opts.length < 2) return "";
@@ -24439,7 +24459,7 @@ function renderSt() {
   if (!activeKey) {
     // S&V order: 1) Rasik/Vaishnav/Bhakta & Sant Darshan  2) Divya Darshan
     // (Useful Videos+ Links sits at the very bottom)  — a "Stotrams" headline with all stotram folders under it.
-    const TOP_ORDER = ['rjbj', 'dd'];
+    const TOP_ORDER = ['rjbj', 'dd', 'dna'];   // Rasik/Bhakta darshan, Divya Darshan, Dashbidh Naam Aparadh
     const topGroups = TOP_ORDER.map((k) => groups.find((g) => g.key === k)).filter(Boolean);
     const stotramGroups = groups.filter((g) => TOP_ORDER.indexOf(g.key) === -1);
     { const _vi = stotramGroups.findIndex((g) => g.key === 'videos'); if (_vi > -1) stotramGroups.push(stotramGroups.splice(_vi, 1)[0]); }   // Useful Videos+ Links always last
@@ -24762,6 +24782,7 @@ function renderSt() {
         headerRight +
       '</div>' +
       (hasLyrics ? _stPickHtml(st.id) : '') +
+      (hasLyrics ? _stAddMediaHtml(st, _stHi) : '') +
       (_noCount
         ? '<div class="st-row" style="justify-content:' + (_reqTxt ? 'space-between' : 'flex-end') + '">' + (RV_PAD_REQ[st.id] ? _stReadBtnHtml(st.id, _stHi) : '') + (hasLyrics ? '<button class="st-open-btn" onclick="showLyrics(\'' + st.id + '\')">' + ((_hcjL && _stUiMap[_hcjL]) ? _stUiMap[_hcjL].open : (_stHi ? 'खोलें' : 'খুলুন')) + '</button>' : '') + '</div>'
         : (
@@ -24925,6 +24946,46 @@ const DNA_BTNS = {
   bn: ['গুরুকে অপমান করা', 'সাধু-মহাত্মাদের নিন্দা করা', 'ভগবান শিব ও হরির মধ্যে ভেদ করা', 'বেদের নিন্দা করা', 'ভগবানের নামের জোরে পাপ করা', 'ভগবানের নামের মহিমাকে অর্থবাদ (অতিরঞ্জন) মনে করা', 'নাম নিতে গিয়ে ভণ্ডামি ছড়ানো', 'অলস ও নাস্তিককে ভগবানের নাম উপদেশ দেওয়া', 'ভগবানের নামের মহিমা শুনেও নাম জপ না করা', 'নামের অনাদর করা'],
   hi: ['गुरु का अपमान करना', 'साधु महात्माओं की निंदा करना', 'भगवान शिव और हरि में भेद करना', 'वेद की निंदा करना', 'भगवान नाम के बल पर पाप करना', 'भगवान नाम की महिमा को अर्थवाद समझना', 'नाम लेने में पाखंड फैलाना', 'आलसी और नास्तिक को भगवान नाम उपदेश करना', 'भगवान नाम की महिमा सुनकर भगवान नाम ना जपना', 'नाम का अनादर करना'],
 };
+// Hindi version of the source slokas (Devanagari verse + शब्दार्थ + अनुवाद); same order/meaning as the Bangla DNA_*_SHLOKA in dna-padma.js
+window.DNA_PADMA_SHLOKA_HI = [
+ {
+  "v": "सतां निन्दा नाम्नः परममपराधं वितनुते\nयतः ख्यातिं यातं कथमु सहते तद्विगर्हाम् ।\nशिवस्य श्रीविष्णोर्य इह गुणनामादिसकलं\nधिया भिन्नं पश्येत् स खलु हरिनामाहितकरः ॥ १५ ॥",
+  "w": "सताम् = साधुओं / सज्जन भक्तों की · निन्दा = निन्दा / अपमान · नाम्नः = भगवन्नाम के प्रति · परमम् = परम / सबसे बड़ा · अपराधम् = अपराध · वितनुते = फैलाती है / उत्पन्न करती है · यतः = क्योंकि / जिनसे · ख्यातिम् = ख्याति / यश · यातम् = प्राप्त हुआ / फैला · कथम् = कैसे · उ = निश्चय ही · सहते = सहन करते हैं · तत् = उस · विगर्हाम् = निन्दा / तिरस्कार को · शिवस्य = भगवान शिव के · श्रीविष्णोः = श्रीविष्णु के · यः = जो · इह = इस जगत में · गुणनामादिसकलम् = गुण, नाम और सब कुछ · धिया = बुद्धि से · भिन्नम् = भिन्न / अलग · पश्येत् = देखे / माने · सः = वह · खलु = निश्चय ही · हरिनामाहितकरः = हरिनाम का अहित करने वाला / अपराधी",
+  "a": "साधु-वैष्णवों की निन्दा भगवन्नाम के प्रति परम अपराध उत्पन्न करती है; क्योंकि जिन्होंने भगवन्नाम की महिमा का प्रचार करके ख्याति पाई है, भगवान उनकी निन्दा कैसे सहन करेंगे? इस जगत में जो बुद्धि से भगवान शिव और श्रीविष्णु के गुण, नाम और तत्त्व को अलग-अलग मानता है, वह निश्चय ही हरिनाम का अपराधी है।"
+ },
+ {
+  "v": "गुरोरवज्ञा श्रुतिशास्त्रनिन्दनं\nतथार्थवादो हरिनाम्नि कल्पनम् ।\nनाम्नो बलाद्यस्य हि पापबुद्धिर्-\nन विद्यते तस्य यमैर्हि शुद्धिः ॥ १६ ॥",
+  "w": "गुरोः = गुरुदेव की · अवज्ञा = अवज्ञा / अनादर · श्रुतिशास्त्रनिन्दनम् = श्रुति और शास्त्र की निन्दा · तथा = वैसे ही / और · अर्थवादः = केवल स्तुति या अतिशयोक्ति मानना · हरिनाम्नि = हरिनाम के प्रति · कल्पनम् = कल्पना करना · नाम्नः = नाम के · बलात् = बल के भरोसे · यस्य = जिसकी · हि = निश्चय ही · पापबुद्धिः = पाप करने की बुद्धि या प्रवृत्ति · न = नहीं · विद्यते = रहती / विद्यमान है · तस्य = उसकी · यमैः = यम-नियमादि से · हि = निश्चय ही · शुद्धिः = शुद्धि / पवित्रता",
+  "a": "श्रीगुरुदेव की अवज्ञा या अनादर करना, वेद और शास्त्रों की निन्दा करना, हरिनाम की महिमा को केवल अर्थवाद या काल्पनिक प्रशंसा मानना, और हरिनाम के बल पर जानबूझकर पापबुद्धि या पापाचरण करना—ऐसे व्यक्ति की यम-नियमादि द्वारा भी किसी प्रकार शुद्धि नहीं होती।"
+ },
+ {
+  "v": "धर्मव्रतत्यागहुतादिसर्व-\nशुभक्रियासाम्यमपि प्रमादः ।\nअश्रद्दधाने विमुखेऽप्यशृण्वति\nयश्चोपदेशः शिवनामापराधः ॥ १७ ॥",
+  "w": "धर्मव्रतत्यागहुतादि = धर्म, व्रत, त्याग और होमादि · सर्वशुभक्रियासाम्यम् = सभी शुभ कर्मों के साथ समानता · अपि = भी / यहाँ तक कि · प्रमादः = प्रमाद / असावधानी · अश्रद्दधाने = श्रद्धाहीन व्यक्ति को · विमुखे = भगवान से विमुख व्यक्ति को · अपि = भी · अशृण्वति = जो सुनना नहीं चाहता / न सुनने वाले को · यः = जो · च = और · उपदेशः = उपदेश · शिवनामापराधः = मंगलमय / शिवनाम का अपराध",
+  "a": "धर्म, व्रत, त्याग, यज्ञ (होम) आदि सभी शुभ कर्मों के साथ हरिनाम को समान मानना, प्रमाद या असावधानी के साथ नाम जपना, और श्रद्धाहीन, भगवद्विमुख तथा नाम सुनने के अनिच्छुक व्यक्ति को नाम का उपदेश देना—ये सब मंगलमय भगवन्नाम के प्रति अपराध हैं।"
+ },
+ {
+  "v": "श्रुतेऽपि नाममाहात्म्ये यः प्रीतिरहितोऽधमः ।\nअहंममादिपरमो नाम्नि सोऽप्यपराधकृत् ॥ १८ ॥",
+  "w": "श्रुते = सुनने के बाद · अपि = भी · नाममाहात्म्ये = नाम-माहात्म्य में · यः = जो · प्रीतिरहितः = प्रीतिहीन / प्रेमरहित · अधमः = अधम / नीच · अहंममादिपरमः = ‘मैं’ और ‘मेरा’ रूप अहं-ममता में आसक्त · नाम्नि = नाम के प्रति · सः = वह · अपि = भी · अपराधकृत् = अपराधी",
+  "a": "भगवन्नाम की महिमा सुनने के बाद भी जो अधम व्यक्ति नाम में प्रीतिहीन रहता है और ‘मैं’ तथा ‘मेरा’ (अहं-ममता) रूप देहात्मबुद्धि में आसक्त रहता है, वह भी भगवन्नाम का अपराधी है।"
+ }
+];
+window.DNA_NARAD_SHLOKA_HI = [
+ {
+  "v": "गुरोरवज्ञां साधूनां निन्दां भेदं हरे हरौ ।\nवेदनिन्दां हरेर्नामबलात्पापसमीहनम् ॥ २२ ॥",
+  "w": "गुरोः = गुरुदेव की · अवज्ञाम् = अवज्ञा / अनादर · साधूनाम् = साधुओं की · निन्दाम् = निन्दा · भेदम् = भेदबुद्धि · हरे = हरि में · हरौ = हर (शिव) में · वेदनिन्दाम् = वेदों की निन्दा · हरेः = श्रीहरि के · नामबलात् = नाम के बल के भरोसे · पापसमीहनम् = पाप करने की प्रवृत्ति",
+  "a": "गुरुदेव की अवज्ञा, साधुओं की निन्दा, हरि और हर के बीच भेदबुद्धि, वेदों की निन्दा और हरिनाम के बल के भरोसे पाप करना,"
+ },
+ {
+  "v": "अर्थवादं हरेर्नाम्नि पाषण्डं नामसंग्रहे ।\nअलसे नास्तिके चैव हरिनामोपदेशनम् ॥ २३ ॥",
+  "w": "अर्थवादम् = (नाम-महिमा को) अतिशयोक्ति या अर्थवाद मानना · हरेर्नाम्नि = श्रीहरि के नाम में · पाषण्डम् = पाखण्ड · नामसंग्रहे = नाम लेने / जपने में · अलसे = आलसी व्यक्ति को · नास्तिके = नास्तिक व्यक्ति को · च = और · एव = ही · हरिनामोपदेशनम् = हरिनाम का उपदेश देना",
+  "a": "हरिनाम की महिमा को अर्थवाद मानना, नाम जपने में पाखण्ड करना, आलसी और नास्तिक को हरिनाम का उपदेश देना,"
+ },
+ {
+  "v": "नामविस्मरणं चापि नाम्न्यनादरमेव च ।\nसंत्यजेद् दूरतो वत्स दोषानेतान्सुदारुणान् ॥ २४ ॥",
+  "w": "नामविस्मरणम् = नाम भूल जाना · च अपि = और भी · नाम्नि = नाम के प्रति · अनादरम् = अनादर · एव च = और · संत्यजेत् = पूर्णतः त्याग दे · दूरतः = दूर से · वत्स = हे वत्स · दोषान् = दोषों को · एतान् = इन · सुदारुणान् = अत्यन्त भयंकर",
+  "a": "नाम भूल जाना और नाम का अनादर करना — हे वत्स, इन अत्यन्त भयंकर दोषों को दूर से ही त्याग देना।"
+ }
+];
 const DNA_PADMA_VIDEO_ID = 'UQF6vlwltLg';
 const DNA_PADMA_START = 17.5;   // seconds
 const DNA_PADMA = {
@@ -25004,10 +25065,14 @@ function _dnaFill(root) {
   const nm = root.querySelector('.dna-name');
   if (nm) nm.textContent = root.dataset.tab === 'padma' ? DNA_PADMA.name[lang] : (lang === 'hi' ? DNA_NAME_HI : DNA_NAME_BN);
   const sh = root.querySelector('.dna-shlok');
-  if (sh) sh.innerHTML = ((lang === 'bn' && window[root.dataset.tab === 'padma' ? 'DNA_PADMA_SHLOKA' : 'DNA_NARAD_SHLOKA']) || []).map((x) =>
-    '<div class="dna-card"><div class="dna-v">' + escHtml(x.v) + '</div><div class="dna-w"><b>শব্দার্থ: </b>' +
-    x.w.split(' · ').map((p) => { const i = p.indexOf(' = '); return '<b>' + escHtml(p.slice(0, i)) + '</b> = <span>' + escHtml(p.slice(i + 3)) + '</span>'; }).join(' · ') +
-    '</div><div class="dna-a"><b>অনুবাদ: </b>' + escHtml(x.a) + '</div></div>').join('');
+  if (sh) {
+    const _hiSh = lang === 'hi';
+    const _shKey = (root.dataset.tab === 'padma' ? 'DNA_PADMA_SHLOKA' : 'DNA_NARAD_SHLOKA') + (_hiSh ? '_HI' : '');
+    sh.innerHTML = (window[_shKey] || []).map((x) =>
+      '<div class="dna-card"><div class="dna-v">' + escHtml(x.v) + '</div><div class="dna-w"><b>' + (_hiSh ? 'शब्दार्थ: ' : 'শব্দার্থ: ') + '</b>' +
+      x.w.split(' · ').map((p) => { const i = p.indexOf(' = '); return '<b>' + escHtml(p.slice(0, i)) + '</b> = <span>' + escHtml(p.slice(i + 3)) + '</span>'; }).join(' · ') +
+      '</div><div class="dna-a"><b>' + (_hiSh ? 'अनुवाद: ' : 'অনুবাদ: ') + '</b>' + escHtml(x.a) + '</div></div>').join('');
+  }
   const bt = root.querySelector('.dna-btns');
   if (bt) {
     bt.innerHTML = (root.dataset.tab === 'padma' ? DNA_PADMA : { btns: DNA_BTNS }).btns[lang].map((t, i) => '<button type="button" class="dna-btn" data-n="' + (i + 1) + '">' + (i + 1) + '. ' + escHtml(t) + '</button>').join('');
@@ -31045,7 +31110,8 @@ async function _mmPlay(stId, entry) {
   if (b) b.classList.add("on");
 }
 function _mmRefreshSheet() { const ov = document.getElementById("mmSheet"); if (ov && ov._render) ov._render(); }
-function _mmOpenSheet(stId) {
+function _mmOpenSheet(stId, opts) {
+  const fromList = !!(opts && opts.fromList);   // opened from the stotram card (not inside the reader)
   _mmCss();
   const old = document.getElementById("mmSheet");
   if (old) old.remove();
@@ -31053,7 +31119,7 @@ function _mmOpenSheet(stId) {
   ov.id = "mmSheet";
   ov.className = "mm-ov";
   const titleEl = document.getElementById("lmTitle");
-  const stName = titleEl && titleEl.textContent ? titleEl.textContent.trim() : "";
+  const stName = (opts && opts.name) || (titleEl && titleEl.textContent ? titleEl.textContent.trim() : "");
   ov.innerHTML = '<div class="mm-sheet">' +
     '<div class="mm-sh"><b>🎧 ' + escHtml(_mmT("मेरा ऑडियो / वीडियो", "আমার অডিও / ভিডিও")) + '</b><button type="button" class="mm-pb mm-sx">✕</button></div>' +
     '<div class="mm-sub">' + (stName ? escHtml(stName) + ' — ' : '') + escHtml(_mmT("YouTube या ऑडियो लिंक जोड़ें, या फ़ोन से फ़ाइल चुनें। इसी फ़ोन में सेव रहेगा। जिसे सुनना है उसका ▶ दबाएँ — एक समय में एक ही चलेगा।", "YouTube বা অডিও লিঙ্ক যোগ করুন, অথবা ফোন থেকে ফাইল বেছে নিন। এই ফোনেই সেভ থাকবে। যেটি শুনতে চান তার ▶ চাপুন — একসাথে একটিই চলবে।")) + '</div>' +
@@ -31081,7 +31147,7 @@ function _mmOpenSheet(stId) {
         '<button type="button" class="mm-pb mm-del" title="Delete">🗑</button></div>').join("");
   };
   ov._render = render;
-  const close = () => ov.remove();
+  const close = () => { ov.remove(); if (fromList) { try { renderSt(); } catch (_e) {} } };   // card list refreshes (version dropdown / count)
   ov.addEventListener("click", (ev) => { if (ev.target === ov) close(); });
   ov.querySelector(".mm-sx").addEventListener("click", close);
   ov.querySelector(".mm-add").addEventListener("click", () => {
@@ -31093,6 +31159,7 @@ function _mmOpenSheet(stId) {
     if (!entry.t) entry.t = (p.k === "yt" ? "YouTube " : "Audio ") + (list.length + 1);
     list.push(entry);
     if (!_mmSave(stId, list)) return;
+    if (fromList) { _stPickSave(stId, "m:" + entry.id); }
     urlIn.value = ""; nameIn.value = "";
     render();
     toast(_mmT("जुड़ गया 🎧", "যোগ হয়েছে 🎧"));
@@ -31111,6 +31178,7 @@ function _mmOpenSheet(stId) {
       try { await StAudioDB.put("my:" + entry.id, f); } catch (_e) { toast(_mmT("फ़ाइल इस फ़ोन में सेव नहीं हो पाई", "ফাইলটি এই ফোনে সেভ করা যায়নি")); return; }
       const list = _mmList(stId); list.push(entry);
       if (!_mmSave(stId, list)) { try { await StAudioDB.del("my:" + entry.id); } catch (_e) {} return; }
+      if (fromList) { _stPickSave(stId, "m:" + entry.id); }
       nameIn.value = "";
       render();
       toast(_mmT("जुड़ गया 🎧", "যোগ হয়েছে 🎧"));
@@ -31129,7 +31197,10 @@ function _mmOpenSheet(stId) {
     if (!row || !row.hasAttribute("data-i")) return;
     const list = _mmList(stId), e = list[+row.dataset.i];
     if (!e) return;
-    if (ev.target.closest(".mm-pl")) { await _mmPlay(stId, e); render(); close(); return; }
+    if (ev.target.closest(".mm-pl")) {
+      if (fromList) { _stPickSave(stId, "m:" + e.id); ov.remove(); try { showLyrics(stId); } catch (_e) {} return; }
+      await _mmPlay(stId, e); render(); close(); return;
+    }
     if (ev.target.closest(".mm-del")) {
       if (_mmNow && _mmNow.id === e.id) _mmClosePlayer();
       if (e.k === "file") { try { await StAudioDB.del("my:" + e.id); } catch (_e) {} }
@@ -36735,7 +36806,7 @@ function _fmtDateDMY(dateStr) {
   }
   var STEPS = buildSteps();
   var DEFAULT_STEP = 3; // index into STEPS (≈17px)
-  /* Device default text step (1-based "T n/N" label): tablet/iPad → 12, phone/Android → 7.
+  /* Device default text step (1-based "T n/N" label): tablet/iPad → 10, phone/Android → 6.
      Used until the user picks a size with − / + (their choice is saved and wins). */
   function isTabletDevice() {
     var ua = navigator.userAgent || "";
@@ -36745,7 +36816,7 @@ function _fmtDateDMY(dateStr) {
     return false;
   }
   function deviceDefaultStep() {
-    return clampStep((isTabletDevice() ? 12 : 7) - 1);
+    return clampStep((isTabletDevice() ? 10 : 6) - 1);
   }
   var STORAGE_KEY = "lyr_step"; // new key (integer step)
   var LEGACY_KEY = "lyr_manual_px"; // old key (px value)
@@ -36847,14 +36918,19 @@ function _fmtDateDMY(dateStr) {
     var modal = document.querySelector(".lmo");
     if (!modal || !modal.classList.contains("show")) return;
     _pending = true;
+    syncLabel();
+    var _pendT = setTimeout(function () { _pending = false; }, 1500);   // never let a missed frame block later fits
     requestAnimationFrame(function () {
-      var lyrs = modal.querySelectorAll(".lyr");
-      var s = lyrs.length ? autoFitStep(lyrs[0]) : null;
-      if (s !== null) _autoStep = s;
-      var target = _manualStep !== null ? _manualStep : deviceDefaultStep();
-      var _flatProse = !modal.querySelector(".lyr-line") && modal.querySelector(".lyr-prose");
-      if (target !== null && (_manualStep !== null || !_flatProse)) applyStep(target, modal);
+      try {
+        var lyrs = modal.querySelectorAll(".lyr");
+        var s = lyrs.length ? autoFitStep(lyrs[0]) : null;
+        if (s !== null) _autoStep = s;
+        var target = _manualStep !== null ? _manualStep : deviceDefaultStep();
+        if (target !== null) applyStep(target, modal);
+      } catch (_e) {}
+      clearTimeout(_pendT);
       _pending = false;
+      syncLabel();
     });
   }
   function fitSoon() {
@@ -36888,6 +36964,7 @@ function _fmtDateDMY(dateStr) {
       '<span id="lyr-fs-label">—</span>' +
       '<button id="lyr-fs-up"   title="Larger text"  aria-label="Larger text">+</button>';
     modal.appendChild(wrap);
+    syncLabel();
 
     var down = document.getElementById("lyr-fs-down");
     var up = document.getElementById("lyr-fs-up");
@@ -36947,6 +37024,12 @@ function _fmtDateDMY(dateStr) {
   function updateLabel(t) {
     var el = document.getElementById("lyr-fs-label");
     if (el) el.textContent = t;
+  }
+  /* Always show "T n/N" for the size in use (manual pick, else device default) -
+     even before/without a fit pass, so the pill never stays on "—". */
+  function syncLabel() {
+    var st = _manualStep !== null ? _manualStep : deviceDefaultStep();
+    updateLabel("T " + (clampStep(st) + 1) + "/" + STEPS.length);
   }
   function syncPauseBtn() {
     var btn = document.getElementById("lyr-fs-pause");
@@ -37038,6 +37121,7 @@ function _fmtDateDMY(dateStr) {
 
   function init() {
     buildBar();
+    syncLabel();
     var modal = document.querySelector(".lmo");
     if (!modal) return;
 

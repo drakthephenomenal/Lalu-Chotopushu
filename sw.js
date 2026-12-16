@@ -1,3 +1,4 @@
+// v611: photo icons - Shikshashtakam (Chaitanya Mahaprabhu), Krishnadas Kaviraj Goswami; Lakshmi Nrisimha stotram gets Shankaracharya icon and is also listed in the Smarta folder.
 // v610: Gopi Geet - Indresh ji (audio) now uses the same bottom player bar as Sikshastakam (YouTube plays as audio).
 // v609: "more versions available" label on the stotram box audio dropdown.
 // v608: Gopi Geet - Maharaj Sri (video) / Indresh ji (audio only), player at the top.
@@ -523,7 +524,7 @@
 // v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
 // v587: Backup List — Back button without reloading, detailed backup info.
 // v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
-const CACHE = 'radha-jap-v610';
+const CACHE = 'radha-jap-v611';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

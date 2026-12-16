@@ -31952,11 +31952,8 @@ function showLyrics(id) {
     // no note here: ON is only the default, the note shows if the person taps the switch
     _translationVisible = false;
   }
-  // Geet Govindam: global Translation ON -> soft note (not for the section picker, which shows no translation).
-  if (_translationVisible && _ggTransWarnNeeded(id) && !(window.StotramSections && window.StotramSections.isSectioned(id))) {
-    _translationVisible = false;
-    _ggNoticeShow();
-  }
+  // Geet Govindam: always opens with translation OFF. The note shows when the person taps the switch.
+  if (_GG_NOTICE_IDS.includes(id)) _translationVisible = false;
 
   // ── Sectioned stotrams (svb, blv, …): show section picker ──
   if (window.StotramSections && window.StotramSections.isSectioned(id)) {

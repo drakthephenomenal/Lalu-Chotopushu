@@ -1791,7 +1791,7 @@ div:has(> #lCurQ), div:has(> #dCurQ) { column-gap: 6px; }
   top: calc(var(--hd) + 96px) !important; left: 16px !important; right: 16px !important;
   transform: none !important; max-width: none !important;
   height: 46px !important; box-sizing: border-box;
-  display: flex !important; align-items: center; justify-content: center;
+  display: flex; align-items: center; justify-content: center;
   white-space: normal !important; overflow: hidden; text-align: center;
   font-size: 16px !important; line-height: 21px; letter-spacing: 0 !important;
   border-bottom: 1px solid var(--line);

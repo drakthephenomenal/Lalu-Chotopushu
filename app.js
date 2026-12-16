@@ -24844,30 +24844,33 @@ const DNA_BTNS = {
   hi: ['गुरु का अपमान करना', 'साधु महात्माओं की निंदा करना', 'भगवान शिव और हरि में भेद करना', 'वेद की निंदा करना', 'भगवान नाम के बल पर पाप करना', 'भगवान नाम की महिमा को अर्थवाद समझना', 'नाम लेने में पाखंड फैलाना', 'आलसी और नास्तिक को भगवान नाम उपदेश करना', 'भगवान नाम की महिमा सुनकर भगवान नाम ना जपना', 'नाम का अनादर करना'],
 };
 const DNA_PADMA_VIDEO_ID = 'UQF6vlwltLg';
-const DNA_PADMA_START = 17.5;   // seconds
+const DNA_PADMA_START = 17;   // seconds
 const DNA_PADMA = {
   name: { bn: 'পরম পূজ্য শ্রী রাজেন্দ্র দাস জী মহারাজ', hi: 'परम पूज्य श्री राजेन्द्र दास जी महाराज' },
   btns: {
     bn: ['সাধু-সন্তদের নিন্দা করা', 'শ্রীহরি ও শ্রীশিবে ভেদ করা', 'গুরুদেবের অবজ্ঞা করা', 'বেদ-শাস্ত্র-পুরাণের নিন্দা করা', 'হরিনামে অর্থবাদ কল্পনা করা', 'নামের বলে পাপ করা', 'অন্য সাধনের সাথে নামের তুলনা করা', 'প্রমাদ: শুনেও নাম জপ না করা', 'শ্রদ্ধাহীনকে জোর করে নাম-মহিমা শোনানো', 'মহিমা শুনেও নামে প্রীতি না হওয়া'],
     hi: ['संतों की निंदा करना', 'श्री हरि और श्री शिव में भेद करना', 'गुरुदेव की अवज्ञा करना', 'वेद-शास्त्र-पुराणों की निंदा करना', 'हरिनाम में अर्थवाद की कल्पना करना', 'नाम के बल पर पाप करना', 'अन्य साधनों से नाम की तुलना करना', 'प्रमाद: सुनकर भी नाम न जपना', 'श्रद्धाहीन को जबरदस्ती नाम महिमा सुनाना', 'महिमा सुनकर भी नाम में प्रीति न होना'],
   },
+  // Each aparadh's number is placed at the START of the point where Rajendra Das Ji begins it.
   anchors: {
-    bn: ['সনৎকুমারজি নারদজিকে বলছেন', 'এরপর ‘শিবস্য', 'তৃতীয় অপরাধ হলো', 'এরপর ‘শ্রুতিশাস্ত্র', 'পঞ্চম নামাপরাধ', 'এরপর ‘নাম্নো', 'মহারাজজি বলছেন', 'অষ্টম নামাপরাধ', 'নবম নামাপরাধ', 'আর দশম অপরাধ'],
-    hi: ['पद्मपुराणमें सत्ताम निंदा', 'के सिवा श्री विष्णु', 'तीसरा अपराध है श्री गुरुदेव', 'श्रुति शास्त्रनिदर्शनम्', 'पांचवां नामापराध है', 'नाम नोबल राज्य', 'एक नामापराध और है', 'और आठवां', 'और नौवां', 'और दसवां अपराध'],
+    bn: ['পদ্মপুরাণ অনুযায়ী', 'নিজের বুদ্ধিতে', 'শ্রীগুরুদেবের অবজ্ঞা', 'বেদ, শাস্ত্র', 'হরিনামের মহিমায়', 'নামের জোরে', 'নামমহিমাকে অন্য', 'অলসতা বা', 'শ্রদ্ধা, বৈষ্ণবতা', 'নামমহিমা শোনার'],
+    hi: ['पद्म पुराण के अनुसार', 'अपनी बुद्धि में', 'श्री गुरुदेव की अवज्ञा', 'वेदों, शास्त्रों और पुराणों', 'हरिनाम की महिमा में अर्थवाद', 'नाम के बल पर पाप', 'नाम महिमा की तुलना', 'प्रमाद त्यागकर', 'श्रद्धा, वैष्णवता', 'नाम महिमा सुनने के बाद भी नाम में प्रीति'],
   },
 };
-// Raw pasted text → blocks: timestamps removed. Hindi joins into one block, Bengali keeps a paragraph per line.
+// Raw pasted text → blocks: one paragraph per timestamped point; [mm:ss] and the bullet are removed,
+// and each paragraph carries the video second it starts at (DNA_SYNC.padma) so the highlight follows the video.
 function _dnaRaw(lang) {
+  const hi = lang === 'hi';
   const raw = (window.DNA_PADMA_RAW && window.DNA_PADMA_RAW[lang]) || '';
-  const lines = raw.replace(/\[\d+:\d+\]/g, ' ').replace(/सकहिं/g, lang === 'bn' ? 'সকহিঁ' : 'सकहिं')
-    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l !== 'টাইমস্ট্যাম্পসহ বাংলা অনুবাদ');
-  const out = (lang === 'hi' && lines.length ? [lines.join(' ')] : lines).map((t) => ({ k: 'p', t: t }));
-  if (lang !== 'bn' || !out.length) return out;
-  out.forEach((b, i) => { b.s = window.DNA_SYNC.padma.bn[i]; });
-  return [{ k: 'h1', t: 'নাম জপ করার সময় ১০টি অপরাধ — পদ্ম পুরাণ' },
-    { k: 'p', t: 'ভিডিও: জানুন দশ প্রকার নামাপরাধ। শ্রী রাজেন্দ্র দাস জী মহারাজ, চ্যানেল: জড়খোর গোধাম' }]
-    .concat(out, { k: 'p', t: 'তাহলে এই ১০টি নামাপরাধ:' },
-      DNA_PADMA.btns.bn.map((t, i) => ({ k: 'li', t: (i + 1) + '. ' + t })));
+  const sync = (window.DNA_SYNC && window.DNA_SYNC.padma && window.DNA_SYNC.padma[lang]) || [];
+  const lines = raw.replace(/\[\d+:\d+\]/g, ' ').split('\n')
+    .map((l) => l.replace(/^[\s•\-*]+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out = lines.map((t, i) => ({ k: 'p', t: t, s: sync[i] }));
+  if (!out.length) return out;
+  return [{ k: 'h1', t: hi ? 'नाम जप करते समय १० अपराध — पद्म पुराण' : 'নাম জপ করার সময় ১০টি অপরাধ — পদ্ম পুরাণ' },
+    { k: 'p', t: hi ? 'वीडियो: जानिए दस प्रकार के नामापराध। श्री राजेन्द्र दास जी महाराज, चैनल: जड़खोर गोधाम' : 'ভিডিও: জানুন দশ প্রকার নামাপরাধ। শ্রী রাজেন্দ্র দাস জী মহারাজ, চ্যানেল: জড়খোর গোধাম' }]
+    .concat(out, { k: 'p', t: hi ? 'तो ये १० नामापराध हैं:' : 'তাহলে এই ১০টি নামাপরাধ:' },
+      DNA_PADMA.btns[lang].map((t, i) => ({ k: 'li', t: (i + 1) + '. ' + t })));
 }
 // First place (in order) where each of the 10 aparadhs begins in the text.
 const DNA_ANCHORS = {
@@ -30678,7 +30681,7 @@ function _isProseBlock(verse) {
 }
 
 // ── IDs that support translation (অনুবাদ) button
-const TRANSLATION_IDS = ["gvn", "hcj", "bgv", "gpg", "nkc", "gms", "rsn", "svb", "dkc", "yms", "bg", "rks", "gg", "hsr", "gsk", "shs", "kcr", "hkb", "bbv", "pjj", "jdh", "sfv", "dmd", "nrs", "yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tar", "anl", "nka", "kel", "blv", "kpa", "hmg", "bvp", "jbp", "bla", "ljp", "sjp", "sjc", "ljc", "ljd", "sjd", "ipr", "ptr", "jhp", "pdv"];
+const TRANSLATION_IDS = ["gvn", "hcj", "bgv", "gpg", "nkc", "gms", "rsn", "svb", "dkc", "yms", "bg", "rks", "gg", "hsr", "gsk", "shs", "kcr", "hkb", "bbv", "pjj", "jdh", "sfv", "dmd", "nrs", "yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tpd", "tar", "anl", "nka", "kel", "blv", "kpa", "hmg", "bvp", "jbp", "bla", "ljp", "sjp", "sjc", "ljc", "ljd", "sjd", "ipr", "ptr", "jhp", "pdv"];
 // Built-in translatable stotrams + live (repo-added) stotrams marked "paged".
 function _hasTranslationSt(id) {
   if (id === 'hcj' && HCJ_UI[hcjLang()]) return false;
@@ -31351,7 +31354,7 @@ function showLyrics(id) {
   // Single-view stotrams: shown as one continuous page, no verse-by-verse
   // split/swipe (still just one card, so the existing audio-index logic
   // naturally looks for a single "<prefix>_1.mp3" track).
-  const SINGLE_VIEW_IDS = ["yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tar", "nrs", "ach", "rds", "ans", "hnc", "rdc", "gdm", "hsr", "gsk", "shs", "dkc", "kcr", "hkb", "vth", "bbv", "pjj", "jdh", "nmb", "rnm", "bnm", "bvk", "kpa", "hcp", "gpa", "nka", "mdh", "mmb", "hvp", "ist", "isv", "gvn", "svk", "acv", "kjk", "vnm", "rkn", "anl", "dmd", "nz1", "nz2", "nz3", "nz4", "nz5", "nz6", "nz7", "nz8", "nz9", "nz10", "nz11", "rmm", "svi", "dhi"];
+  const SINGLE_VIEW_IDS = ["yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tpd", "tar", "nrs", "ach", "rds", "ans", "hnc", "rdc", "gdm", "hsr", "gsk", "shs", "dkc", "kcr", "hkb", "vth", "bbv", "pjj", "jdh", "nmb", "rnm", "bnm", "bvk", "kpa", "hcp", "gpa", "nka", "mdh", "mmb", "hvp", "ist", "isv", "gvn", "svk", "acv", "kjk", "vnm", "rkn", "anl", "dmd", "nz1", "nz2", "nz3", "nz4", "nz5", "nz6", "nz7", "nz8", "nz9", "nz10", "nz11", "rmm", "svi", "dhi"];
   // Sevak Vani / Bayalis Leela: an opened section is shown as ONE flat page (set by StotramSections.open).
   const _isFlatSection = window._stFlatSection === id;
   const _isFlatCustom = _isCustomStId(id) || _liveStIsFlat(id) || _isFlatSection; // user-added (and repo flat/audio) stotrams + flat sections: one flat page
@@ -31457,7 +31460,7 @@ function _redWordTap(ev, key) {
 // অনুবাদ: …                                          → green
 const _GG_MEANING_RE = /^(?:শব্দার্থ|অনুবাদ|পূর্ণ অনুবাদ|নোট|शब्दार्थ|अनुवाद|पूर्ण अनुवाद|नोट)\s*:/;
 // Stotrams that use the green অনুবাদ:/अनुवाद: meaning lines (gg also has শব্দার্থ:).
-const _ANUVAD_IDS = ["gvn", "hcj", "svb", "gg", "hsr", "gsk", "shs", "dkc", "kcr", "hkb", "bbv", "pjj", "jdh", "sfv", "dmd", "nrs", "yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tar", "anl", "nka", "kel", "yms", "kpa", "hmg", "bvp", "jbp", "bla", "ljp", "sjp", "sjc", "ljc", "ljd", "sjd", "ipr", "ptr", "jhp", "pdv"];
+const _ANUVAD_IDS = ["gvn", "hcj", "svb", "gg", "hsr", "gsk", "shs", "dkc", "kcr", "hkb", "bbv", "pjj", "jdh", "sfv", "dmd", "nrs", "yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tpd", "tar", "anl", "nka", "kel", "yms", "kpa", "hmg", "bvp", "jbp", "bla", "ljp", "sjp", "sjc", "ljc", "ljd", "sjd", "ipr", "ptr", "jhp", "pdv"];
 function _isAnuvadSt(id) {
   if (_ANUVAD_IDS.indexOf(id) !== -1) return true;
   const e = (typeof _liveStEntry === "function") ? _liveStEntry(id) : null;
@@ -33211,6 +33214,7 @@ var _AUDIO_STOTRAMS = {
   lns: { prefix: "lns" },
   tpr: { prefix: "tpr" },
   tjd: { prefix: "tjd" },
+  tpd: { prefix: "tpd" },
   tar: { prefix: "tar" },
   ach: { prefix: "ach" },
   // Govinda Damodara Stotram (Laghu) — flat single-page view, one full-recitation

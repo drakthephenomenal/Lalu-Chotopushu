@@ -3826,10 +3826,28 @@ const App = {
     const fmtQ = (sec, cnt) => (cnt > 0 && sec > 0) ? (sec / cnt).toFixed(2) + "s" : "—";
     const secTod = Math.max(0, (th[tk] || 0) - _manualSecondsFor(key, [tk])) + live;
     const cntTod = Math.max(0, (cn[tk] || 0) - _manualCountFor(key, [tk]));
-    const secLt = Math.max(0, Object.values(th).reduce((x, y) => x + y, 0) - _manualSecondsFor(key)) + live;
-    const cntLt = Math.max(0, Object.values(cn).reduce((x, y) => x + y, 0) - _manualCountFor(key));
+    const _nv = (v) => +v || 0;
+    const _sumN = (o) => Object.values(o).reduce((x, y) => x + _nv(y), 0);
+    // Subtract manual entries DAY BY DAY (never more than that day's own total), so a manual
+    // entry that was later undone / deducted can't wipe out the japs you actually tapped on other days.
+    const _manS = (this.S.manualJapTime && this.S.manualJapTime[key]) || {};
+    const _manC = (this.S.manualJapCount && this.S.manualJapCount[key]) || {};
+    let secLt = live, cntLt = 0;
+    new Set(Object.keys(th).concat(Object.keys(cn))).forEach((d) => {
+      secLt += Math.max(0, _nv(th[d]) - _nv(_manS[d]));
+      cntLt += Math.max(0, _nv(cn[d]) - _nv(_manC[d]));
+    });
     const lq = document.getElementById("lCurQ");
-    if (lq) lq.textContent = tag + " · Q " + fmtQ(secLt, cntLt);
+    if (lq) {
+      let _lt = fmtQ(secLt, cntLt);
+      // Nothing "observed" yet (e.g. the lifetime japs were added manually, which the strict
+      // Q ignores) -> fall back to ALL lifetime japs that carry a time. "~" marks it as an estimate.
+      if (_lt === "\u2014") {
+        const _e = fmtQ(_sumN(th) + live, _sumN(cn));
+        if (_e !== "\u2014") _lt = "~" + _e;
+      }
+      lq.textContent = tag + " · Q " + _lt;
+    }
     const dq = document.getElementById("dCurQ");
     if (dq) dq.textContent = tag + " · Q " + fmtQ(secTod, cntTod);
     const mq = document.getElementById("dMalaQ");
@@ -44075,4 +44093,79 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showZohoForPwa);
   else showZohoForPwa();
+})();
+
+
+// ── Jap screen deity photos: auto-fit to the tap area ───────────────────────────
+// Sizes the centre (hero) photo and the side photos from the REAL tap-area box and each
+// photo's real aspect ratio, so nothing is cut off at the bottom in portrait, landscape or
+// short windows. Re-runs on resize / rotation / photo change / mode change.
+function fitJapDeities() {
+  const tz = document.getElementById("tz");
+  if (!tz) return;
+  const W = tz.clientWidth, H = tz.clientHeight;
+  if (!W || !H) return;
+  const imgs = Array.from(tz.querySelectorAll("img[class*='-wm']"));
+  const isSide = (el) => /hitju|guru|acharya/.test(String(el.className));
+  const shown = (el) => getComputedStyle(el).display !== "none";
+  const asp = (el) => {
+    const w = el.naturalWidth, h = el.naturalHeight;
+    return Math.min(3, Math.max(0.4, w > 0 && h > 0 ? h / w : 1.15));
+  };
+  const heroes = imgs.filter((e) => !isSide(e));
+  const sides = imgs.filter((e) => isSide(e) && shown(e));
+  const heroShown = heroes.filter(shown);
+  const heroAsp = heroShown.length ? asp(heroShown[0]) : 1.15;
+  const sideAsp = sides.length ? Math.max.apply(null, sides.map(asp)) : 1.15;
+  const rvTop = 14, pad = 6;
+  let heroW, sideW, rvBottom;
+  if (W / H > 1.25) {
+    sideW = sides.length ? Math.min(W * 0.22, (H - pad * 2) / sideAsp) : 60;
+    heroW = Math.min(W * 0.5, (H - rvTop - pad) / heroAsp);
+    if (sides.length) heroW = Math.min(heroW, W - 2 * (sideW + 16));
+    rvBottom = H;
+  } else {
+    heroW = Math.min(Math.max(220, W * 0.62), 480);
+    sideW = Math.min(Math.max(80, W * 0.18), 140);
+    const sideH = sides.length ? sideW * sideAsp : 0;
+    if (rvTop + heroW * heroAsp + sideH + pad > H) {
+      const k = Math.max(0.3, (H - rvTop - pad) / (heroW * heroAsp + sideH));
+      heroW *= k; sideW *= k;
+    }
+    rvBottom = rvTop + heroW * heroAsp;
+  }
+  heroW = Math.max(80, heroW); sideW = Math.max(40, sideW);
+  const px = (n) => Math.round(n * 10) / 10 + "px";
+  const maxH = px(H - rvTop - pad);
+  const sig = [px(heroW), px(sideW), px(rvBottom), sideAsp.toFixed(3), maxH].join("|");
+  if (tz._fitSig === sig) return;
+  tz._fitSig = sig;
+  tz.style.setProperty("--rv-w", px(heroW));
+  tz.style.setProperty("--side-w", px(sideW));
+  tz.style.setProperty("--rv-bottom", px(rvBottom));
+  tz.style.setProperty("--rv-aspect", sideAsp.toFixed(3));
+  heroes.forEach((el) => { el.style.maxHeight = maxH; });
+}
+(function () {
+  let _raf = 0;
+  const sched = () => {
+    if (_raf) return;
+    _raf = requestAnimationFrame(() => { _raf = 0; try { fitJapDeities(); } catch (_e) {} });
+  };
+  window.fitJapDeities = fitJapDeities;
+  window.addEventListener("resize", sched);
+  window.addEventListener("orientationchange", () => setTimeout(sched, 150));
+  const boot = () => {
+    const tz = document.getElementById("tz");
+    if (!tz) return;
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(sched).observe(tz);
+    tz.addEventListener("load", sched, true);
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(sched).observe(tz, { attributes: true, subtree: true, attributeFilter: ["style", "class", "src"] });
+      new MutationObserver(sched).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
+    sched();
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

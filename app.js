@@ -24291,32 +24291,43 @@ function _stAddMediaCss() {
   document.head.appendChild(el);
 }
 function _stPickHtml(id) {
-  const opts = _stPickOptions(id);
-  if (opts.length < 2) return "";
-  const cur = _stPickAll()[id];
-  const hi = typeof secLang === "function" && secLang("sv") === "hi";
-  const num = String(opts.length).replace(/\d/g, (d) => (hi ? "०१२३४५६७८९" : "০১২৩৪৫৬৭৮৯")[+d]);
-  const hint = hi ? num + " वर्ज़न उपलब्ध — चुनने के लिए दबाएँ" : num + "টি ভার্সন আছে — বেছে নিতে চাপুন";
   _stPickCss();
-  return '<div style="margin-top:10px">' +
-    '<div class="st-pick-hint">✨ ' + hint + '</div>' +
-    '<div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true">🎧</span>' +
-    '<div class="st-pick-wrap">' +
-    '<select class="st-pick" data-stpick="' + escHtml(id) + '" aria-label="' + hint + '" onclick="event.stopPropagation()" onchange="_stPickSave(this.dataset.stpick,this.value)">' +
+  const opts = _stPickOptions(id);
+  const hi = typeof secLang === "function" && secLang("sv") === "hi";
+  const st = (typeof STLIST !== "undefined" && STLIST.find((x) => x.id === id)) || { id: id };
+  const addLab = hi ? "➕ अपना लिंक जोड़ें" : "➕ নিজের লিংক যোগ করুন";
+  const nm = escHtml(typeof stName === "function" ? stName(st) : id);
+  if (!opts.length) {
+    // No versions yet: a small compact "add" chip instead of a dropdown.
+    return '<button type="button" class="st-pick-add" data-id="' + escHtml(id) + '" data-name="' + nm + '" onclick="event.stopPropagation();_mmAddFromCard(this)">🎧 ' + (hi ? "➕ अपना ऑडियो" : "➕ নিজের অডিও") + '</button>';
+  }
+  const cur = _stPickAll()[id] || opts[0][0];
+  return '<div class="st-pick-wrap">' +
+    '<select class="st-pick" data-stpick="' + escHtml(id) + '" data-prev="' + escHtml(cur) + '" data-name="' + nm + '" aria-label="' + (hi ? "ऑडियो संस्करण" : "অডিও ভার্সন") + '" onclick="event.stopPropagation()" onchange="_stPickChange(this)">' +
     opts.map((o) => '<option value="' + escHtml(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + escHtml(o[1]) + "</option>").join("") +
-    "</select></div></div></div>";
+    '<option value="__add">' + addLab + "</option></select></div>";
+}
+function _stPickChange(sel) {
+  const id = sel.dataset.stpick;
+  if (sel.value === "__add") {
+    sel.value = sel.dataset.prev || sel.options[0].value;
+    _mmAddFromCard({ dataset: { id: id, name: sel.dataset.name || "" } });
+    return;
+  }
+  sel.dataset.prev = sel.value;
+  _stPickSave(id, sel.value);
 }
 function _stPickCss() {
   if (document.getElementById("st-pick-css")) return;
   const el = document.createElement("style");
   el.id = "st-pick-css";
   el.textContent =
-    ".st-pick-hint{display:inline-block;margin-bottom:6px;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;color:#2a1a00;background:linear-gradient(135deg,#ffe27a,#ffc107);animation:stPickPulse 1.8s ease-in-out infinite}" +
-    ".st-pick-wrap{position:relative;flex:1;min-width:0}" +
-    ".st-pick{-webkit-appearance:none;appearance:none;width:100%;background:#0b1024;border:2px solid #ffc107;border-radius:10px;padding:8px 40px 8px 10px;color:var(--tl);font-size:13px}" +
-    '.st-pick-wrap::after{content:"▼";position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#ffd700;font-size:14px;pointer-events:none}' +
-    "@keyframes stPickPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,193,7,0.7)}50%{box-shadow:0 0 0 6px rgba(255,193,7,0)}}" +
-    "@media (prefers-reduced-motion:reduce){.st-pick-hint{animation:none}}";
+    ".st-pick-wrap{position:relative;flex:1 1 0;min-width:0}" +
+    ".st-pick-wrap::before{content:'🎧';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none}" +
+    ".st-pick{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;height:40px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.6);border-radius:12px;padding:0 28px 0 32px;color:var(--tl);font-size:13px;text-overflow:ellipsis}" +
+    ".st-pick-wrap::after{content:'▾';position:absolute;right:11px;top:50%;transform:translateY(-50%);color:#ffd700;font-size:15px;pointer-events:none}" +
+    ".st-pick-add{flex:1 1 0;min-width:0;height:40px;box-sizing:border-box;border-radius:12px;border:1px dashed rgba(255,215,0,0.5);background:rgba(255,215,0,0.06);color:var(--tl);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".st-pick-add:active{background:rgba(255,215,0,0.2)}";
   document.head.appendChild(el);
 }
 function _stPickSync(id, val) {
@@ -24781,10 +24792,8 @@ function renderSt() {
         '</div>' +
         headerRight +
       '</div>' +
-      (hasLyrics ? _stPickHtml(st.id) : '') +
-      (hasLyrics ? _stAddMediaHtml(st, _stHi) : '') +
       (_noCount
-        ? '<div class="st-row" style="justify-content:' + (_reqTxt ? 'space-between' : 'flex-end') + '">' + (RV_PAD_REQ[st.id] ? _stReadBtnHtml(st.id, _stHi) : '') + (hasLyrics ? '<button class="st-open-btn" onclick="showLyrics(\'' + st.id + '\')">' + ((_hcjL && _stUiMap[_hcjL]) ? _stUiMap[_hcjL].open : (_stHi ? 'खोलें' : 'খুলুন')) + '</button>' : '') + '</div>'
+        ? '<div class="st-row" style="display:flex;align-items:center;gap:8px;justify-content:flex-end">' + (hasLyrics ? _stPickHtml(st.id) : '') + (RV_PAD_REQ[st.id] ? _stReadBtnHtml(st.id, _stHi) : '') + (hasLyrics ? '<button class="st-open-btn" onclick="showLyrics(\'' + st.id + '\')">' + ((_hcjL && _stUiMap[_hcjL]) ? _stUiMap[_hcjL].open : (_stHi ? 'खोलें' : 'খুলুন')) + '</button>' : '') + '</div>'
         : (
       '<div class="st-row">' +
         '<div>' +
@@ -27960,8 +27969,8 @@ function _stReadBtnHtml(id, hi) {
     txt = hi ? 'आज अभी नहीं पढ़ा' : 'আজ এখনো পড়া হয়নি';
   }
   if (_u) { txt = n >= need ? _u.done : (n > 0 ? _u.part(_hcjNum(n, _lg), _hcjNum(need - n, _lg)) : _u.none); }
-  return '<div id="strd' + id + '" class="st-read-status" style="display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:12px;font-family:\'Hind Siliguri\',sans-serif;font-size:13px;font-weight:700;border:1px solid ' + bd + ';background:' + bg + ';color:' + col + '">' +
-    '<span style="font-size:17px">' + icon + '</span><span>' + txt + '</span></div>';
+  return '<div id="strd' + id + '" class="st-read-status" style="display:flex;align-items:center;gap:6px;height:40px;box-sizing:border-box;flex-shrink:0;padding:0 10px;border-radius:12px;font-family:\'Hind Siliguri\',sans-serif;font-size:12.5px;font-weight:700;border:1px solid ' + bd + ';background:' + bg + ';color:' + col + '" title="' + escHtml(txt) + '" aria-label="' + escHtml(txt) + '" onclick="event.stopPropagation();toast(this.title)">' +
+    '<span style="font-size:17px">' + icon + '</span>' + (n > 0 && n < need ? '<span>' + n + '/' + need + '</span>' : '') + '</div>';
 }
 function _stPadRefresh(id) {
   const el = document.getElementById('strd' + id);
@@ -31280,21 +31289,8 @@ function _mmOnOpen(stId) {
   _mmCss();
   if ((_mmNow && _mmNow.stId !== stId) || (_mmAud && _mmAud.stId !== stId)) _mmClosePlayer();
   const sh = document.getElementById("mmSheet"); if (sh) sh.remove();
-  const lmd = document.querySelector("#lmo .lmd");
-  if (!lmd) return;
-  let b = document.getElementById("lm-mm-btn");
-  if (!b) {
-    b = document.createElement("button");
-    b.id = "lm-mm-btn";
-    b.type = "button";
-    b.className = "lm-mm-btn";
-    b.textContent = "🎧";
-    lmd.appendChild(b);
-  }
-  b.title = _mmT("मेरा ऑडियो / वीडियो", "আমার অডিও / ভিডিও");
-  b.setAttribute("aria-label", b.title);
-  b.onclick = () => _mmOpenSheet(_currentStotramId || stId);
-  b.classList.toggle("on", !!((_mmNow && _mmNow.stId === stId) || (_mmAud && _mmAud.stId === stId)));
+  // The reader-header 🎧 button was removed (redundant with the "add your own" button on the stotram card).
+  const old = document.getElementById("lm-mm-btn"); if (old) old.remove();
 }
 function _mmCleanup() {
   _mmClosePlayer();
@@ -33779,7 +33775,8 @@ var _AUDIO_STOTRAMS = {
   tpr: { prefix: "tpr" },
   tjd: { prefix: "tjd" },
   tpd: { prefix: "tpd" },
-  tar: { prefix: "tar" },
+  // Tulasi Arati (Namo Namah Tulasi Krishnapreyasi) — flat single page, YouTube audio
+  tar: { prefix: "tar", timed: true, marks: [0], yt: "Kb_tyJSmcE4", url: "" },
   ach: { prefix: "ach" },
   // Govinda Damodara Stotram (Laghu) — flat single-page view, one full-recitation
   // clip: audio/gdm_1.mp3 (same convention as ach_1.mp3).

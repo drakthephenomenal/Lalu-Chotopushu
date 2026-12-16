@@ -24861,7 +24861,12 @@ function _dnaRaw(lang) {
   const raw = (window.DNA_PADMA_RAW && window.DNA_PADMA_RAW[lang]) || '';
   const lines = raw.replace(/\[\d+:\d+\]/g, ' ').replace(/सकहिं/g, lang === 'bn' ? 'সকহিঁ' : 'सकहिं')
     .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l !== 'টাইমস্ট্যাম্পসহ বাংলা অনুবাদ');
-  return (lang === 'hi' && lines.length ? [lines.join(' ')] : lines).map((t) => ({ k: 'p', t: t }));
+  const out = (lang === 'hi' && lines.length ? [lines.join(' ')] : lines).map((t) => ({ k: 'p', t: t }));
+  if (lang !== 'bn' || !out.length) return out;
+  return [{ k: 'h1', t: 'নাম জপ করার সময় ১০টি অপরাধ — পদ্ম পুরাণ' },
+    { k: 'p', t: 'ভিডিও: জানুন দশ প্রকার নামাপরাধ। শ্রী রাজেন্দ্র দাস জী মহারাজ, চ্যানেল: জড়খোর গোধাম' }]
+    .concat(out, { k: 'p', t: 'তাহলে এই ১০টি নামাপরাধ:' },
+      DNA_PADMA.btns.bn.map((t, i) => ({ k: 'li', t: (i + 1) + '. ' + t })));
 }
 // First place (in order) where each of the 10 aparadhs begins in the text.
 const DNA_ANCHORS = {

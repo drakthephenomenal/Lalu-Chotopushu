@@ -1,3 +1,4 @@
+// v617: S&V Dashbidh Naam Aparadh Padma Puran shloka 17 term updated to সন্মানাপরাধঃ with revised Bengali meaning.
 // v616: audio mode shows nothing at the top (bottom player bar only); Gopi Geet version switch moved into the reader's 🎧 sheet.
 // v615: text size now applied by a stylesheet rule (first open == manual size); own links/files: play as video (player on top) or audio (bottom bar).
 // v614: every stotram card has an "add your own YouTube / link / audio-video" button just above Open.
@@ -536,7 +537,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v630';
+const CACHE = 'radha-jap-v632';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

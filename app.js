@@ -24398,7 +24398,7 @@ function renderSt() {
       }
     };
     try { _hcjWarmSet([]); } catch (_e) {}
-    try { _dnaWarmUp(list); } catch (_e) {}
+    try { _dnaWarmUp(list); _dnaWarmUp(list, DNA_PADMA_VIDEO_ID); } catch (_e) {}
     topGroups.forEach(addTile);
     addHead(_svHi ? '🪔 स्तोत्र' : '🪔 স্তোত্র');
     // "Add Your Stotram" now lives at the very bottom of the S&V page (below #stList in index.html).
@@ -24919,6 +24919,11 @@ function _dnaFill(root) {
   if (op) op.textContent = _dnaL('YouTube पर खोलें ↗', 'YouTube-এ খুলুন ↗');
   const nm = root.querySelector('.dna-name');
   if (nm) nm.textContent = root.dataset.tab === 'padma' ? DNA_PADMA.name[lang] : (lang === 'hi' ? DNA_NAME_HI : DNA_NAME_BN);
+  const sh = root.querySelector('.dna-shlok');
+  if (sh) sh.innerHTML = (root.dataset.tab === 'padma' && lang === 'bn' ? window.DNA_PADMA_SHLOKA || [] : []).map((x) =>
+    '<div class="dna-card"><div class="dna-v">' + escHtml(x.v) + '</div><div class="dna-w"><b>শব্দার্থ: </b>' +
+    x.w.split(' · ').map((p) => { const i = p.indexOf(' = '); return '<b>' + escHtml(p.slice(0, i)) + '</b> = <span>' + escHtml(p.slice(i + 3)) + '</span>'; }).join(' · ') +
+    '</div><div class="dna-a"><b>অনুবাদ: </b>' + escHtml(x.a) + '</div></div>').join('');
   const bt = root.querySelector('.dna-btns');
   if (bt) {
     bt.innerHTML = (root.dataset.tab === 'padma' ? DNA_PADMA : { btns: DNA_BTNS }).btns[lang].map((t, i) => '<button type="button" class="dna-btn" data-n="' + (i + 1) + '">' + (i + 1) + '. ' + escHtml(t) + '</button>').join('');
@@ -24939,12 +24944,12 @@ function _dnaFill(root) {
 }
 // Like the stotram audio: the player is loaded BEFORE the folder tap, so playVideo runs inside the tap
 // and starts with sound. Moving an iframe reloads it, so it stays in list's parent and is laid over .dna-player.
-var _dnaWarm = null;
+var _dnaWarms = {};
 function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
   const host = list && list.parentNode;
   if (!host || !window.navigator.onLine) return null;
-  if (_dnaWarm && _dnaWarm.box.parentNode === host && _dnaWarm.id === id) return _dnaWarm;
-  if (_dnaWarm) _dnaWarm.destroy();
+  if (_dnaWarms[id] && _dnaWarms[id].box.parentNode === host) return _dnaWarms[id];
+  if (_dnaWarms[id]) _dnaWarms[id].destroy();
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   const box = document.createElement('div');
   const park = () => { box.style.cssText = 'position:absolute;left:-10000px;top:0;width:320px;height:180px;overflow:hidden;z-index:2;border-radius:12px'; };
@@ -24985,10 +24990,11 @@ function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
   fr.addEventListener('load', () => { listen(); setTimeout(listen, 700); if (shown) play(); });
   const origin = /^https?:/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
   fr.src = 'https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0&enablejsapi=1' + (startAt ? '&start=' + Math.floor(startAt) : '') + origin;
-  _dnaWarm = {
-    id: id,
+  _dnaWarms[id] = {
+    hide: () => hide(),
     box: box,
     show: (slot) => {
+      Object.keys(_dnaWarms).forEach((k) => { if (k !== id) _dnaWarms[k].hide(); });
       shown = slot; playing = false;
       place();
       play();   // synchronous: still inside the user's tap
@@ -24999,9 +25005,9 @@ function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
         if (!playing && shown === slot) _apArmRetry(() => { if (!playing && shown === slot) play(); });
       }, 2500);
     },
-    destroy: () => { hide(); window.removeEventListener('message', onMsg); box.remove(); _dnaWarm = null; },
+    destroy: () => { hide(); window.removeEventListener('message', onMsg); box.remove(); delete _dnaWarms[id]; },
   };
-  return _dnaWarm;
+  return _dnaWarms[id];
 }
 function renderDashbidhNaamAparadh(list) {
   if (!document.getElementById('dna-styles2')) {
@@ -25009,6 +25015,11 @@ function renderDashbidhNaamAparadh(list) {
     st.id = 'dna-styles2';
     st.textContent = [
       '.dna-tabs{display:flex;gap:8px;margin:4px 0 14px}',
+      '.dna-ref{text-align:center;color:#ffd700;font-size:13px;font-weight:700;margin:-4px 0 12px}',
+      '.dna-card{background:#fff;border-radius:12px;padding:14px 12px;margin:12px 0;font-family:"Hind Siliguri",serif}',
+      '.dna-v{white-space:pre-line;text-align:center;color:#1a0800;font-size:20px;line-height:2}',
+      '.dna-w{color:#6b5b4b;font-size:13px;line-height:1.9;margin-top:10px}.dna-w b{color:#8b4513}.dna-w span{color:#1e4fbf}',
+      '.dna-a{color:#2e7d32;font-size:14px;line-height:1.8;margin-top:8px}',
       '.dna-tab{flex:1;padding:10px 6px;border-radius:12px;border:1px solid rgba(255,215,0,0.30);background:rgba(255,215,0,0.06);color:rgba(255,215,0,0.75);font-family:"Hind Siliguri",sans-serif;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}',
       '.dna-tab.on{background:linear-gradient(135deg,#ffe27a 0%,#ffc107 45%,#e69500 100%);color:#2a1a00;border-color:transparent;box-shadow:0 0 12px rgba(255,200,0,0.4)}',
       '.dna-player{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,215,0,0.30)}',
@@ -25045,14 +25056,17 @@ function renderDashbidhNaamAparadh(list) {
       '<button type="button" class="dna-tab' + (tab === 'narad' ? ' on' : '') + '" data-t="narad"></button>' +
       '<button type="button" class="dna-tab' + (tab === 'padma' ? ' on' : '') + '" data-t="padma"></button>' +
     '</div>' +
+    (tab === 'padma' ? '<div class="dna-ref">Padma Purāṇa (Brahma-khaṇḍa, 25.15–18)</div>' : '') +
     (vid ? '<div class="dna-player"></div>' +
         '<a class="dna-yt-open" href="https://youtu.be/' + vid + (tab === 'padma' ? '?t=' + Math.floor(DNA_PADMA_START) : '') + '" target="_blank" rel="noopener"></a>' : '') +
     '<div class="dna-name"></div>' +
+    '<div class="dna-shlok"></div>' +
     '<div class="dna-btns"></div>' +
     '<div class="dna-text"></div>';
   list.appendChild(root);
   _dnaFill(root);
   if (vid) { const w = _dnaWarmUp(list, vid); if (w) w.show(root.querySelector('.dna-player')); }
+  _dnaWarmUp(list, tab === 'padma' ? DNA_VIDEO_ID : DNA_PADMA_VIDEO_ID);
   root.querySelectorAll('.dna-tab').forEach((b) => b.addEventListener('click', () => {
     if (window._dnaTab === b.dataset.t) return;
     window._dnaTab = b.dataset.t;

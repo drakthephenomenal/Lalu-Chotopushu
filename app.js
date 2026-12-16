@@ -25056,7 +25056,7 @@ function renderDashbidhNaamAparadh(list) {
       '<button type="button" class="dna-tab' + (tab === 'narad' ? ' on' : '') + '" data-t="narad"></button>' +
       '<button type="button" class="dna-tab' + (tab === 'padma' ? ' on' : '') + '" data-t="padma"></button>' +
     '</div>' +
-    (tab === 'padma' ? '<div class="dna-ref">Padma Purāṇa (Brahma-khaṇḍa, 25.15–18)</div>' : '') +
+    '<div class="dna-ref">' + (tab === 'padma' ? 'Padma Purāṇa (Brahma-khaṇḍa, 25.15–18)' : 'Nārada Purāṇa (Pūrva-bhāga, 82.22–24)') + '</div>' +
     (vid ? '<div class="dna-player"></div>' +
         '<a class="dna-yt-open" href="https://youtu.be/' + vid + (tab === 'padma' ? '?t=' + Math.floor(DNA_PADMA_START) : '') + '" target="_blank" rel="noopener"></a>' : '') +
     '<div class="dna-name"></div>' +

@@ -31040,6 +31040,7 @@ function _mmCss() {
 }
 function _mmEntryTitle(e) { return e.t || (e.k === "yt" ? "YouTube" : e.k === "file" ? (e.s || "Audio") : "Audio"); }
 function _mmClosePlayer() {
+  try { _mmAudOff(); } catch (_e) {}
   const p = document.getElementById("mmPlayer");
   if (p) {
     if (p._destroy) p._destroy();
@@ -31053,7 +31054,49 @@ function _mmClosePlayer() {
   const b = document.getElementById("lm-mm-btn");
   if (b) b.classList.remove("on");
 }
-async function _mmPlay(stId, entry) {
+// ── Own link / file played as AUDIO: same engine + bottom player bar as Sikshastakam; video mode puts the player at the TOP. ──
+var _mmAud = null;   // { stId, id, had, orig, blobUrl } while a user item plays as audio
+async function _mmAudStart(stId, entry) {
+  _mmClosePlayer();
+  try { _hcjStopAudio(); } catch (_e) {}
+  try { if (typeof closeSevaAudioPlayer === "function") closeSevaAudioPlayer(); } catch (_e) {}
+  if (stId !== _currentStotramId) return;   // only inside the open reader
+  let cfg, blobUrl = "";
+  if (entry.k === "yt") {
+    if (!window.navigator.onLine) { toast(_mmT("YouTube के लिए इंटरनेट चाहिए 🙏", "YouTube-এর জন্য ইন্টারনেট দরকার 🙏")); return; }
+    cfg = { prefix: stId, timed: true, marks: [0], yt: entry.s, url: "", noFollow: true };
+  } else {
+    let src = entry.s;
+    if (entry.k === "file") {
+      let blob = null;
+      try { blob = await StAudioDB.get("my:" + entry.id); } catch (_e) {}
+      if (!blob) { toast(_mmT("फ़ाइल नहीं मिली — फिर से जोड़ें", "ফাইল পাওয়া যায়নি — আবার যোগ করুন")); return; }
+      src = blobUrl = URL.createObjectURL(blob);
+    }
+    cfg = { prefix: stId, timed: true, marks: [0], yt: "", url: src, noFollow: true };
+  }
+  try { if (_hcjWarm[stId]) { _hcjWarm[stId]._destroy(); delete _hcjWarm[stId]; } } catch (_e) {}   // never reuse the built-in song's pre-loaded player
+  _mmAud = { stId: stId, id: entry.id, had: Object.prototype.hasOwnProperty.call(_AUDIO_STOTRAMS, stId), orig: _AUDIO_STOTRAMS[stId], blobUrl: blobUrl };
+  _AUDIO_STOTRAMS[stId] = cfg;
+  try { _hcjRenderPlayer(_verseIdx); } catch (_e) {}
+  if (cfg.yt) _hcjAdoptWarm(true); else _hcjPlayTimed(0);
+  const b = document.getElementById("lm-mm-btn"); if (b) b.classList.add("on");
+}
+function _mmAudOff() {
+  const a = _mmAud; if (!a) return;
+  _mmAud = null;
+  try { if (_hcjAudio && _hcjAudio._timedFor === a.stId) _hcjStopAudio(); } catch (_e) {}
+  if (a.had) _AUDIO_STOTRAMS[a.stId] = a.orig; else delete _AUDIO_STOTRAMS[a.stId];
+  if (a.blobUrl) { try { URL.revokeObjectURL(a.blobUrl); } catch (_e) {} }
+  try {
+    const lmo = document.getElementById("lmo");
+    if (_currentStotramId === a.stId && lmo && lmo.classList.contains("show")) _hcjRenderPlayer(_verseIdx);   // bar goes / built-in bar returns
+  } catch (_e) {}
+  const b = document.getElementById("lm-mm-btn"); if (b) b.classList.remove("on");
+}
+async function _mmPlay(stId, entry, mode) {
+  mode = mode || entry.m || "v";
+  if (mode === "a") return _mmAudStart(stId, entry);
   _mmClosePlayer();
   try { if (typeof _hcjStopAudio === "function") _hcjStopAudio(); } catch (_e) {}            // the built-in recitation stops, theirs starts
   try { if (typeof closeSevaAudioPlayer === "function") closeSevaAudioPlayer(); } catch (_e) {}
@@ -31082,8 +31125,8 @@ async function _mmPlay(stId, entry) {
       (url ? ' <a href="' + escHtml(url) + '" target="_blank" rel="noopener">' + escHtml(_mmT("बाहर खोलें ↗", "বাইরে খুলুন ↗")) + '</a>' : "") + '</div>';
   };
   document.body.appendChild(box);
-  const _bar = document.getElementById("hcj-player-wrap");   // the app's own player bar sits at the bottom: stack above it
-  if (_bar && _bar.offsetHeight) box.style.bottom = (_bar.offsetHeight + 8) + "px";
+  _gpgPlaceTop(box);   // video player sits at the TOP (audio plays in the bottom bar)
+  { const _sz = box.querySelector(".mm-size"); if (_sz) _sz.addEventListener("click", () => { setTimeout(() => _gpgPlaceTop(box), 0); }); }
   if (entry.k === "yt") {
     media.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(entry.s) +
       '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
@@ -31109,6 +31152,13 @@ async function _mmPlay(stId, entry) {
   const b = document.getElementById("lm-mm-btn");
   if (b) b.classList.add("on");
 }
+function _gpgSheetRows(stId) {
+  if (stId !== "gpg") return "";
+  return [0, 1].map((i) => '<div class="mm-item' + (((i === 1 && _mmAud && _mmAud.id === "gpg_v1") || (i === 0 && _mmNow && _mmNow.id === "gpg_v0")) ? ' cur' : '') + '">' +
+    '<button type="button" class="mm-pb mm-gp" data-g="' + i + '">' + (i ? "🎧" : "🎬") + '</button>' +
+    '<div class="mm-it">' + _GPG_NAMES[i] + '<small>' + (i ? "Audio" : "Video") + '</small></div></div>').join("");
+}
+function _mmCur(e) { return (_mmNow && _mmNow.id === e.id) ? "v" : ((_mmAud && _mmAud.id === e.id) ? "a" : ""); }
 function _mmRefreshSheet() { const ov = document.getElementById("mmSheet"); if (ov && ov._render) ov._render(); }
 function _mmOpenSheet(stId, opts) {
   const fromList = !!(opts && opts.fromList);   // opened from the stotram card (not inside the reader)
@@ -31127,6 +31177,7 @@ function _mmOpenSheet(stId, opts) {
     '<input class="mm-in mm-name" type="text" placeholder="' + escHtml(_mmT("नाम (वैकल्पिक)", "নাম (ঐচ্ছিক)")) + '">' +
     '<div class="mm-row"><button type="button" class="mm-btn pri mm-add">➕ ' + escHtml(_mmT("लिंक जोड़ें", "লিঙ্ক যোগ করুন")) + '</button>' +
     '<button type="button" class="mm-btn mm-file">📁 ' + escHtml(_mmT("फ़ाइल चुनें", "ফাইল বাছুন")) + '</button></div>' +
+    '<div class="mm-sub" style="margin:2px 0 6px">' + escHtml(_mmT("हर लिंक के लिए चुनें: 🎬 वीडियो (प्लेयर ऊपर) या 🎧 ऑडियो (प्लेयर नीचे)", "প্রতিটির জন্য বেছে নিন: 🎬 ভিডিও (প্লেয়ার উপরে) বা 🎧 অডিও (প্লেয়ার নিচে)")) + '</div>' +
     '<div class="mm-list"></div></div>';
   const sheet = ov.querySelector(".mm-sheet");
   const urlIn = ov.querySelector(".mm-url"), nameIn = ov.querySelector(".mm-name"), listEl = ov.querySelector(".mm-list");
@@ -31135,14 +31186,15 @@ function _mmOpenSheet(stId, opts) {
     // If the developer's own recitation exists for this stotram (the player bar at the bottom), it is listed first,
     // so the reader picks between it and their own versions in one place. Only one plays at a time.
     const hasBuiltIn = !!(_AUDIO_STOTRAMS[stId] && document.getElementById("hcj-player-wrap"));
-    const biRow = hasBuiltIn
+    const biRow = _gpgSheetRows(stId) + (hasBuiltIn
       ? '<div class="mm-item mm-bi-row' + (_hcjPlaying && !_mmNow ? ' cur' : '') + '"><button type="button" class="mm-pb mm-bi">' + (_hcjPlaying && !_mmNow ? '⏸' : '▶') + '</button>' +
         '<div class="mm-it">🎵 ' + escHtml(_mmT("ऐप का अपना पाठ (डिफ़ॉल्ट)", "অ্যাপের নিজস্ব পাঠ (ডিফল্ট)")) + '<small>' + escHtml(_mmT("नीचे के प्लेयर वाला", "নীচের প্লেয়ারের অডিও")) + '</small></div></div>'
-      : '';
+      : '');
     if (!list.length) { listEl.innerHTML = biRow + '<div class="mm-empty">' + escHtml(_mmT("अभी कुछ नहीं जोड़ा गया", "এখনও কিছু যোগ করা হয়নি")) + '</div>'; return; }
     listEl.innerHTML = biRow + list.map((e, i) =>
-      '<div class="mm-item' + (_mmNow && _mmNow.id === e.id ? ' cur' : '') + '" data-i="' + i + '">' +
-        '<button type="button" class="mm-pb mm-pl">▶</button>' +
+      '<div class="mm-item' + (_mmCur(e) ? ' cur' : '') + '" data-i="' + i + '">' +
+        '<button type="button" class="mm-pb mm-pl" data-m="v" title="' + escHtml(_mmT("वीडियो (ऊपर)", "ভিডিও (উপরে)")) + '">' + (_mmCur(e) === "v" ? "⏹" : "🎬") + '</button>' +
+        '<button type="button" class="mm-pb mm-pl" data-m="a" title="' + escHtml(_mmT("ऑडियो (नीचे)", "অডিও (নিচে)")) + '">' + (_mmCur(e) === "a" ? "⏹" : "🎧") + '</button>' +
         '<div class="mm-it">' + escHtml(_mmEntryTitle(e)) + '<small>' + (e.k === "yt" ? "YouTube" : e.k === "file" ? "📁 " + escHtml(e.s || "") : escHtml(e.s || "")) + '</small></div>' +
         '<button type="button" class="mm-pb mm-del" title="Delete">🗑</button></div>').join("");
   };
@@ -31193,13 +31245,24 @@ function _mmOpenSheet(stId, opts) {
       if (_hcjPlaying) close();
       return;
     }
+    const _gp = ev.target.closest(".mm-gp");
+    if (_gp) {
+      const gi = +_gp.dataset.g;
+      _stPickSave("gpg", "g:" + gi); _stPickSync("gpg", "g:" + gi);
+      if (fromList) { ov.remove(); try { showLyrics("gpg"); } catch (_e) {} return; }
+      close(); _gpgVideo(gi); return;
+    }
     const row = ev.target.closest(".mm-item");
     if (!row || !row.hasAttribute("data-i")) return;
     const list = _mmList(stId), e = list[+row.dataset.i];
     if (!e) return;
-    if (ev.target.closest(".mm-pl")) {
+    const _plb = ev.target.closest(".mm-pl");
+    if (_plb) {
+      const md = _plb.dataset.m === "a" ? "a" : "v";
+      if (!fromList && _mmCur(e) === md) { _mmClosePlayer(); render(); return; }   // tapping the active one stops it
+      e.m = md; _mmSave(stId, list);                                                  // remembered for the card's Open button
       if (fromList) { _stPickSave(stId, "m:" + e.id); ov.remove(); try { showLyrics(stId); } catch (_e) {} return; }
-      await _mmPlay(stId, e); render(); close(); return;
+      await _mmPlay(stId, e, md); render(); close(); return;
     }
     if (ev.target.closest(".mm-del")) {
       if (_mmNow && _mmNow.id === e.id) _mmClosePlayer();
@@ -31215,7 +31278,7 @@ function _mmOpenSheet(stId, opts) {
 // Called whenever a reader opens: makes sure the 🎧 button exists, and stops a player that belongs to another stotram.
 function _mmOnOpen(stId) {
   _mmCss();
-  if (_mmNow && _mmNow.stId !== stId) _mmClosePlayer();
+  if ((_mmNow && _mmNow.stId !== stId) || (_mmAud && _mmAud.stId !== stId)) _mmClosePlayer();
   const sh = document.getElementById("mmSheet"); if (sh) sh.remove();
   const lmd = document.querySelector("#lmo .lmd");
   if (!lmd) return;
@@ -31231,7 +31294,7 @@ function _mmOnOpen(stId) {
   b.title = _mmT("मेरा ऑडियो / वीडियो", "আমার অডিও / ভিডিও");
   b.setAttribute("aria-label", b.title);
   b.onclick = () => _mmOpenSheet(_currentStotramId || stId);
-  b.classList.toggle("on", !!(_mmNow && _mmNow.stId === stId));
+  b.classList.toggle("on", !!((_mmNow && _mmNow.stId === stId) || (_mmAud && _mmAud.stId === stId)));
 }
 function _mmCleanup() {
   _mmClosePlayer();
@@ -31876,14 +31939,10 @@ function _gpgPlaceTop(box) {
 }
 function _gpgVideo(n) {
   if (!window.navigator.onLine) { toast("YouTube-এর জন্য ইন্টারনেট দরকার 🙏"); return; }
-  let box;
-  if (n === 0) {
-    _gpgAudioOff();
-    _mmPlay("gpg", { k: "yt", s: _GPG_VIDEOS[0], id: "gpg_v0", t: "গোপীগীত — " + _GPG_NAMES[0] });
-    box = document.getElementById("mmPlayer");
-  } else {
-    box = _gpgAudioOn();
-  }
+  if (n !== 0) { _gpgAudioOn(); return; }   // audio: bottom player bar only, nothing at the top
+  _gpgAudioOff();
+  _mmPlay("gpg", { k: "yt", s: _GPG_VIDEOS[0], id: "gpg_v0", t: "গোপীগীত — " + _GPG_NAMES[0] }, "v");
+  const box = document.getElementById("mmPlayer");
   if (!box) return;
   const row = document.createElement("div");
   row.style.cssText = "display:flex;gap:6px;margin-top:6px";
@@ -31901,35 +31960,25 @@ function _gpgVideo(n) {
   const size = box.querySelector(".mm-size");
   if (size) size.addEventListener("click", () => { _gpgPlaceTop(box); });
 }
-// Audio only (Indresh ji): same engine + bottom player bar as Sikshastakam (YouTube plays hidden as audio;
-// seek bar, play/pause, loop, background play). The small box at the top only switches Maharaj Sri / Indresh ji.
+// Audio only (Indresh ji): same engine + bottom player bar as Sikshastakam (YouTube plays hidden as audio:
+// seek bar, play/pause, loop, background play). No box at the top. Registered as _mmAud so closing the reader cleans up.
 const _GPG_AUDIO_CFG = function () { return { prefix: "gpg", timed: true, marks: [0], yt: _GPG_VIDEOS[1], url: "", noFollow: true }; };
 function _gpgAudioOff() {
-  if (!_AUDIO_STOTRAMS.gpg) return;
-  delete _AUDIO_STOTRAMS.gpg;
-  try { if (_hcjAudio && _hcjAudio._timedFor === "gpg") _hcjStopAudio(); } catch (_e) {}
-  try {
-    const lmo = document.getElementById("lmo");
-    if (_currentStotramId === "gpg" && lmo && lmo.classList.contains("show")) _hcjRenderPlayer(_verseIdx);   // bar goes away, arrows come back
-  } catch (_e) {}
+  try { _mmAudOff(); } catch (_e) {}
+  if (_AUDIO_STOTRAMS.gpg && _AUDIO_STOTRAMS.gpg.noFollow) {
+    delete _AUDIO_STOTRAMS.gpg;
+    try { if (_hcjAudio && _hcjAudio._timedFor === "gpg") _hcjStopAudio(); } catch (_e) {}
+  }
 }
 function _gpgAudioOn() {
   _mmClosePlayer();
   try { _hcjStopAudio(); } catch (_e) {}
   try { if (typeof closeSevaAudioPlayer === "function") closeSevaAudioPlayer(); } catch (_e) {}
-  _mmCss();
+  _mmAud = { stId: "gpg", id: "gpg_v1", had: false, orig: undefined, blobUrl: "" };
   _AUDIO_STOTRAMS.gpg = _GPG_AUDIO_CFG();
   try { _hcjRenderPlayer(_verseIdx); } catch (_e) {}
   _hcjAdoptWarm(true);   // uses the pre-loaded player, starts inside the tap
-  const box = document.createElement("div");
-  box.id = "mmPlayer";
-  box.className = "mm-player";
-  box.innerHTML = '<div class="mm-ph" style="margin-bottom:0"><span class="mm-pt">🎧 গোপীগীত — ' + _GPG_NAMES[1] + '</span>' +
-    '<button type="button" class="mm-pb mm-x" title="Close">✕</button></div>';
-  box.querySelector(".mm-x").addEventListener("click", () => { _mmClosePlayer(); _mmRefreshSheet(); });
-  box._destroy = _gpgAudioOff;
-  document.body.appendChild(box);   // _mmNow stays null so the bar's own play button never closes this box
-  return box;
+  const b = document.getElementById("lm-mm-btn"); if (b) b.classList.add("on");
 }
 
 // ── Tappable red names inside lyrics (Bhakta Namavali) ──────────────────
@@ -36911,6 +36960,7 @@ function _fmtDateDMY(dateStr) {
       allLines[k].style.setProperty("font-size", value, "important");
     }
     updateLabel("T " + (step + 1) + "/" + STEPS.length);
+    setGlobalSize(step);
   }
 
   function fit() {
@@ -37028,8 +37078,19 @@ function _fmtDateDMY(dateStr) {
   /* Always show "T n/N" for the size in use (manual pick, else device default) -
      even before/without a fit pass, so the pill never stays on "—". */
   function syncLabel() {
-    var st = _manualStep !== null ? _manualStep : deviceDefaultStep();
-    updateLabel("T " + (clampStep(st) + 1) + "/" + STEPS.length);
+    var st = clampStep(_manualStep !== null ? _manualStep : deviceDefaultStep());
+    updateLabel("T " + (st + 1) + "/" + STEPS.length);
+    setGlobalSize(st);
+  }
+  /* The size is ALSO written as one stylesheet rule, so verses that render before/after any fit pass
+     (first open, swipes, re-renders) already have the right size - same as pressing − / + . */
+  function setGlobalSize(step) {
+    try {
+      var el = document.getElementById("lyr-fs-style");
+      if (!el) { el = document.createElement("style"); el.id = "lyr-fs-style"; document.head.appendChild(el); }
+      var css = "#lmo .lyr-line, #lmo .lyr-prose { font-size: " + STEPS[clampStep(step)] + "px !important; }";
+      if (el.textContent !== css) el.textContent = css;
+    } catch (e) {}
   }
   function syncPauseBtn() {
     var btn = document.getElementById("lyr-fs-pause");

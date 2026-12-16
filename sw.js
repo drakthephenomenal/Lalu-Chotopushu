@@ -1,3 +1,5 @@
+// v616: audio mode shows nothing at the top (bottom player bar only); Gopi Geet version switch moved into the reader's 🎧 sheet.
+// v615: text size now applied by a stylesheet rule (first open == manual size); own links/files: play as video (player on top) or audio (bottom bar).
 // v614: every stotram card has an "add your own YouTube / link / audio-video" button just above Open.
 // v613: Dashbidh Naam Aparadh - Hindi source slokas (Narad Puran 22-24, Padma Puran 15-18) with shabdartha + anuvad.
 // v612: text-size pill always shows T n/N; default size 6 (Android/phone) / 10 (iPad); Dashbidh Naam Aparadh tile moved below Divya Darshan.
@@ -527,7 +529,7 @@
 // v586: Auto Drive Backup — daily backup skipped when nothing changed since the last daily backup.
 // v587: Backup List — Back button without reloading, detailed backup info.
 // v588: Auto Drive Backup — newest daily/session backup shared between devices (card + skip checks).
-const CACHE = 'radha-jap-v614';
+const CACHE = 'radha-jap-v616';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

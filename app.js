@@ -24398,6 +24398,7 @@ function renderSt() {
       }
     };
     try { _hcjWarmSet([]); } catch (_e) {}
+    try { _dnaWarmUp(list); } catch (_e) {}
     topGroups.forEach(addTile);
     addHead(_svHi ? '🪔 स्तोत्र' : '🪔 স্তোত্র');
     // "Add Your Stotram" now lives at the very bottom of the S&V page (below #stList in index.html).
@@ -24910,13 +24911,30 @@ function _dnaFill(root) {
     return '<div class="dna-' + b.k + '">' + escHtml(b.t) + '</div>';
   }).join('') : '<div class="dna-soon">…</div>';
 }
-// Autoplay: try with sound; phones that block it get muted autoplay + a "turn sound on" button.
-function _dnaPlayerStart(root) {
-  const fr = root.querySelector('.dna-player iframe');
-  if (!fr) return;
-  let playing = false;
-  const post = (func, args) => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); } catch (_e) {} };
-  const listen = () => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (_e) {} };
+// Like the stotram audio: the player is loaded BEFORE the folder tap, so playVideo runs inside the tap
+// and starts with sound. Moving an iframe reloads it, so it stays in list's parent and is laid over .dna-player.
+var _dnaWarm = null;
+function _dnaWarmUp(list) {
+  const host = list && list.parentNode;
+  if (!host || !window.navigator.onLine) return null;
+  if (_dnaWarm && _dnaWarm.box.parentNode === host) return _dnaWarm;
+  if (_dnaWarm) _dnaWarm.destroy();
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const box = document.createElement('div');
+  const park = () => { box.style.cssText = 'position:absolute;left:-10000px;top:0;width:320px;height:180px;overflow:hidden;z-index:2;border-radius:12px'; };
+  park();
+  const fr = document.createElement('iframe');
+  fr.title = 'Dashbidh Naam Aparadh';
+  fr.allow = 'autoplay; encrypted-media; picture-in-picture';
+  fr.allowFullscreen = true;
+  fr.style.cssText = 'width:100%;height:100%;border:0';
+  box.appendChild(fr);
+  host.appendChild(box);
+  let playing = false, shown = null, timer = 0;
+  const send = (msg) => { try { fr.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (_e) {} };
+  const post = (func, args) => send({ event: 'command', func: func, args: args || [] });
+  const listen = () => send({ event: 'listening', id: 1, channel: 'widget' });
+  const play = () => { post('unMute'); post('setVolume', [100]); post('playVideo'); };
   const onMsg = (e) => {
     if (e.source !== fr.contentWindow) return;
     let d = e.data;
@@ -24925,18 +24943,36 @@ function _dnaPlayerStart(root) {
     const st = d.event === 'onStateChange' ? d.info : (d.info && d.info.playerState);
     if (st === 1) playing = true;
   };
+  const hide = () => { if (!shown) return; shown = null; clearInterval(timer); post('pauseVideo'); park(); };
+  const place = () => {
+    if (!shown) return;
+    if (!shown.isConnected || !shown.getClientRects().length) { hide(); return; }
+    const r = shown.getBoundingClientRect(), h = host.getBoundingClientRect();
+    box.style.left = (r.left - h.left - host.clientLeft + host.scrollLeft) + 'px';
+    box.style.top = (r.top - h.top - host.clientTop + host.scrollTop) + 'px';
+    box.style.width = r.width + 'px';
+    box.style.height = r.height + 'px';
+  };
   window.addEventListener('message', onMsg);
-  fr.addEventListener('load', () => { listen(); post('playVideo'); setTimeout(listen, 700); });
-  const um = root.querySelector('.dna-unmute');
-  if (um) um.addEventListener('click', () => { post('unMute'); post('setVolume', [100]); post('playVideo'); um.style.display = 'none'; });
-  setTimeout(() => {
-    if (playing || !root.isConnected) return;
-    post('mute'); post('playVideo');
-    if (um) um.style.display = '';
-  }, 2500);
-  const t = setInterval(() => {
-    if (!root.isConnected) { window.removeEventListener('message', onMsg); clearInterval(t); }
-  }, 1000);
+  fr.addEventListener('load', () => { listen(); setTimeout(listen, 700); if (shown) play(); });
+  const origin = /^https?:/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
+  fr.src = 'https://www.youtube.com/embed/' + DNA_VIDEO_ID + '?playsinline=1&rel=0&enablejsapi=1' + origin;
+  _dnaWarm = {
+    box: box,
+    show: (slot) => {
+      shown = slot; playing = false;
+      place();
+      play();   // synchronous: still inside the user's tap
+      clearInterval(timer);
+      timer = setInterval(place, 250);
+      // Still blocked (or not loaded yet): start on the next tap, with sound. Never mute.
+      setTimeout(() => {
+        if (!playing && shown === slot) _apArmRetry(() => { if (!playing && shown === slot) play(); });
+      }, 2500);
+    },
+    destroy: () => { hide(); window.removeEventListener('message', onMsg); box.remove(); _dnaWarm = null; },
+  };
+  return _dnaWarm;
 }
 function renderDashbidhNaamAparadh(list) {
   if (!document.getElementById('dna-styles2')) {
@@ -24973,7 +25009,6 @@ function renderDashbidhNaamAparadh(list) {
   const root = document.createElement('div');
   root.id = 'dnaRoot';
   root.dataset.tab = tab;
-  const origin = /^https?:/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
   root.innerHTML =
     '<div class="st-back-row dna-back"></div>' +
     '<div class="dna-tabs">' +
@@ -24981,8 +25016,7 @@ function renderDashbidhNaamAparadh(list) {
       '<button type="button" class="dna-tab' + (tab === 'padma' ? ' on' : '') + '" data-t="padma"></button>' +
     '</div>' +
     (tab === 'narad'
-      ? '<div class="dna-player"><iframe src="https://www.youtube.com/embed/' + DNA_VIDEO_ID + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin + '" title="Dashbidh Naam Aparadh" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>' +
-        '<button type="button" class="dna-unmute" style="display:none"></button></div>' +
+      ? '<div class="dna-player"></div>' +
         '<a class="dna-yt-open" href="https://youtu.be/' + DNA_VIDEO_ID + '" target="_blank" rel="noopener"></a>' +
         '<div class="dna-name"></div>' +
         '<div class="dna-btns"></div>' +
@@ -24990,7 +25024,7 @@ function renderDashbidhNaamAparadh(list) {
       : '<div class="dna-soon">' + escHtml(_dnaL('जल्द ही आ रहा है 🙏', 'শীঘ্রই আসছে 🙏')) + '</div>');
   list.appendChild(root);
   _dnaFill(root);
-  if (tab === 'narad') _dnaPlayerStart(root);
+  if (tab === 'narad') { const w = _dnaWarmUp(list); if (w) w.show(root.querySelector('.dna-player')); }
   root.querySelectorAll('.dna-tab').forEach((b) => b.addEventListener('click', () => {
     if (window._dnaTab === b.dataset.t) return;
     window._dnaTab = b.dataset.t;

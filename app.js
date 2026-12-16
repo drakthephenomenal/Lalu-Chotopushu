@@ -24863,6 +24863,7 @@ function _dnaRaw(lang) {
     .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l !== 'টাইমস্ট্যাম্পসহ বাংলা অনুবাদ');
   const out = (lang === 'hi' && lines.length ? [lines.join(' ')] : lines).map((t) => ({ k: 'p', t: t }));
   if (lang !== 'bn' || !out.length) return out;
+  out.forEach((b, i) => { b.s = window.DNA_SYNC.padma.bn[i]; });
   return [{ k: 'h1', t: 'নাম জপ করার সময় ১০টি অপরাধ — পদ্ম পুরাণ' },
     { k: 'p', t: 'ভিডিও: জানুন দশ প্রকার নামাপরাধ। শ্রী রাজেন্দ্র দাস জী মহারাজ, চ্যানেল: জড়খোর গোধাম' }]
     .concat(out, { k: 'p', t: 'তাহলে এই ১০টি নামাপরাধ:' },
@@ -24894,10 +24895,10 @@ function _dnaBuild(lang, tab) {
     }
     if (!pos.length) { out.push(b); return; }
     const head = b.t.slice(0, pos[0][0]).trim();
-    if (head) out.push({ k: 'p', t: head });
+    if (head) out.push({ k: 'p', t: head, s: b.s });
     pos.forEach((p, j) => {
       const end = j + 1 < pos.length ? pos[j + 1][0] : b.t.length;
-      out.push({ k: 'p', t: b.t.slice(p[0], end).trim(), n: p[1] });
+      out.push({ k: 'p', t: b.t.slice(p[0], end).trim(), n: p[1], s: b.s });
     });
   });
   return out;
@@ -24920,7 +24921,7 @@ function _dnaFill(root) {
   const nm = root.querySelector('.dna-name');
   if (nm) nm.textContent = root.dataset.tab === 'padma' ? DNA_PADMA.name[lang] : (lang === 'hi' ? DNA_NAME_HI : DNA_NAME_BN);
   const sh = root.querySelector('.dna-shlok');
-  if (sh) sh.innerHTML = (root.dataset.tab === 'padma' && lang === 'bn' ? window.DNA_PADMA_SHLOKA || [] : []).map((x) =>
+  if (sh) sh.innerHTML = ((lang === 'bn' && window[root.dataset.tab === 'padma' ? 'DNA_PADMA_SHLOKA' : 'DNA_NARAD_SHLOKA']) || []).map((x) =>
     '<div class="dna-card"><div class="dna-v">' + escHtml(x.v) + '</div><div class="dna-w"><b>শব্দার্থ: </b>' +
     x.w.split(' · ').map((p) => { const i = p.indexOf(' = '); return '<b>' + escHtml(p.slice(0, i)) + '</b> = <span>' + escHtml(p.slice(i + 3)) + '</span>'; }).join(' · ') +
     '</div><div class="dna-a"><b>অনুবাদ: </b>' + escHtml(x.a) + '</div></div>').join('');
@@ -24936,10 +24937,13 @@ function _dnaFill(root) {
   }
   const txt = root.querySelector('.dna-text');
   if (!txt) return;
-  const blocks = _dnaBuild(lang, root.dataset.tab);
+  const blocks = _dnaBuild(lang, root.dataset.tab).map((b) => Object.assign({}, b));
+  _dnaCues(blocks, lang, root.dataset.tab);
+  const at = (s) => (s == null ? '' : ' data-s="' + s + '"');
+  const body = (b) => (b.parts ? b.parts.map((p) => '<span' + at(p.s) + '>' + escHtml(p.t) + '</span>').join(' ') : escHtml(b.t));
   txt.innerHTML = blocks.length ? blocks.map((b) => {
-    if (b.n) return '<div class="dna-p dna-mk" id="dna-mk-' + b.n + '"><span class="dna-num">' + b.n + '.</span>' + escHtml(b.t) + '</div>';
-    return '<div class="dna-' + b.k + '">' + escHtml(b.t) + '</div>';
+    if (b.n) return '<div class="dna-p dna-mk" id="dna-mk-' + b.n + '"' + at(b.s) + '><span class="dna-num">' + b.n + '.</span>' + body(b) + '</div>';
+    return '<div class="dna-' + b.k + '"' + at(b.s) + '>' + body(b) + '</div>';
   }).join('') : '<div class="dna-soon">…</div>';
 }
 // Like the stotram audio: the player is loaded BEFORE the folder tap, so playVideo runs inside the tap
@@ -24974,6 +24978,7 @@ function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_e) { return; } }
     if (!d) return;
     const st = d.event === 'onStateChange' ? d.info : (d.info && d.info.playerState);
+    if (d.info && typeof d.info.currentTime === 'number') _dnaSync(id === DNA_PADMA_VIDEO_ID ? 'padma' : 'narad', d.info.currentTime);
     if (st === 1) { playing = true; if (!sought) { sought = true; post('seekTo', [startAt, true]); } }
   };
   const hide = () => { if (!shown) return; shown = null; clearInterval(timer); post('pauseVideo'); park(); };
@@ -25035,6 +25040,7 @@ function renderDashbidhNaamAparadh(list) {
       '.dna-p{font-size:15px;line-height:1.95;margin:0 0 12px;text-align:left;border-radius:8px}',
       '.dna-num{color:#ffd700;font-size:21px;font-weight:800;margin-right:7px;font-family:"Inter",sans-serif}',
       '.dna-li{font-size:15px;line-height:1.8;margin:0 0 4px;padding-left:10px}',
+      '.dna-now{background:rgba(255,215,0,0.28);border-radius:6px;box-shadow:0 0 0 3px rgba(255,215,0,0.28)}',
       '.dna-flash{animation:dnaFlash 1.6s ease}',
       '@keyframes dnaFlash{0%,60%{background:rgba(255,215,0,0.18)}100%{background:transparent}}',
       '.dna-soon{text-align:center;padding:40px 10px;color:rgba(255,215,0,0.6);font-size:15px}',

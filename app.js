@@ -24450,7 +24450,7 @@ function renderSt() {
   // 32 Seva Aparadh: a language switch only swaps the text, so the video keeps playing.
   if (window._stActiveFolder === 'sva' && !window._svQuery) {
     const _sr = document.getElementById('svaRoot');
-    if (_sr && _sr.parentNode === list) { try { _svaFill(_sr); return; } catch (_e) {} }
+    if (_sr && _sr.parentNode === list && _sr.dataset.tab === (window._svaTab === 'v2' ? 'v2' : 'v1')) { try { _svaFill(_sr); return; } catch (_e) {} }
   }
   list.innerHTML = "";
 
@@ -24590,7 +24590,7 @@ function renderSt() {
       }
     };
     try { _hcjWarmSet([]); } catch (_e) {}
-    try { _dnaWarmUp(list); _dnaWarmUp(list, DNA_PADMA_VIDEO_ID); _dnaWarmUp(list, SVA_VIDEO_ID); } catch (_e) {}
+    try { _dnaWarmUp(list); _dnaWarmUp(list, DNA_PADMA_VIDEO_ID); _dnaWarmUp(list, SVA_VIDEO_ID); _dnaWarmUp(list, SVA_VIDEO_ID2); } catch (_e) {}
     topGroups.forEach(addTile);
     addHead(_svHi ? '🪔 स्तोत्र' : '🪔 স্তোত্র');
     // "Add Your Stotram" now lives at the very bottom of the S&V page (below #stList in index.html).
@@ -25203,7 +25203,7 @@ function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
   const park = () => { box.style.cssText = 'position:absolute;left:-10000px;top:0;width:320px;height:180px;overflow:hidden;z-index:2;border-radius:12px'; };
   park();
   const fr = document.createElement('iframe');
-  fr.title = id === SVA_VIDEO_ID ? '32 Seva Aparadh' : 'Dashbidh Naam Aparadh';
+  fr.title = (id === SVA_VIDEO_ID || id === SVA_VIDEO_ID2) ? '32 Seva Aparadh' : 'Dashbidh Naam Aparadh';
   fr.allow = 'autoplay; encrypted-media; picture-in-picture';
   fr.allowFullscreen = true;
   fr.style.cssText = 'width:100%;height:100%;border:0';
@@ -25222,7 +25222,7 @@ function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_e) { return; } }
     if (!d) return;
     const st = d.event === 'onStateChange' ? d.info : (d.info && d.info.playerState);
-    if (d.info && typeof d.info.currentTime === 'number') { if (id === SVA_VIDEO_ID) _svaSync(d.info.currentTime); else _dnaSync(id === DNA_PADMA_VIDEO_ID ? 'padma' : 'narad', d.info.currentTime); }
+    if (d.info && typeof d.info.currentTime === 'number') { if (id === SVA_VIDEO_ID || id === SVA_VIDEO_ID2) _svaSync(d.info.currentTime); else _dnaSync(id === DNA_PADMA_VIDEO_ID ? 'padma' : 'narad', d.info.currentTime); }
     if (st === 1) { playing = true; if (!sought) { sought = true; post('seekTo', [startAt, true]); } }
   };
   const hide = () => { if (!shown) return; shown = null; clearInterval(timer); post('pauseVideo'); park(); };
@@ -25328,7 +25328,8 @@ function renderDashbidhNaamAparadh(list) {
 // ═══ 32 Seva Aparadh (৩২ সেবা অপরাধ) ═══ SVA_V1 ═════════════════════════════════
 // Sits just below Dashbidh Naam Aparadh. Video + text (Hindi / Bangla by the Settings language);
 // the line being spoken is highlighted. Text lives in sva-text.js (window.SVA_RAW = {hi, bn}).
-const SVA_VIDEO_ID = '4iA32m8vKPw';
+const SVA_VIDEO_ID = '4iA32m8vKPw';    // version 1
+const SVA_VIDEO_ID2 = 'C42ZTViREHw';   // version 2 (text: SVA_RAW2)
 function _svaParse(raw) {
   return String(raw || '').split(/\n\s*\n/).map((par) => par.split('\n').map((l) => {
     const m = l.match(/^\[(\d+):(\d+)\]\s*(.*)$/);
@@ -25349,15 +25350,16 @@ function _svaFill(root) {
   if (back) {
     back.innerHTML = '<button class="st-back-btn">← ' + escHtml(hi ? 'फ़ोल्डर सूची' : 'ফোল্ডার তালিকা') + '</button>' +
       '<span class="st-back-title">' + escHtml(hi ? '32 सेवा अपराध' : '৩২ সেবা অপরাধ') + '</span>';
-    back.querySelector('.st-back-btn').addEventListener('click', () => { window._stActiveFolder = null; renderSt(); });
+    back.querySelector('.st-back-btn').addEventListener('click', () => { window._stActiveFolder = null; window._svaTab = 'v1'; renderSt(); });
   }
-  const um = root.querySelector('.sva-unmute');
-  if (um) um.textContent = hi ? '🔊 आवाज़ चालू करें' : '🔊 শব্দ চালু করুন';
+  const t1 = root.querySelector('[data-t="v1"]'), t2 = root.querySelector('[data-t="v2"]');
+  if (t1) t1.textContent = hi ? 'संस्करण 1' : 'সংস্করণ ১';
+  if (t2) t2.textContent = hi ? 'संस्करण 2' : 'সংস্করণ ২';
   const op = root.querySelector('.sva-yt-open');
   if (op) op.textContent = hi ? 'YouTube पर खोलें ↗' : 'YouTube-এ খুলুন ↗';
   const txt = root.querySelector('.sva-text');
   if (!txt) return;
-  const pars = _svaParse((window.SVA_RAW || {})[hi ? 'hi' : 'bn']);
+  const pars = _svaParse(((root.dataset.tab === 'v2' ? window.SVA_RAW2 : window.SVA_RAW) || {})[hi ? 'hi' : 'bn']);
   txt.innerHTML = '<div class="sva-h1">' + escHtml(hi ? '32 सेवा अपराध' : '৩২ সেবা অপরাধ') + '</div>' +
     (pars.length ? pars.map((par) => '<div class="sva-p">' +
       par.map((x) => '<span data-s="' + x.s + '">' + escHtml(x.t) + '</span>').join(' ') + '</div>').join('') : '<div class="sva-soon">…</div>');
@@ -25368,6 +25370,9 @@ function renderSevaAparadh(list) {
     st.id = 'sva-styles';
     st.textContent = [
       '.sva-player{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,215,0,0.30)}',
+      '.sva-tabs{display:flex;gap:8px;margin:4px 0 14px}',
+      '.sva-tab{flex:1;padding:10px 6px;border-radius:12px;border:1px solid rgba(255,215,0,0.30);background:rgba(255,215,0,0.06);color:rgba(255,215,0,0.75);font-family:"Hind Siliguri",sans-serif;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '.sva-tab.on{background:linear-gradient(135deg,#ffe27a 0%,#ffc107 45%,#e69500 100%);color:#2a1a00;border-color:transparent;box-shadow:0 0 12px rgba(255,200,0,0.4)}',
       '.sva-yt-open{display:block;text-align:right;margin:6px 2px 0;font-size:12px;color:rgba(255,215,0,0.7);text-decoration:none}',
       '.sva-text{margin:16px 0 120px;font-family:"Hind Siliguri",serif;color:rgba(255,255,255,0.92)}',
       '.sva-h1{font-size:19px;font-weight:700;line-height:1.5;color:#ffd700;margin:6px 0 10px}',
@@ -25380,17 +25385,32 @@ function renderSevaAparadh(list) {
   }
   try { if (typeof closeSevaAudioPlayer === 'function') closeSevaAudioPlayer(); } catch (_e) {}
   try { ddAudioStop(); } catch (_e) {}
+  const tab = window._svaTab === 'v2' ? 'v2' : 'v1';
+  window._svaTab = tab;
+  const vid = tab === 'v2' ? SVA_VIDEO_ID2 : SVA_VIDEO_ID;
   const root = document.createElement('div');
   root.id = 'svaRoot';
+  root.dataset.tab = tab;
   root.innerHTML =
     '<div class="st-back-row sva-back"></div>' +
+    '<div class="sva-tabs">' +
+      '<button type="button" class="sva-tab' + (tab === 'v1' ? ' on' : '') + '" data-t="v1"></button>' +
+      '<button type="button" class="sva-tab' + (tab === 'v2' ? ' on' : '') + '" data-t="v2"></button>' +
+    '</div>' +
     '<div class="sva-player"></div>' +
-    '<a class="sva-yt-open" href="https://youtu.be/' + SVA_VIDEO_ID + '" target="_blank" rel="noopener"></a>' +
+    '<a class="sva-yt-open" href="https://youtu.be/' + vid + '" target="_blank" rel="noopener"></a>' +
     '<div class="sva-text"></div>';
   list.appendChild(root);
   _svaFill(root);
-  const w = _dnaWarmUp(list, SVA_VIDEO_ID);
+  const w = _dnaWarmUp(list, vid);
   if (w) w.show(root.querySelector('.sva-player'));
+  _dnaWarmUp(list, tab === 'v2' ? SVA_VIDEO_ID : SVA_VIDEO_ID2);
+  root.querySelectorAll('.sva-tab').forEach((b) => b.addEventListener('click', () => {
+    if (window._svaTab === b.dataset.t) return;
+    window._svaTab = b.dataset.t;
+    renderSt();
+    try { list.scrollIntoView({ block: 'start' }); } catch (_e) {}
+  }));
   _dnaWarmUp(list, DNA_VIDEO_ID);
   _dnaWarmUp(list, DNA_PADMA_VIDEO_ID);
 }

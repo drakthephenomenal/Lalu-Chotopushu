@@ -1,3 +1,4 @@
+// v642: Side-positioned photo upload buttons; uploads start in the selected upper-side area.
 // v617: S&V Dashbidh Naam Aparadh Padma Puran shloka 17 term updated to সন্মানাপরাধঃ with revised Bengali meaning.
 // v616: audio mode shows nothing at the top (bottom player bar only); Gopi Geet version switch moved into the reader's 🎧 sheet.
 // v615: text size now applied by a stylesheet rule (first open == manual size); own links/files: play as video (player on top) or audio (bottom bar).
@@ -963,5 +964,3 @@ self.addEventListener('message', (event) => {
 });
 
 // v641: Reordered Brahma–Madhva–Gaudiya stotram list; ISKCON items grouped at the bottom.
-
-// v642: Added Narottam Das Thakur and Bhaktivinod Thakur author portraits to their S&V stotram cards.

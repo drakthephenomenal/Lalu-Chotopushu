@@ -3226,14 +3226,6 @@ body.naam-bn #naamLangBtnSa{opacity:0.55;}
   animation:none !important; opacity:.9 !important; filter:none !important;
 }
 
-/* A photo whose own ✅ was tapped is saved and visually finished, while the
-   remaining photos keep their edit outlines and controls. */
-.tz.photo-edit-mode .photo-committed{
-  outline:none !important; outline-offset:0 !important;
-  pointer-events:none !important; cursor:default !important;
-  opacity:1 !important; filter:none !important;
-}
-
 .photo-edit-handle{
   position:absolute; width:16px; height:16px; z-index:41;
   background:#4A90E2; border:2px solid #fff; border-radius:50%;
@@ -3296,12 +3288,14 @@ body.naam-bn #naamLangBtnSa{opacity:0.55;}
 }
 /* ➕ add-photo button (edit mode only) and user-added photos */
 .photo-add-btn{
-  position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:42;
-  padding:5px 12px; border-radius:16px; font-size:12px; font-weight:700; line-height:1.2;
-  background:rgba(6,13,31,0.85); color:#FFD700; border:1.5px solid #FFD700;
+  position:absolute; top:50%; z-index:42;
+  padding:7px 10px; border-radius:16px; font-size:12px; font-weight:700; line-height:1.2;
+  background:rgba(6,13,31,0.9); color:#FFD700; border:1.5px solid #FFD700;
   box-shadow:0 2px 8px rgba(0,0,0,0.5); cursor:pointer; touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
+  -webkit-tap-highlight-color:transparent; transform:translateY(-50%);
 }
+.photo-add-btn-left{left:8px;}
+.photo-add-btn-right{right:8px;}
 .photo-add-btn:active{background:rgba(255,215,0,0.35);}
 .tz .extra-wm{
   position:absolute; top:28%; left:50%; transform:translateX(-50%);

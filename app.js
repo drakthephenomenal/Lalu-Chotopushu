@@ -81,7 +81,7 @@ function _persistDeviceLayout() {
     const key = _deviceLayoutKey();
     const entry = Object.assign({}, App.S.deviceLayouts[key] || {});
     entry.textScale = (window._japTextPrefs && window._japTextPrefs.scale) || 1;
-    entry.photos = Object.assign({}, window._japPhotoTransforms || {});
+    entry.photos = Object.assign({}, (typeof window._photoPersistView === "function") ? window._photoPersistView() : (window._japPhotoTransforms || {}));
     App.S.deviceLayouts[key] = entry;
     App.save();
   } catch (_e) {}
@@ -3501,13 +3501,13 @@ const App = {
       if (!box) return;
       if (box.getAttribute("data-scr-mode") !== actMode) box.setAttribute("data-scr-mode", actMode);
       const lbl = box.querySelector(".timer-box-lbl");
-      const want = actMode === "session" ? "Actual · Session" : "Today Actual Jap";
+      const want = actMode === "session" ? "Jap Time · Session" : "Jap Time Today";
       if (lbl && lbl.textContent !== want) lbl.textContent = want;
     });
     // Session box: session time  <->  Session Q (seconds per name chanted this session; "—" until a name is chanted)
     const sMode = this._sessMode === "q" ? "q" : "timer";
     const sSec = this._actSessionSec || 0, sN = this._sessNames || 0;
-    const qTxt = sN > 0 && sSec > 0 ? (sSec / sN).toFixed(2) + "s" : "—";
+    const qTxt = sN > 0 && sSec > 0 ? (sSec / sN).toFixed(2) + " s/name" : "—";
     [["timerDisplay", "timerSessQ"], ["n28SessionDisplay", "n28SessQ"]].forEach(([tid, qid]) => {
       const te = document.getElementById(tid), qe = document.getElementById(qid);
       if (!te || !qe) return;
@@ -3520,7 +3520,7 @@ const App = {
       const attr = showQ ? "session" : "today";
       if (box.getAttribute("data-scr-mode") !== attr) box.setAttribute("data-scr-mode", attr);
       const lbl = box.querySelector(".timer-box-lbl");
-      const want = showQ ? "Session Q" : "Session";
+      const want = showQ ? "Pace · Sec/Name" : "Session Clock";
       if (lbl && lbl.textContent !== want) lbl.textContent = want;
     });
     // Mirror the SESSION timer (identical to main jap Session display) on 28 Names tab
@@ -3593,7 +3593,7 @@ const App = {
       if (box) {
         box.setAttribute("data-scr-mode", mode);
         const lbl = box.querySelector(".timer-box-lbl");
-        if (lbl) lbl.textContent = mode === "session" ? "Screen · Session" : "Screen Time";
+        if (lbl) lbl.textContent = mode === "session" ? "Screen · Session" : "Screen Today";
       }
     });
   },
@@ -38439,7 +38439,8 @@ function renderLeaderboard(docs, period) {
       if (total28Cyc > 0) tParts.push(total28Cyc + 'C');
       totalStr += ' (' + tParts.join(', ') + ')';
     }
-    if (d.timeScore > 0) totalStr += ' ⏱ ' + _histFmtSec(d.timeScore);
+    // ⏱ = actual jap time + stotram reading time (cumulative); 📖 below still shows the stotram part on its own
+    if ((d.timeScore || 0) + (d._padSec || 0) > 0) totalStr += ' ⏱ ' + _histFmtSec((d.timeScore || 0) + (d._padSec || 0));
     if (d._padSec > 0) totalStr += ' · 📖' + _histFmtSec(d._padSec);
     if (d.streak > 0) totalStr += ' 🔥' + d.streak + 'd';
     // Screen Time + Efficiency (E) — always TODAY's efficiency regardless of
@@ -39401,22 +39402,164 @@ function loadPhotoTransforms() {
   } catch (e) { return {}; }
 }
 function savePhotoTransformsToStorage() {
-  try { localStorage.setItem(JAP_PHOTO_TRANSFORM_STORE_KEY, JSON.stringify(window._japPhotoTransforms || {})); } catch (e) {}
+  try { localStorage.setItem(JAP_PHOTO_TRANSFORM_STORE_KEY, JSON.stringify(window._photoPersistView ? window._photoPersistView() : (window._japPhotoTransforms || {}))); } catch (e) {}
   if (typeof _persistDeviceLayout === "function") _persistDeviceLayout();
 }
 window._japPhotoTransforms = loadPhotoTransforms();
 window.japPhotoEditMode = false;
 
+// ── Per-photo ✅ save: a photo that has been moved / resized / cropped / reset
+// (but not yet saved) is "dirty" — its centre ✋ turns into ✅. Tapping the ✅
+// saves just that photo. Only saved state is ever written to storage/cloud.
+window._photoDirty = {};   // key -> true while changed but not yet saved
+window._photoSaved = {};   // snapshot of the last saved layout
+function _photoClone(o) { return JSON.parse(JSON.stringify(o || {})); }
+window._photoPersistView = function() {
+  const out = Object.assign({}, window._japPhotoTransforms || {});
+  Object.keys(window._photoDirty || {}).forEach(k => {
+    if (window._photoSaved && Object.prototype.hasOwnProperty.call(window._photoSaved, k)) out[k] = _photoClone(window._photoSaved[k]);
+    else delete out[k];
+  });
+  return out;
+};
+function _setHandTick(hand, on) {
+  if (!hand) return;
+  hand.classList.toggle('tick', !!on);
+  hand.textContent = on ? '✅' : '✋';
+  hand.title = on ? 'Tap to save this photo (drag to keep moving)' : 'Drag to move this photo';
+}
+function _photoMarkDirty(key) {
+  if (!window.japPhotoEditMode) return;
+  window._photoDirty[key] = true;
+  _setHandTick(document.querySelector('.photo-hand[data-key="' + key + '"]'), true);
+}
+function _userApply(key) { _photoMarkDirty(key); applyPhotoTransform(key); }
+window._photoSaveOne = function(key) {
+  window._photoSaved[key] = _photoClone(window._japPhotoTransforms[key] || { x: 0, y: 0, scale: 1 });
+  delete window._photoDirty[key];
+  savePhotoTransformsToStorage();
+  _setHandTick(document.querySelector('.photo-hand[data-key="' + key + '"]'), false);
+  if (typeof toast === 'function') toast('Photo saved ✅');
+};
+
+// ── Extra photos the user adds by hand (stored on this device in IndexedDB) ──
+const JAP_EXTRA_LIST_KEY = 'japExtraPhotos';
+const JAP_EXTRA_MAX = 10;
+function _japExtraIds() {
+  try { const a = JSON.parse(localStorage.getItem(JAP_EXTRA_LIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function _japExtraSaveIds(ids) { try { localStorage.setItem(JAP_EXTRA_LIST_KEY, JSON.stringify(ids)); } catch (e) {} }
+function _photoConf(key) {
+  if (PHOTO_CONFIG[key]) return PHOTO_CONFIG[key];
+  if (typeof key === 'string' && key.indexOf('x_') === 0) return { id: 'japExtra_' + key.slice(2), extra: true };
+  return null;
+}
+function _photoKeys() { return JAP_PHOTO_KEYS.concat(_japExtraIds().map(id => 'x_' + id)); }
+function _japExtraMakeEl(id, dataUrl) {
+  const tz = document.getElementById('tz');
+  if (!tz) return null;
+  let el = document.getElementById('japExtra_' + id);
+  if (!el) {
+    el = document.createElement('img');
+    el.id = 'japExtra_' + id;
+    el.className = 'extra-wm';
+    el.alt = ''; el.draggable = false;
+    el.setAttribute('aria-hidden', 'true');
+    tz.appendChild(el);
+  }
+  if (dataUrl) el.src = dataUrl;
+  return el;
+}
+window.japExtraInit = async function() {
+  const ids = _japExtraIds();
+  for (const id of ids) {
+    try {
+      const data = await PhotosDB.get('japExtra_' + id);
+      if (data) _japExtraMakeEl(id, data);
+    } catch (e) {}
+  }
+  if (typeof applyAllPhotoTransforms === 'function') applyAllPhotoTransforms();
+};
+function _japExtraDownscale(file, cb) {
+  const rd = new FileReader();
+  rd.onerror = () => cb(null);
+  rd.onload = () => {
+    const img = new Image();
+    img.onerror = () => cb(null);
+    img.onload = () => {
+      const MAX = 900;
+      const sc = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const keepAlpha = /png|webp|gif/i.test(file.type || '');
+      try { cb(c.toDataURL(keepAlpha ? 'image/png' : 'image/jpeg', 0.9)); } catch (e) { cb(null); }
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+window.japExtraPickPhoto = function() {
+  if (_japExtraIds().length >= JAP_EXTRA_MAX) {
+    if (typeof toast === 'function') toast('Maximum ' + JAP_EXTRA_MAX + ' extra photos — remove one with 🗑 first');
+    return;
+  }
+  let inp = document.getElementById('japExtraFileInput');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'japExtraFileInput';
+    inp.style.display = 'none';
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      inp.value = '';
+      if (!f) return;
+      _japExtraDownscale(f, async (dataUrl) => {
+        if (!dataUrl) { if (typeof toast === 'function') toast('Could not read that photo'); return; }
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        try { await PhotosDB.put('japExtra_' + id, dataUrl); } catch (e) {
+          if (typeof toast === 'function') toast('Could not store the photo'); return;
+        }
+        const ids = _japExtraIds(); ids.push(id); _japExtraSaveIds(ids);
+        _japExtraMakeEl(id, dataUrl);
+        const key = 'x_' + id;
+        window._japPhotoTransforms[key] = { x: 0, y: 0, scale: 1 };
+        window._photoSaved[key] = { x: 0, y: 0, scale: 1 };
+        applyPhotoTransform(key);
+        savePhotoTransformsToStorage();
+        if (window.japPhotoEditMode) renderPhotoEditHandles();
+        if (typeof toast === 'function') toast('Photo added — drag ✋ to place it, then tap ✅ to save 🖼️');
+      });
+    });
+    document.body.appendChild(inp);
+  }
+  inp.click();
+};
+window.japExtraRemove = async function(key) {
+  const id = String(key).slice(2);
+  if (!confirm('Remove this photo from the Jap display?')) return;
+  _japExtraSaveIds(_japExtraIds().filter(x => x !== id));
+  const el = document.getElementById('japExtra_' + id);
+  if (el) el.remove();
+  try { await PhotosDB.del('japExtra_' + id); } catch (e) {}
+  delete window._japPhotoTransforms[key];
+  delete window._photoSaved[key];
+  delete window._photoDirty[key];
+  savePhotoTransformsToStorage();
+  renderPhotoEditHandles();
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => window.japExtraInit());
+else setTimeout(() => window.japExtraInit(), 0);
+
 // Re-apply a single photo's saved scale/x/y on top of its base CSS transform
 // (rv-wm and cm-wm are horizontally centered via translateX(-50%) in CSS,
 // so that base transform must be kept and the custom part appended after it).
 window.applyPhotoTransform = function(key) {
-  const conf = PHOTO_CONFIG[key];
+  const conf = _photoConf(key);
   if (!conf) return;
   const el = document.getElementById(conf.id);
   if (!el) return;
   const t = Object.assign({ x: 0, y: 0, scale: 1 }, window._japPhotoTransforms[key]);
-  const base = (key === 'rv' || key === 'cm' || key === 'gopeshwar' || key === 'hdDeity' || key === 'nimbark' || key === 'vallabh' || key === 'ramanandi' || key === 'ramanuj') ? 'translateX(-50%) ' : '';
+  const base = (key.indexOf('x_') === 0 || key === 'rv' || key === 'cm' || key === 'gopeshwar' || key === 'hdDeity' || key === 'nimbark' || key === 'vallabh' || key === 'ramanandi' || key === 'ramanuj') ? 'translateX(-50%) ' : '';
   el.style.transform = `${base}translate(${t.x}px, ${t.y}px) scale(${t.scale})`;
   const cr = t.crop;
   el.style.clipPath = (cr && (cr.t || cr.r || cr.b || cr.l))
@@ -39425,11 +39568,11 @@ window.applyPhotoTransform = function(key) {
   if (window.japPhotoEditMode && window._repositionPhotoCtl) window._repositionPhotoCtl(key);
 };
 window.applyAllPhotoTransforms = function() {
-  JAP_PHOTO_KEYS.forEach(applyPhotoTransform);
+  _photoKeys().forEach(applyPhotoTransform);
 };
 
 window.clearPhotoEditHandles = function() {
-  document.querySelectorAll('.photo-edit-handle, .photo-edit-reset, .photo-ctl, .photo-hand, .photo-arrow').forEach(h => h.remove());
+  document.querySelectorAll('.photo-edit-handle, .photo-edit-reset, .photo-ctl, .photo-hand, .photo-arrow, .photo-add-btn').forEach(h => h.remove());
 };
 
 function _attachPhotoMoveHandlers(el, key) {
@@ -39446,7 +39589,7 @@ function _attachPhotoMoveHandlers(el, key) {
     if (!dragging) return;
     const dx = e.clientX - startX, dy = e.clientY - startY;
     window._japPhotoTransforms[key] = Object.assign({}, startT, { x: startT.x + dx, y: startT.y + dy });
-    applyPhotoTransform(key);
+    _userApply(key);
   };
   const end = () => {
     if (!dragging) return;
@@ -39461,7 +39604,7 @@ function _attachPhotoResizeHandlers(handleEl, key) {
   let centerX = 0, centerY = 0, startDist = 1, startScale = 1;
   handleEl.onpointerdown = (e) => {
     e.preventDefault(); e.stopPropagation();
-    const conf = PHOTO_CONFIG[key];
+    const conf = _photoConf(key);
     const el = document.getElementById(conf.id);
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -39476,7 +39619,7 @@ function _attachPhotoResizeHandlers(handleEl, key) {
       scale = Math.max(0.3, Math.min(3, scale));
       const t = Object.assign({ x: 0, y: 0, scale: 1 }, window._japPhotoTransforms[key]);
       window._japPhotoTransforms[key] = Object.assign({}, t, { scale });
-      applyPhotoTransform(key);
+      _userApply(key);
     };
     handleEl.onpointerup = handleEl.onpointercancel = () => {
       handleEl.onpointermove = null;
@@ -39510,7 +39653,7 @@ function _photoVisibleRect(el, key) {
 function _attachPhotoCropHandlers(handleEl, key, pos) {
   handleEl.onpointerdown = (e) => {
     e.preventDefault(); e.stopPropagation();
-    const conf = PHOTO_CONFIG[key];
+    const conf = _photoConf(key);
     const el = document.getElementById(conf.id);
     if (!el) return;
     const fr = el.getBoundingClientRect();
@@ -39527,7 +39670,7 @@ function _attachPhotoCropHandlers(handleEl, key, pos) {
       if (pos.includes('s')) c.b = Math.max(0, Math.min(1 - c0.t - PHOTO_CROP_MIN_LEFT, c0.b - dy));
       const t = Object.assign({ x: 0, y: 0, scale: 1 }, window._japPhotoTransforms[key]);
       window._japPhotoTransforms[key] = Object.assign({}, t, { crop: c });
-      applyPhotoTransform(key);
+      _userApply(key);
     };
     handleEl.onpointerup = handleEl.onpointercancel = () => { handleEl.onpointermove = null; };
   };
@@ -39537,12 +39680,12 @@ function _photoScaleBy(key, factor) {
   const t = Object.assign({ x: 0, y: 0, scale: 1 }, window._japPhotoTransforms[key]);
   const scale = Math.max(PHOTO_SCALE_MIN, Math.min(PHOTO_SCALE_MAX, t.scale * factor));
   window._japPhotoTransforms[key] = Object.assign({}, t, { scale });
-  applyPhotoTransform(key);
+  _userApply(key);
 }
 
 window._repositionPhotoCtl = function(key) {
   const tz = document.getElementById('tz');
-  const conf = PHOTO_CONFIG[key];
+  const conf = _photoConf(key);
   const el = conf && document.getElementById(conf.id);
   const ctl = tz && tz.querySelector(`.photo-ctl[data-key="${key}"]`);
   const hand = tz && tz.querySelector(`.photo-hand[data-key="${key}"]`);
@@ -39603,20 +39746,28 @@ function _bindHoldRepeat(btn, step) {
 }
 
 function _attachHandDrag(hand, key) {
-  let dragging = false, sx = 0, sy = 0, st = null;
+  let dragging = false, moved = false, sx = 0, sy = 0, st = null;
   hand.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation();
-    dragging = true; sx = e.clientX; sy = e.clientY;
+    dragging = true; moved = false; sx = e.clientX; sy = e.clientY;
     st = Object.assign({ x: 0, y: 0, scale: 1 }, window._japPhotoTransforms[key]);
     hand.classList.add('dragging');
     try { hand.setPointerCapture(e.pointerId); } catch (err) {}
   });
   hand.addEventListener('pointermove', e => {
     if (!dragging) return;
-    window._japPhotoTransforms[key] = Object.assign({}, st, { x: st.x + e.clientX - sx, y: st.y + e.clientY - sy });
-    applyPhotoTransform(key);
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) < 5) return;   // small wobble = a tap
+    moved = true;
+    window._japPhotoTransforms[key] = Object.assign({}, st, { x: st.x + dx, y: st.y + dy });
+    _userApply(key);
   });
-  const end = () => { dragging = false; hand.classList.remove('dragging'); };
+  const end = (e) => {
+    if (!dragging) return;
+    dragging = false; hand.classList.remove('dragging');
+    // A plain tap on the ✅ saves this photo
+    if (!moved && e && e.type === 'pointerup' && window._photoDirty[key]) window._photoSaveOne(key);
+  };
   hand.addEventListener('pointerup', end);
   hand.addEventListener('pointercancel', end);
   ['touchstart', 'mousedown'].forEach(ev => hand.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
@@ -39626,8 +39777,8 @@ window.renderPhotoEditHandles = function() {
   clearPhotoEditHandles();
   const tz = document.getElementById('tz');
   if (!tz) return;
-  JAP_PHOTO_KEYS.forEach(key => {
-    const conf = PHOTO_CONFIG[key];
+  _photoKeys().forEach(key => {
+    const conf = _photoConf(key);
     const el = document.getElementById(conf.id);
     if (!el || getComputedStyle(el).display === 'none') return;
     const r = el.getBoundingClientRect();
@@ -39641,6 +39792,7 @@ window.renderPhotoEditHandles = function() {
     hand.textContent = '✋';
     hand.title = 'Drag to move this photo';
     _attachHandDrag(hand, key);
+    if (window._photoDirty[key]) _setHandTick(hand, true);
     tz.appendChild(hand);
 
     // 8 resize arrows: 4 corners + middle of each side (drag out = larger, drag in = smaller)
@@ -39682,13 +39834,28 @@ window.renderPhotoEditHandles = function() {
       e.stopPropagation();
       window._japPhotoTransforms[key] = { x: 0, y: 0, scale: 1 };
       window._photoCropKeys[key] = false;
-      applyPhotoTransform(key);
+      _userApply(key);
       renderPhotoEditHandles();
     });
     ctl.append(cropBtn, reset);
+    if (key.indexOf('x_') === 0) {
+      const del = _makeCtlBtn('🗑', 'Remove this photo', 'reset');
+      del.addEventListener('click', e => { e.stopPropagation(); window.japExtraRemove(key); });
+      ctl.append(del);
+    }
     tz.appendChild(ctl);
     window._repositionPhotoCtl(key);
   });
+
+  // ➕ Add an extra photo to the Jap display (top-centre, only in edit mode)
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'photo-add-btn';
+  add.textContent = '➕ Photo';
+  add.title = 'Add a photo to the Jap display';
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => add.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  add.addEventListener('click', e => { e.stopPropagation(); window.japExtraPickPhoto(); });
+  tz.appendChild(add);
 };
 
 // Tap the gear icon: first tap enters edit mode (✋ to move, edge/corner arrows to resize,
@@ -39700,18 +39867,29 @@ window.togglePhotoEditMode = function(e) {
   if (!tz) return;
   if (!window.japPhotoEditMode) {
     window.japPhotoEditMode = true;
+    window._photoSaved = _photoClone(window._japPhotoTransforms);
+    window._photoDirty = {};
     tz.classList.add('photo-edit-mode');
     if (btn) btn.classList.add('active');
     renderPhotoEditHandles();
-    if (typeof toast === 'function') toast('Use ✋ to move the photo, drag any arrow to resize it 🖼️');
+    if (typeof toast === 'function') toast('Move ✋ / resize with arrows — a ✅ appears on a changed photo; tap it to save 🖼️');
   } else {
+    // Leaving edit mode: only photos whose ✅ was tapped stay saved;
+    // anything changed but not ticked goes back to its last saved layout.
+    const unsaved = Object.keys(window._photoDirty || {});
+    unsaved.forEach(k => {
+      if (Object.prototype.hasOwnProperty.call(window._photoSaved, k)) window._japPhotoTransforms[k] = _photoClone(window._photoSaved[k]);
+      else delete window._japPhotoTransforms[k];
+    });
+    window._photoDirty = {};
     window.japPhotoEditMode = false;
     window._photoCropKeys = {};
     tz.classList.remove('photo-edit-mode');
     if (btn) btn.classList.remove('active');
     clearPhotoEditHandles();
+    applyAllPhotoTransforms();
     savePhotoTransformsToStorage();
-    if (typeof toast === 'function') toast('Photo layout saved 🙏');
+    if (typeof toast === 'function') toast(unsaved.length ? unsaved.length + ' unsaved change(s) discarded — tap ✅ on a photo to save it' : 'Done 🙏');
   }
 };
 
@@ -45264,8 +45442,8 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
     attach("n28ScreenTimeDisplay", scrMode, scrToggle, "Tap or swipe: today / this session");
     attach("timerToday2", actMode, actToggle, "Tap or swipe: today / this session");
     attach("n28TotalTimer", actMode, actToggle, "Tap or swipe: today / this session");
-    attach("timerDisplay", sesMode, sesToggle, "Tap or swipe: session time / Session Q");
-    attach("n28SessionDisplay", sesMode, sesToggle, "Tap or swipe: session time / Session Q");
+    attach("timerDisplay", sesMode, sesToggle, "Tap or swipe: session clock / Pace (sec per name)");
+    attach("n28SessionDisplay", sesMode, sesToggle, "Tap or swipe: session clock / Pace (sec per name)");
     App.updateScreenTimeDisplay(); App.updateTimerToday();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();

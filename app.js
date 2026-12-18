@@ -23996,7 +23996,7 @@ function _svVerseSearch(words, groups, scoped, activeKey) {
   res.building = !vi.done;
   const gOf = {};
   groups.forEach((g) => {
-    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd' || g.key === 'dna') return;
+    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd' || g.key === 'dna' || g.key === 'sva') return;
     if (scoped && g.key !== activeKey) return;
     (g.items || []).forEach((st) => { if (st && !st.__head && st.id && !gOf[st.id]) gOf[st.id] = { st: st, g: g }; });
   });
@@ -24077,7 +24077,7 @@ function _svRenderSearch(list, groups, activeKey, folderTitle) {
     });
   }
   groups.forEach((g) => {
-    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd' || g.key === 'dna') return;
+    if (g.key === 'videos' || g.key === 'rjbj' || g.key === 'dd' || g.key === 'dna' || g.key === 'sva') return;
     if (scoped && g.key !== activeKey) return;
     (g.items || []).forEach((st) => {
       if (!st || st.__head || !st.id || seen[st.id]) return;
@@ -24447,6 +24447,11 @@ function renderSt() {
     const _dr = document.getElementById('dnaRoot');
     if (_dr && _dr.parentNode === list && _dr.dataset.tab === window._dnaTab) { try { _dnaFill(_dr); return; } catch (_e) {} }
   }
+  // 32 Seva Aparadh: a language switch only swaps the text, so the video keeps playing.
+  if (window._stActiveFolder === 'sva' && !window._svQuery) {
+    const _sr = document.getElementById('svaRoot');
+    if (_sr && _sr.parentNode === list) { try { _svaFill(_sr); return; } catch (_e) {} }
+  }
   list.innerHTML = "";
 
   // "Stotram Tracker" title + "Add Your Stotram" box don't apply inside
@@ -24458,7 +24463,7 @@ function renderSt() {
   // view too — no jap-counter tracker / add-stotram box there either.
   const inSeva = window._stActiveFolder === 'rv' && !!window._stSevaOpen;
   const inVed = window._stActiveFolder === 'rv' && !!window._stVedOpen;
-  const inDna = window._stActiveFolder === 'dna';   // Dashbidh Naam Aparadh: reading + video page
+  const inDna = window._stActiveFolder === 'dna' || window._stActiveFolder === 'sva';   // Dashbidh Naam Aparadh / 32 Seva Aparadh: reading + video page
   if (trackerTitle) trackerTitle.style.display = (inVideos || inSeva || inVed || inDna) ? 'none' : '';
   // Rasik / Bhakta photo gallery (folder 'rjbj'): no Add-Your-Stotram box there.
   const inRjbj = window._stActiveFolder === 'rjbj';
@@ -24506,6 +24511,7 @@ function renderSt() {
   // Krishna / Shiv follow, then Kazi Najrul, then Useful Videos+ Links at the very bottom. To re-sort, just re-order the lines below.
   const FOLDERS = [
     { key: 'dna',     title: 'দশবিধ নামাপরাধ', titleHi: 'दशविध नामापराध', icon: '📿' },
+    { key: 'sva',     title: '৩২ সেবা অপরাধ', titleHi: '32 सेवा अपराध', icon: '🙏' },
     { key: 'rv',      title: 'রাধা বল্লভ সম্প্রদায়', titleHi: 'राधावल्लभ सम्प्रदाय', icon: '🪷', img: ST_FOLDER_ICON_IMG.rv },
     { key: 'hd',      title: 'হরিদাসী সম্প্রদায়', titleHi: 'हरिदासी सम्प्रदाय', icon: '🪕', img: 'sampraday/tilaks/haridashi.png' },
     { key: 'nb',      title: 'নিম্বার্ক (কুমার / হংস) সম্প্রদায়', titleHi: 'निम्बार्क (कुमार / हंस) सम्प्रदाय', icon: '🎶', img: 'sampraday/tilaks/nimbark.png' },
@@ -24544,7 +24550,7 @@ function renderSt() {
   if (!activeKey) {
     // S&V order: 1) Rasik/Vaishnav/Bhakta & Sant Darshan  2) Divya Darshan
     // (Useful Videos+ Links sits at the very bottom)  — a "Stotrams" headline with all stotram folders under it.
-    const TOP_ORDER = ['rjbj', 'dd', 'dna'];   // Rasik/Bhakta darshan, Divya Darshan, Dashbidh Naam Aparadh
+    const TOP_ORDER = ['rjbj', 'dd', 'dna', 'sva'];   // Rasik/Bhakta darshan, Divya Darshan, Dashbidh Naam Aparadh, 32 Seva Aparadh
     const topGroups = TOP_ORDER.map((k) => groups.find((g) => g.key === k)).filter(Boolean);
     const stotramGroups = groups.filter((g) => TOP_ORDER.indexOf(g.key) === -1);
     { const _vi = stotramGroups.findIndex((g) => g.key === 'videos'); if (_vi > -1) stotramGroups.push(stotramGroups.splice(_vi, 1)[0]); }   // Useful Videos+ Links always last
@@ -24584,7 +24590,7 @@ function renderSt() {
       }
     };
     try { _hcjWarmSet([]); } catch (_e) {}
-    try { _dnaWarmUp(list); _dnaWarmUp(list, DNA_PADMA_VIDEO_ID); } catch (_e) {}
+    try { _dnaWarmUp(list); _dnaWarmUp(list, DNA_PADMA_VIDEO_ID); _dnaWarmUp(list, SVA_VIDEO_ID); } catch (_e) {}
     topGroups.forEach(addTile);
     addHead(_svHi ? '🪔 स्तोत्र' : '🪔 স্তোত্র');
     // "Add Your Stotram" now lives at the very bottom of the S&V page (below #stList in index.html).
@@ -24624,6 +24630,12 @@ function renderSt() {
   // Dashbidh Naam Aparadh: Narad Puran / Padma Puran tabs.
   if (activeKey === 'dna') {
     renderDashbidhNaamAparadh(list);
+    return;
+  }
+
+  // 32 Seva Aparadh: video + text that follows the video.
+  if (activeKey === 'sva') {
+    renderSevaAparadh(list);
     return;
   }
 
@@ -25191,7 +25203,7 @@ function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
   const park = () => { box.style.cssText = 'position:absolute;left:-10000px;top:0;width:320px;height:180px;overflow:hidden;z-index:2;border-radius:12px'; };
   park();
   const fr = document.createElement('iframe');
-  fr.title = 'Dashbidh Naam Aparadh';
+  fr.title = id === SVA_VIDEO_ID ? '32 Seva Aparadh' : 'Dashbidh Naam Aparadh';
   fr.allow = 'autoplay; encrypted-media; picture-in-picture';
   fr.allowFullscreen = true;
   fr.style.cssText = 'width:100%;height:100%;border:0';
@@ -25210,7 +25222,7 @@ function _dnaWarmUp(list, id = DNA_VIDEO_ID) {
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_e) { return; } }
     if (!d) return;
     const st = d.event === 'onStateChange' ? d.info : (d.info && d.info.playerState);
-    if (d.info && typeof d.info.currentTime === 'number') _dnaSync(id === DNA_PADMA_VIDEO_ID ? 'padma' : 'narad', d.info.currentTime);
+    if (d.info && typeof d.info.currentTime === 'number') { if (id === SVA_VIDEO_ID) _svaSync(d.info.currentTime); else _dnaSync(id === DNA_PADMA_VIDEO_ID ? 'padma' : 'narad', d.info.currentTime); }
     if (st === 1) { playing = true; if (!sought) { sought = true; post('seekTo', [startAt, true]); } }
   };
   const hide = () => { if (!shown) return; shown = null; clearInterval(timer); post('pauseVideo'); park(); };
@@ -25311,6 +25323,76 @@ function renderDashbidhNaamAparadh(list) {
     renderSt();
     try { list.scrollIntoView({ block: 'start' }); } catch (_e) {}
   }));
+}
+
+// ═══ 32 Seva Aparadh (৩২ সেবা অপরাধ) ═══ SVA_V1 ═════════════════════════════════
+// Sits just below Dashbidh Naam Aparadh. Video + text (Hindi / Bangla by the Settings language);
+// the line being spoken is highlighted. Text lives in sva-text.js (window.SVA_RAW = {hi, bn}).
+const SVA_VIDEO_ID = '4iA32m8vKPw';
+function _svaParse(raw) {
+  return String(raw || '').split(/\n\s*\n/).map((par) => par.split('\n').map((l) => {
+    const m = l.match(/^\[(\d+):(\d+)\]\s*(.*)$/);
+    return m ? { s: (+m[1]) * 60 + (+m[2]), t: m[3].trim() } : null;
+  }).filter((x) => x && x.t)).filter((a) => a.length);
+}
+function _svaSync(time) {
+  const root = document.getElementById('svaRoot');
+  if (!root) return;
+  const els = root.querySelectorAll('[data-s]');
+  let cur = -1;
+  els.forEach((e) => { const s = +e.dataset.s; if (s <= time && s > cur) cur = s; });
+  els.forEach((e) => e.classList.toggle('sva-now', +e.dataset.s === cur));
+}
+function _svaFill(root) {
+  const hi = secLang('sv') === 'hi';
+  const back = root.querySelector('.sva-back');
+  if (back) {
+    back.innerHTML = '<button class="st-back-btn">← ' + escHtml(hi ? 'फ़ोल्डर सूची' : 'ফোল্ডার তালিকা') + '</button>' +
+      '<span class="st-back-title">' + escHtml(hi ? '32 सेवा अपराध' : '৩২ সেবা অপরাধ') + '</span>';
+    back.querySelector('.st-back-btn').addEventListener('click', () => { window._stActiveFolder = null; renderSt(); });
+  }
+  const um = root.querySelector('.sva-unmute');
+  if (um) um.textContent = hi ? '🔊 आवाज़ चालू करें' : '🔊 শব্দ চালু করুন';
+  const op = root.querySelector('.sva-yt-open');
+  if (op) op.textContent = hi ? 'YouTube पर खोलें ↗' : 'YouTube-এ খুলুন ↗';
+  const txt = root.querySelector('.sva-text');
+  if (!txt) return;
+  const pars = _svaParse((window.SVA_RAW || {})[hi ? 'hi' : 'bn']);
+  txt.innerHTML = '<div class="sva-h1">' + escHtml(hi ? '32 सेवा अपराध' : '৩২ সেবা অপরাধ') + '</div>' +
+    (pars.length ? pars.map((par) => '<div class="sva-p">' +
+      par.map((x) => '<span data-s="' + x.s + '">' + escHtml(x.t) + '</span>').join(' ') + '</div>').join('') : '<div class="sva-soon">…</div>');
+}
+function renderSevaAparadh(list) {
+  if (!document.getElementById('sva-styles')) {
+    const st = document.createElement('style');
+    st.id = 'sva-styles';
+    st.textContent = [
+      '.sva-player{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,215,0,0.30)}',
+      '.sva-yt-open{display:block;text-align:right;margin:6px 2px 0;font-size:12px;color:rgba(255,215,0,0.7);text-decoration:none}',
+      '.sva-text{margin:16px 0 120px;font-family:"Hind Siliguri",serif;color:rgba(255,255,255,0.92)}',
+      '.sva-h1{font-size:19px;font-weight:700;line-height:1.5;color:#ffd700;margin:6px 0 10px}',
+      '.sva-p{font-size:15px;line-height:1.95;margin:0 0 14px;text-align:left}',
+      '.sva-p span{border-radius:6px;transition:background .25s}',
+      '.sva-p span.sva-now{background:rgba(255,215,0,0.28);box-shadow:0 0 0 3px rgba(255,215,0,0.28)}',
+      '.sva-soon{text-align:center;padding:40px 10px;color:rgba(255,215,0,0.6);font-size:15px}',
+    ].join('');
+    document.head.appendChild(st);
+  }
+  try { if (typeof closeSevaAudioPlayer === 'function') closeSevaAudioPlayer(); } catch (_e) {}
+  try { ddAudioStop(); } catch (_e) {}
+  const root = document.createElement('div');
+  root.id = 'svaRoot';
+  root.innerHTML =
+    '<div class="st-back-row sva-back"></div>' +
+    '<div class="sva-player"></div>' +
+    '<a class="sva-yt-open" href="https://youtu.be/' + SVA_VIDEO_ID + '" target="_blank" rel="noopener"></a>' +
+    '<div class="sva-text"></div>';
+  list.appendChild(root);
+  _svaFill(root);
+  const w = _dnaWarmUp(list, SVA_VIDEO_ID);
+  if (w) w.show(root.querySelector('.sva-player'));
+  _dnaWarmUp(list, DNA_VIDEO_ID);
+  _dnaWarmUp(list, DNA_PADMA_VIDEO_ID);
 }
 
 function renderSevaPaddhati(list) {

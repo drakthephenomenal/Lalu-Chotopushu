@@ -1,3 +1,4 @@
+// v643: photo icons - Bhaktivinoda Thakura (Vaishnava Vandana, Gaura Arati, Bhoga Arati) and Narottama Dasa Thakura (Guru Vandana, Pancha-tattva Prarthana) in the Brahma Madhva Gaudiya S&V section.
 // v642: Side-positioned photo upload buttons; uploads start in the selected upper-side area.
 // v617: S&V Dashbidh Naam Aparadh Padma Puran shloka 17 term updated to সন্মানাপরাধঃ with revised Bengali meaning.
 // v616: audio mode shows nothing at the top (bottom player bar only); Gopi Geet version switch moved into the reader's 🎧 sheet.
@@ -538,7 +539,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v642';
+const CACHE = 'radha-jap-v643';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

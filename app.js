@@ -3258,6 +3258,46 @@ const App = {
     );
   },
 
+  // ── Session clock (the "Session" box) ──
+  // Display-only clock, independent of the jap/actual-time counters
+  // (timerSeconds / currentMalaSeconds), which keep their idle auto-pause and
+  // rollback so Actual Jap Time stays accurate. Like Screen Time, this clock
+  // is NEVER paused for inactivity, mala/cycle completion or anything else
+  // automatic. It stops only on a manual Pause, on Reset, or while the app is
+  // backgrounded (it resumes by itself when the app is visible again).
+  _sessClockSec: 0,
+  _sessClockOn: false,
+  _sessClockWant: false,
+  _sessClockIv: null,
+  _sessClockStart() {
+    this._sessClockWant = true;
+    if (this._sessClockOn) return;
+    if (document.visibilityState === "hidden") return; // resumes on visibilitychange
+    this._sessClockOn = true;
+    this._sessClockIv = setInterval(() => {
+      this._sessClockSec++;
+      this._sessClockRender();
+    }, 1000);
+    this._sessClockRender();
+  },
+  _sessClockStop(manual) {
+    if (this._sessClockIv) clearInterval(this._sessClockIv);
+    this._sessClockIv = null;
+    this._sessClockOn = false;
+    if (manual) this._sessClockWant = false;
+    this._sessClockRender();
+  },
+  _sessClockRender() {
+    const txt = this.fmtTime(this._sessClockSec);
+    ["timerDisplay", "n28SessionDisplay"].forEach((id) => {
+      const e = document.getElementById(id);
+      if (!e) return;
+      if (e.textContent !== txt) e.textContent = txt;
+      if (this._sessClockOn) e.classList.add("running");
+      else e.classList.remove("running");
+    });
+  },
+
   startTimer() {
     if (this.timerRunning) return;
     if (!this._sessionStart) this._sessionStart = Date.now();
@@ -3280,11 +3320,9 @@ const App = {
         localStorage.setItem("rjap_timerSeconds", String(this.timerSeconds));
         localStorage.setItem("rjap_currentMalaSeconds", String(this.currentMalaSeconds));
       } catch(e){}
-      document.getElementById("timerDisplay").textContent = this.fmtTime(
-        this.timerSeconds,
-      );
       this.updateTimerToday();
     }, 1000);
+    this._sessClockStart();
   },
 
   pauseTimer() {
@@ -3292,7 +3330,7 @@ const App = {
     clearInterval(this.timerInterval);
     this.timerInterval = null;
     this.timerRunning = false;
-    document.getElementById("timerDisplay").classList.remove("running");
+    this._sessClockRender();
     const _tb2 = document.getElementById("timerBtn");
     if (_tb2) { _tb2.textContent = "▶ Resume"; _tb2.className = "tbtn start"; }
     // Do NOT commit an unfinished mala into timerHistory here.
@@ -3355,8 +3393,6 @@ const App = {
         localStorage.setItem("rjap_timerSeconds", String(this.timerSeconds));
         localStorage.setItem("rjap_currentMalaSeconds", String(this.currentMalaSeconds));
       } catch(_){ }
-      const td = document.getElementById("timerDisplay");
-      if (td) td.textContent = this.fmtTime(this.timerSeconds);
       this.updateTimerToday();
       this.pauseTimer();
     }, idleMs);
@@ -3364,7 +3400,7 @@ const App = {
 
   toggleTimer() {
     clearTimeout(this.autoStopTimeout);
-    if (this.timerRunning) this.pauseTimer();
+    if (this.timerRunning) { this.pauseTimer(); this._sessClockStop(true); }
     else this.tapTimer();
   },
 
@@ -3383,8 +3419,9 @@ const App = {
       localStorage.setItem("rjap_timerSeconds", "0");
       localStorage.setItem("rjap_currentMalaSeconds", "0");
     } catch(_){}
-    document.getElementById("timerDisplay").textContent = App.fmtTime(App.timerSeconds);
-    document.getElementById("timerDisplay").classList.remove("running");
+    this._sessClockStop(true);
+    this._sessClockSec = 0;
+    this._sessClockRender();
     const _tb3 = document.getElementById("timerBtn");
     if (_tb3) { _tb3.textContent = "▶ Start"; _tb3.className = "tbtn start"; }
     this.updateTimerToday();
@@ -3489,13 +3526,13 @@ const App = {
     // Mirror the SESSION timer (identical to main jap Session display) on 28 Names tab
     const se28 = document.getElementById("n28SessionDisplay");
     if (se28) {
-      se28.textContent = this.fmtTime(this.timerSeconds);
+      se28.textContent = this.fmtTime(this._sessClockSec);
       // Reflect the ACTUAL running state (this.timerRunning), not just
       // "timerSeconds is nonzero" — timerSeconds stays positive forever
       // once chanting starts (it never resets on pause or mala/cycle
       // completion), so the old check kept the "running" look on even
       // after the session timer had genuinely stopped/paused.
-      if (this.timerRunning) se28.classList.add("running");
+      if (this._sessClockOn) se28.classList.add("running");
       else se28.classList.remove("running");
     }
   },
@@ -4114,8 +4151,7 @@ const App = {
     try {
       localStorage.setItem("rjap_timerSeconds", String(this.timerSeconds));
     } catch(_){}
-    const _td = document.getElementById("timerDisplay");
-    if (_td) _td.textContent = this.fmtTime(this.timerSeconds);
+    this._sessClockRender();
     // ── PAUSE BOTH TIMERS ON MALA COMPLETION ──────────────────────────
     // On mala completion the Session Timer and Today's Jap timer must
     // pause together. (Today's Jap stops naturally because
@@ -4463,8 +4499,7 @@ const App = {
         try {
           localStorage.setItem("rjap_timerSeconds", String(this.timerSeconds));
         } catch (e) {}
-        const _td = document.getElementById("timerDisplay");
-        if (_td) _td.textContent = this.fmtTime(this.timerSeconds);
+        this._sessClockRender();
       }
       // Keep the unified "Total Jap Time" mirror and Session display in sync every second
       this.updateTimerToday();
@@ -30527,7 +30562,20 @@ window.addEventListener("load", async () => {
     localStorage.removeItem("rjap_currentMalaSeconds");
     localStorage.removeItem("rjap_currentMalaStartTs");
   }
-  document.getElementById("timerDisplay").textContent = "00:00:00";
+  App._sessClockSec = 0;
+  App._sessClockRender();
+  // Session clock follows the app's visibility like Screen Time: stops while
+  // backgrounded, resumes by itself (if it was running) when visible again.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      if (App._sessClockOn) {
+        clearInterval(App._sessClockIv); App._sessClockIv = null; App._sessClockOn = false;
+        App._sessClockRender();
+      }
+    } else if (App._sessClockWant && !App._sessClockOn) {
+      App._sessClockStart();
+    }
+  });
 
   // Apply settings UI
   if (App.S.cfg.sound) document.getElementById("tgSnd").classList.add("on");

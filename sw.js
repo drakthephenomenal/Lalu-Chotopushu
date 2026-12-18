@@ -964,4 +964,4 @@ self.addEventListener('message', (event) => {
 
 // v641: Reordered Brahma–Madhva–Gaudiya stotram list; ISKCON items grouped at the bottom.
 
-// v642: Jap photo editor — each photo's ✅ saves and removes only its own outline/controls.
+// v642: Added Narottam Das Thakur and Bhaktivinod Thakur author portraits to their S&V stotram cards.

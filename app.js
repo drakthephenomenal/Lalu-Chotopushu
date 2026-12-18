@@ -25362,7 +25362,7 @@ function _svaFill(root) {
   const pars = _svaParse(((root.dataset.tab === 'v2' ? window.SVA_RAW2 : window.SVA_RAW) || {})[hi ? 'hi' : 'bn']);
   txt.innerHTML = '<div class="sva-h1">' + escHtml(hi ? '32 सेवा अपराध' : '৩২ সেবা অপরাধ') + '</div>' +
     (pars.length ? pars.map((par) => '<div class="sva-p">' +
-      par.map((x) => '<span data-s="' + x.s + '">' + escHtml(x.t) + '</span>').join(' ') + '</div>').join('') : '<div class="sva-soon">…</div>');
+      par.map((x) => '<span data-s="' + x.s + '">' + escHtml(x.t).replace(/\{\{(\d+)\}\}\s*/g, '<span class="sva-num">$1.</span> ') + '</span>').join(' ') + '</div>').join('') : '<div class="sva-soon">…</div>');
 }
 function renderSevaAparadh(list) {
   if (!document.getElementById('sva-styles')) {
@@ -25378,6 +25378,7 @@ function renderSevaAparadh(list) {
       '.sva-h1{font-size:19px;font-weight:700;line-height:1.5;color:#ffd700;margin:6px 0 10px}',
       '.sva-p{font-size:15px;line-height:1.95;margin:0 0 14px;text-align:left}',
       '.sva-p span{border-radius:6px;transition:background .25s}',
+      '.sva-p .sva-num{color:#ffd700;font-size:21px;font-weight:800;margin-right:4px;font-family:"Inter",sans-serif}',
       '.sva-p span.sva-now{background:rgba(255,215,0,0.28);box-shadow:0 0 0 3px rgba(255,215,0,0.28)}',
       '.sva-soon{text-align:center;padding:40px 10px;color:rgba(255,215,0,0.6);font-size:15px}',
     ].join('');

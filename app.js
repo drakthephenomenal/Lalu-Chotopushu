@@ -39413,6 +39413,7 @@ window.japPhotoEditMode = false;
 // saves just that photo. Only saved state is ever written to storage/cloud.
 window._photoDirty = {};   // key -> true while changed but not yet saved
 window._photoSaved = {};   // snapshot of the last saved layout
+window._photoCommitted = {}; // key -> true after its own ✅ is tapped; locked until edit mode is reopened
 function _photoClone(o) { return JSON.parse(JSON.stringify(o || {})); }
 window._photoPersistView = function() {
   const out = Object.assign({}, window._japPhotoTransforms || {});
@@ -39429,7 +39430,7 @@ function _setHandTick(hand, on) {
   hand.title = on ? 'Tap to save this photo (drag to keep moving)' : 'Drag to move this photo';
 }
 function _photoMarkDirty(key) {
-  if (!window.japPhotoEditMode) return;
+  if (!window.japPhotoEditMode || window._photoCommitted[key]) return;
   window._photoDirty[key] = true;
   _setHandTick(document.querySelector('.photo-hand[data-key="' + key + '"]'), true);
 }
@@ -39437,9 +39438,15 @@ function _userApply(key) { _photoMarkDirty(key); applyPhotoTransform(key); }
 window._photoSaveOne = function(key) {
   window._photoSaved[key] = _photoClone(window._japPhotoTransforms[key] || { x: 0, y: 0, scale: 1 });
   delete window._photoDirty[key];
+  window._photoCommitted[key] = true;
   savePhotoTransformsToStorage();
-  _setHandTick(document.querySelector('.photo-hand[data-key="' + key + '"]'), false);
-  if (typeof toast === 'function') toast('Photo saved ✅');
+  const conf = _photoConf(key);
+  const img = conf && document.getElementById(conf.id);
+  if (img) img.classList.add('photo-committed');
+  // Remove this photo's outline and all its controls, while leaving the other
+  // photos in edit mode so they can be adjusted and saved independently.
+  if (window.japPhotoEditMode) renderPhotoEditHandles();
+  if (typeof toast === 'function') toast('This photo saved ✅ — continue with the others');
 };
 
 // ── Extra photos the user adds by hand (stored on this device in IndexedDB) ──
@@ -39578,7 +39585,7 @@ window.clearPhotoEditHandles = function() {
 function _attachPhotoMoveHandlers(el, key) {
   let dragging = false, startX = 0, startY = 0, startT = null;
   el.onpointerdown = (e) => {
-    if (!window.japPhotoEditMode) return;
+    if (!window.japPhotoEditMode || window._photoCommitted[key]) return;
     e.preventDefault(); e.stopPropagation();
     dragging = true;
     startX = e.clientX; startY = e.clientY;
@@ -39781,6 +39788,8 @@ window.renderPhotoEditHandles = function() {
     const conf = _photoConf(key);
     const el = document.getElementById(conf.id);
     if (!el || getComputedStyle(el).display === 'none') return;
+    if (window._photoCommitted[key]) { el.classList.add('photo-committed'); return; }
+    el.classList.remove('photo-committed');
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
     _attachPhotoMoveHandlers(el, key);   // dragging the photo itself still works too
@@ -39869,6 +39878,8 @@ window.togglePhotoEditMode = function(e) {
     window.japPhotoEditMode = true;
     window._photoSaved = _photoClone(window._japPhotoTransforms);
     window._photoDirty = {};
+    window._photoCommitted = {};
+    document.querySelectorAll('#tz .photo-committed').forEach(el => el.classList.remove('photo-committed'));
     tz.classList.add('photo-edit-mode');
     if (btn) btn.classList.add('active');
     renderPhotoEditHandles();
@@ -39882,8 +39893,10 @@ window.togglePhotoEditMode = function(e) {
       else delete window._japPhotoTransforms[k];
     });
     window._photoDirty = {};
+    window._photoCommitted = {};
     window.japPhotoEditMode = false;
     window._photoCropKeys = {};
+    document.querySelectorAll('#tz .photo-committed').forEach(el => el.classList.remove('photo-committed'));
     tz.classList.remove('photo-edit-mode');
     if (btn) btn.classList.remove('active');
     clearPhotoEditHandles();

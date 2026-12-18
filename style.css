@@ -3226,6 +3226,14 @@ body.naam-bn #naamLangBtnSa{opacity:0.55;}
   animation:none !important; opacity:.9 !important; filter:none !important;
 }
 
+/* A photo whose own ✅ was tapped is saved and visually finished, while the
+   remaining photos keep their edit outlines and controls. */
+.tz.photo-edit-mode .photo-committed{
+  outline:none !important; outline-offset:0 !important;
+  pointer-events:none !important; cursor:default !important;
+  opacity:1 !important; filter:none !important;
+}
+
 .photo-edit-handle{
   position:absolute; width:16px; height:16px; z-index:41;
   background:#4A90E2; border:2px solid #fff; border-radius:50%;

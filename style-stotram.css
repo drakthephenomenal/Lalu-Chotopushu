@@ -1799,3 +1799,52 @@ div:has(> #lCurQ), div:has(> #dCurQ) { column-gap: 6px; }
 
 /* Verses start below the header */
 #lmo .lmd .lm-card-inner, #lmo.has-sts-back .lmd .lm-card-inner { top: calc(var(--hd) + 148px) !important; }
+
+
+/* ═══ Reader header v2: ONE row for every control ═══
+   [back] [text size]  ········  [translation] [minimize] [close]
+   The title and its divider now sit directly under that single row,
+   and the verses start higher up (≈ 44px more room for the text).
+   Language picker (only some stotrams, only when Translation is on)
+   gets its own thin row under the controls and pushes the title down
+   only while it is visible.                                          */
+#lmo #lyr-fs-ctrl, #lmo .lm-translate-wrap {
+  top: calc(var(--hd) + 1px) !important;
+}
+#lmo #lyr-fs-ctrl { left: 12px !important; right: auto !important; }
+#lmo.has-sts-back #lyr-fs-ctrl, #lmo:has(.sts-back-btn) #lyr-fs-ctrl { left: 60px !important; }
+#lmo .lm-translate-wrap {
+  right: 108px !important; left: auto !important; bottom: auto !important;
+  transform: none !important; margin: 0 !important;
+}
+
+/* language picker: own mini-row, centred, below the controls */
+#lmo .lm-translate-lang-wrap {
+  top: calc(var(--hd) + 46px) !important;
+}
+
+/* Title directly under the single control row */
+#lmo .lmt {
+  top: calc(var(--hd) + 50px) !important;
+  height: 42px !important;
+}
+#lmo .lmd .lm-card-inner, #lmo.has-sts-back .lmd .lm-card-inner, #lmo:has(.sts-back-btn) .lmd .lm-card-inner {
+  top: calc(var(--hd) + 98px) !important;
+}
+
+/* when the language picker is showing, make room for it */
+#lmo:has(.lm-translate-lang-wrap:not([style*="display: none"])) .lmt {
+  top: calc(var(--hd) + 84px) !important;
+}
+#lmo:has(.lm-translate-lang-wrap:not([style*="display: none"])) .lmd .lm-card-inner {
+  top: calc(var(--hd) + 132px) !important;
+}
+
+/* small phones: slightly tighter controls so the row never collides */
+@media (max-width: 400px) {
+  #lmo #lyr-fs-ctrl button { width: 30px; min-width: 30px; height: 30px; }
+  #lmo #lyr-fs-label { min-width: 28px; font-size: 10.5px; }
+  #lmo .lm-translate-wrap { padding: 0 4px 0 10px !important; right: 104px !important; }
+  #lmo .lm-toggle-label { font-size: 12px !important; }
+  #lmo.has-sts-back #lyr-fs-ctrl, #lmo:has(.sts-back-btn) #lyr-fs-ctrl { left: 56px !important; }
+}

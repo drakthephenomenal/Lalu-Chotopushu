@@ -24466,6 +24466,7 @@ function _stPickStart(id) {
     if (e) { _mmPlay(id, e, q.mode || _mmKind(e) || e.m || "v"); return; }   // plays automatically when the reader opens
   }
   if (id === "gpg") { _gpgVideo(p === "g:1" ? 1 : 0); return; }
+  if (id === "jrm") { _jrmVideo(); return; }
   _rjAutoStart(id, false);
 }
 
@@ -32171,7 +32172,7 @@ function showLyrics(id) {
   // Single-view stotrams: shown as one continuous page, no verse-by-verse
   // split/swipe (still just one card, so the existing audio-index logic
   // naturally looks for a single "<prefix>_1.mp3" track).
-  const SINGLE_VIEW_IDS = ["yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tpd", "tar", "gaa", "gvd", "ptv", "bga", "mgc", "nrs", "ach", "rds", "ans", "hnc", "rdc", "gdm", "hsr", "gsk", "shs", "dkc", "kcr", "hkb", "vth", "bbv", "pjj", "jdh", "nmb", "rnm", "bnm", "bvk", "kpa", "hcp", "gpa", "nka", "mdh", "mmb", "hvp", "ist", "isv", "gvn", "svk", "acv", "kjk", "vnm", "rkn", "anl", "dmd", "nz1", "nz2", "nz3", "nz4", "nz5", "nz6", "nz7", "nz8", "nz9", "nz10", "nz11", "rmm", "svi", "dhi"];
+  const SINGLE_VIEW_IDS = ["yga", "gva", "sga", "sks", "rak", "lns", "tpr", "tjd", "tpd", "tar", "gaa", "gvd", "ptv", "bga", "jrm", "mgc", "nrs", "ach", "rds", "ans", "hnc", "rdc", "gdm", "hsr", "gsk", "shs", "dkc", "kcr", "hkb", "vth", "bbv", "pjj", "jdh", "nmb", "rnm", "bnm", "bvk", "kpa", "hcp", "gpa", "nka", "mdh", "mmb", "hvp", "ist", "isv", "gvn", "svk", "acv", "kjk", "vnm", "rkn", "anl", "dmd", "nz1", "nz2", "nz3", "nz4", "nz5", "nz6", "nz7", "nz8", "nz9", "nz10", "nz11", "rmm", "svi", "dhi"];
   // Sevak Vani / Bayalis Leela: an opened section is shown as ONE flat page (set by StotramSections.open).
   const _isFlatSection = window._stFlatSection === id;
   const _isFlatCustom = _isCustomStId(id) || _liveStIsFlat(id) || _isFlatSection; // user-added (and repo flat/audio) stotrams + flat sections: one flat page
@@ -32241,6 +32242,17 @@ function showLyrics(id) {
 // Gopi Geet player, at the top of the page: Maharaj Sri = video (default), Indresh ji = audio only.
 const _GPG_VIDEOS = ["P47M8CTv5JM", "QKC-SNH7YMo"];
 const _GPG_NAMES = ["Maharaj Sri", "Indresh ji"];
+// Jaya Radha-Madhava Kunja-Bihari: one YouTube video, shown at the top when the reader opens.
+const _JRM_VIDEO = "WNFbMdQeG5I";
+function _jrmVideo() {
+  if (!window.navigator.onLine) { toast("YouTube-এর জন্য ইন্টারনেট দরকার 🙏"); return; }
+  _mmPlay("jrm", { k: "yt", s: _JRM_VIDEO, id: "jrm_v0", t: "জয় রাধা-মাধব কুঞ্জ-বিহারী" }, "v");
+  const box = document.getElementById("mmPlayer");
+  if (!box) return;
+  _gpgPlaceTop(box);
+  const size = box.querySelector(".mm-size");
+  if (size) size.addEventListener("click", () => { _gpgPlaceTop(box); });
+}
 function _gpgPlaceTop(box) {
   box.style.bottom = "auto";
   box.style.top = "calc(env(safe-area-inset-top, 0px) + 116px)";   // below the title, text-size and translation controls
@@ -34092,6 +34104,12 @@ var _AUDIO_STOTRAMS = {
   tpd: { prefix: "tpd" },
   // Tulasi Arati (Namo Namah Tulasi Krishnapreyasi) — flat single page, YouTube audio
   tar: { prefix: "tar", timed: true, marks: [33], yt: "Kb_tyJSmcE4", url: "" },   // starts at 0:33
+  // ISKCON kirtans: YouTube audio only, autoplays on open (starts at 0s)
+  mgc: { prefix: "mgc", timed: true, marks: [0], yt: "qMjk_7vwWOw", url: "" },   // Mangalacharan
+  bga: { prefix: "bga", timed: true, marks: [0], yt: "9Za8DCJ62sM", url: "" },   // Madhyahna Bhoga Arati
+  gaa: { prefix: "gaa", timed: true, marks: [0], yt: "VWlTUPH1Gsk", url: "" },   // Sandhya / Gaura Arati
+  ptv: { prefix: "ptv", timed: true, marks: [0], yt: "b2HvHH-FgJA", url: "" },   // Pancha-tattva Vandana
+  gvd: { prefix: "gvd", timed: true, marks: [0], yt: "P_YrUVZdulw", url: "" },   // Sri Guru Charana Padma
   ach: { prefix: "ach" },
   // Govinda Damodara Stotram (Laghu) — flat single-page view, one full-recitation
   // clip: audio/gdm_1.mp3 (same convention as ach_1.mp3).

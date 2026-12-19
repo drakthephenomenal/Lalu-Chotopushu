@@ -1,3 +1,5 @@
+// v645: YouTube audio for Mangalacharan, Bhoga Arati, Gaura Arati, Pancha-tattva Vandana, Guru Vandana; (ISKCON) tag on Jaya Radha-Madhava.
+// v644: new Gaudiya kirtan 'Jaya Radha-Madhava Kunja-Bihari' (Bangla + Hindi) with YouTube video, listed before Mangalacharan.
 // v643: photo icons - Bhaktivinoda Thakura (Vaishnava Vandana, Gaura Arati, Bhoga Arati) and Narottama Dasa Thakura (Guru Vandana, Pancha-tattva Prarthana) in the Brahma Madhva Gaudiya S&V section.
 // v642: Side-positioned photo upload buttons; uploads start in the selected upper-side area.
 // v617: S&V Dashbidh Naam Aparadh Padma Puran shloka 17 term updated to সন্মানাপরাধঃ with revised Bengali meaning.
@@ -539,7 +541,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v643';
+const CACHE = 'radha-jap-v645';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

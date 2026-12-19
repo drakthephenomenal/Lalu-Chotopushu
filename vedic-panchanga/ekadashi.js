@@ -153,6 +153,29 @@ function findElong(jdS,jdE,target){
   const ADH = { en: ['Padmini', 'Parama'], hi: ['पद्मिनी', 'परमा'], bn: ['পদ্মিনী', 'পরমা'] };
   const NAKSHATRA = ['Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'];
 
+  // ── Explanation helpers (used to show WHY a day / Parana window was chosen) ──
+  const TN = ['Pratipada', 'Dvitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami', 'Ashtami', 'Navami', 'Dashami', 'Ekadashi', 'Dvadashi', 'Trayodashi', 'Chaturdashi'];
+  function tn(o) { const p = o % 15; return p === 14 ? (o < 15 ? 'Purnima' : 'Amavasya') : TN[p]; }
+  function mdLabel(m) { return !m ? '' : m.kind === 'maha' ? m.name : m.kind === 'vyanjuli' ? 'Vyanjuli' : m.kind === 'paksha' ? 'Pakshavardhini' : m.kind; }
+  function fDT(jd, mode) { const d = jdToDate(jd); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + fTjd(jd, mode); }
+  // Builds the "why this Parana window" text + constraint table.
+  //   sc = constraints that set the START (latest one wins), ec = constraints that set the END (earliest one wins)
+  function explainWindow(ws, we, rawWe, sc, ec, nullWhy) {
+    const SR = { sr: 'sunrise on the Parana day (Parana is never before sunrise)', hv: 'Hari Vasara (the first quarter of Dvadashi) ends then, and Parana is not allowed inside it', nak: 'the Mahadvadashi nakshatra ends then, and Parana waits for it to pass' };
+    const ER = { dv: 'Dvadashi ends then, and Parana must be completed within Dvadashi', third: 'one-third of the daylight is over then (the Vaishnava limit)', tr: 'Trayodashi ends then (the fast was on Dvadashi, so Parana is in Trayodashi)',
+      pratah: 'Pratahkal (the first fifth of the day) ends then', madh: 'Madhyahna (the first three-fifths of the day) ends then', ss: 'sunset', nak: 'the nakshatra ends then (for Vijaya and Jayanti, Parana is taken before it ends)' };
+    const sB = sc.find(c => c.t === ws), eB = we === null ? null : ec.find(c => c.t === we);
+    let s = 'Opens ' + fTjd(ws, 'up') + ': ' + (sB ? SR[sB.k] : 'the earliest allowed time') + '. ';
+    if (we === null) {
+      const cap = (rawWe !== null && rawWe !== undefined) ? ec.find(c => c.t === rawWe) : null;
+      s += nullWhy ? nullWhy : cap ? 'The usual limit (' + cap.l.toLowerCase() + ', ' + fDT(cap.t, 'down') + ') is already behind this, so there is no closing time. Break the fast any time after it opens.' : 'No closing limit falls later in the day.';
+    } else s += 'Closes ' + fTjd(we, 'down') + ': ' + (eB ? ER[eB.k] : 'the limit for this type') + '.';
+    const rows = [];
+    sc.forEach(c => rows.push([c.l, fDT(c.t, 'up'), c.t === ws ? 'Window opens here' : (c.t <= ws ? 'Already over, so no delay' : 'Not applied for this type')]));
+    ec.forEach(c => rows.push([c.l, fDT(c.t, 'down'), (we !== null && c.t === we) ? 'Window closes here' : (c.t <= ws ? 'Over before the window opens' : 'Later, so not the limit')]));
+    return { summary: s, rows };
+  }
+
   function ekNames(ev) {
     const p = ev.shukla ? 0 : 1;
     if (ev.adhika) return { en: ADH.en[p], hi: ADH.hi[p], bn: ADH.bn[p] };
@@ -181,15 +204,16 @@ function findElong(jdS,jdE,target){
   function analyseVaishnava(ev, days, lat, lng) {
     const D = days, N = D.length, ek = ev.shukla ? 10 : 25, dv = ek + 1, tr = ek + 2;
     const notes = [];
-    let pv = null;
+    let pv = null, pvData = null;
     const paksaVriddhi = () => {                  // next Purnima / Amavasya touches two sunrises
       if (pv === null) {
         const pidx = ev.shukla ? 14 : 29;
         const Ps = crossing(ev.De, (pidx * 12) % 360), Pe = crossing(Ps + 0.3, ((pidx + 1) * 12) % 360);
         const b = jdToDate(Ps); b.setHours(12, 0, 0, 0);
-        let n = 0;
-        for (let k = -1; k <= 3; k++) { const dt = new Date(b); dt.setDate(b.getDate() + k); const di = dayInfo(dt, lat, lng); if (di.sr >= Ps && di.sr < Pe) n++; }
+        let n = 0; const srs = [];
+        for (let k = -1; k <= 3; k++) { const dt = new Date(b); dt.setDate(b.getDate() + k); const di = dayInfo(dt, lat, lng); if (di.sr >= Ps && di.sr < Pe) { n++; srs.push(di.srD); } }
         pv = n >= 2;
+        pvData = { Ps, Pe, srs };
       }
       return pv;
     };
@@ -227,26 +251,45 @@ function findElong(jdS,jdE,target){
     if (isMD(md[fast]) && !mdinfo) { mdinfo = md[fast]; kind = md[fast].kind; }
 
     skipped.forEach(s => {
-      const d = fD(D[s.i].date);
-      if (s.why === 'viddha') notes.push('Dashami is still present at Arunodaya (96 min before sunrise) on ' + d + ', so that Ekadashi is Viddha (Hari Bhakti Vilasa). The fast moves to Dvadashi.');
-      else if (s.why === 'unmilani') notes.push('Ekadashi touches two sunrises. Vaishnavas skip ' + d + ' and fast on the 2nd day (Unmilani).');
-      else notes.push('The Ekadashi day (' + d + ') is not observed because the next day is a Mahadvadashi.');
+      const dd = D[s.i], d = fD(dd.date);
+      if (s.why === 'viddha') {
+        const ov = Math.max(1, Math.round((ev.Es - dd.arun) * 1440));
+        notes.push('Dashami-viddha: ' + d + ' is NOT kept. Arunodaya (96 min before sunrise) was ' + fTjd(dd.arun) + ' and the tithi then was still ' + tn(dd.A) + '. Ekadashi began only at ' + fTjd(ev.Es) + ', ' + ov + ' min after Arunodaya started (sunrise ' + fT(dd.srD) + ' already finds Ekadashi). ' +
+          'Dashami touching the Arunodaya window is the dosha (Dashami-viddha). Hari Bhakti Vilasa requires Ekadashi to be running already at Arunodaya, so this Ekadashi is not observed and the fast moves to Dvadashi.');
+      } else if (s.why === 'unmilani') {
+        notes.push('Unmilani: ' + d + ' is skipped. Ekadashi is at sunrise here (' + fT(dd.srD) + ') and still at the next sunrise (' + fT(D[s.i + 1].srD) + '). It runs ' + fDShort(ev.Es) + ' to ' + fDShort(ev.Ee) + ', longer than one sunrise-to-sunrise day, so Vaishnavas fast on the 2nd day.');
+      } else {
+        notes.push(d + ' is skipped: the next day, ' + fD(D[s.i + 1].date) + ', is a ' + mdLabel(md[s.i + 1]) + ' Mahadvadashi (reason below). When a Mahadvadashi follows, it replaces the Ekadashi fast.');
+      }
     });
-    if (kind === 'unmilani' || kind === 'unmilani-trisparsha') notes.push('Ekadashi is present at two successive sunrises: Unmilani Mahadvadashi, fast on the 2nd day.');
-    if (kind === 'trisparsha' || kind === 'unmilani-trisparsha') notes.push('Ekadashi, Dvadashi and Trayodashi all touch this sunrise-to-sunrise day: Trisparsha Mahadvadashi.');
-    if (kind === 'vyanjuli') notes.push('Dvadashi is present at two successive sunrises (Vyanjuli Mahadvadashi): fast on the first Dvadashi day instead of Ekadashi.');
-    if (kind === 'paksha') notes.push('The coming ' + (ev.shukla ? 'Purnima' : 'Amavasya') + ' touches two sunrises (Pakshavardhini Mahadvadashi): fast on Dvadashi instead of Ekadashi.');
-    if (kind === 'maha') notes.push(mdinfo.name + ' Mahadvadashi: Shukla Dvadashi with ' + mdinfo.nak + ' at this and the next sunrise. This fast replaces the Ekadashi fast.');
+    {
+      const dF = D[fast], dN = D[fast + 1], dP = D[fast - 1];
+      if (kind === 'unmilani' || kind === 'unmilani-trisparsha') notes.push('Unmilani Mahadvadashi: Ekadashi is at sunrise on ' + fD(dP.date) + ' (' + fT(dP.srD) + ', Arunodaya tithi ' + tn(dP.A) + ') and again on ' + fD(dF.date) + ' (' + fT(dF.srD) + '). It runs ' + fDShort(ev.Es) + ' to ' + fDShort(ev.Ee) + '. Fast on the 2nd day.');
+      if (kind === 'trisparsha' || kind === 'unmilani-trisparsha') notes.push('Trisparsha Mahadvadashi: the sunrise-to-sunrise day from ' + fT(dF.srD) + ' on ' + dF.date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ' (tithi ' + tn(dF.T) + ') to ' + fT(dN.srD) + ' on ' + dN.date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ' (tithi ' + tn(dN.T) + ') holds Ekadashi (ends ' + fDShort(ev.Ee) + '), all of Dvadashi (' + fDShort(ev.Ee) + ' to ' + fDShort(ev.De) + ') and the start of Trayodashi. Three tithis touch one day.');
+      if (kind === 'vyanjuli') notes.push('Vyanjuli Mahadvadashi: Dvadashi is at sunrise on ' + fD(dF.date) + ' (' + fT(dF.srD) + ') and again on ' + fD(dN.date) + ' (' + fT(dN.srD) + '); it runs ' + fDShort(ev.Ee) + ' to ' + fDShort(ev.De) + '. The day before, Ekadashi was already running at Arunodaya (' + tn(dP.A) + ') and at sunrise (' + tn(dP.T) + '), so that Ekadashi is clean but Dvadashi is the day to fast.');
+      if (kind === 'paksha' && pvData) notes.push('Pakshavardhini Mahadvadashi: the coming ' + tn(ev.shukla ? 14 : 29) + ' runs ' + fDShort(pvData.Ps) + ' to ' + fDShort(pvData.Pe) + ' and covers two sunrises (' + pvData.srs.map(x => fT(x) + ' on ' + x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })).join(' and ') + '), so the paksha gains a day. Fast on Dvadashi (' + fD(dF.date) + ', sunrise ' + fT(dF.srD) + ') instead of Ekadashi.');
+      if (kind === 'maha') {
+        const ne = nakEnd(dF.sr);
+        notes.push(mdinfo.name + ' Mahadvadashi: Shukla Dvadashi is at sunrise on ' + fD(dF.date) + ' (' + fT(dF.srD) + ') with the Moon in ' + mdinfo.nak + ', and the Moon is still in ' + mdinfo.nak + ' at the next sunrise (' + fT(dN.srD) + '). ' + mdinfo.nak + ' ends ' + fDShort(ne) + '.' +
+          (mdinfo.name === 'Vijaya' ? '' : ' Dvadashi is also still current at sunset (' + tn(dF.Ts) + ').') + ' This fast replaces the Ekadashi fast.');
+      }
+      if (kind === 'viddha' && skipped.length === 0) {
+        const dY = dP;  // the day whose sunrise/Arunodaya was still Dashami
+        notes.push('Dashami-viddha: Ekadashi runs only ' + fDShort(ev.Es) + ' to ' + fDShort(ev.Ee) + ', so it never touches a sunrise. On ' + fD(dY.date) + ' Arunodaya (' + fTjd(dY.arun) + ') and sunrise (' + fT(dY.srD) + ') both still find ' + tn(dY.A) + '. ' +
+          'Ekadashi that begins after Arunodaya is Dashami-viddha, so it cannot be kept (Hari Bhakti Vilasa) and the fast moves to Dvadashi.');
+      }
+      if (kind === 'viddha') notes.push('Dvadashi fast: because Ekadashi was Dashami-viddha (above), the fast is on Dvadashi, ' + fD(dF.date) + ' (sunrise ' + fT(dF.srD) + ', tithi at sunrise ' + tn(dF.T) + ').');
+    }
 
     // Parana (GCAL 1.4.1)
     const F = fast, P = fast + 1, dp = D[P];
     const third = dp.sr + (dp.ss - dp.sr) / 3;
     const hvEnd = ev.Ee + (ev.De - ev.Ee) / 4;
     const TF = D[F].T, TP = dp.T;
-    let ws, we = null;
+    let ws, we = null, Ne = null, trE = null, nullWhy = '';
     const trEnd = () => crossing(ev.De + 0.3, ((tr + 1) * 12) % 360);
     if (kind === 'maha') {
-      const Ne = nakEnd(dp.sr), De = ev.De, dvAtSR = TP === dv;
+      Ne = nakEnd(dp.sr); const De = ev.De, dvAtSR = TP === dv;
       const J1 = (mdinfo.name === 'Vijaya' || mdinfo.name === 'Jayanti');
       if (dvAtSR) {
         if (Ne < De && Ne < third) { ws = Ne; we = Math.min(De, third); }
@@ -254,18 +297,23 @@ function findElong(jdS,jdE,target){
         else { ws = dp.sr; we = Math.min(De, third); }
       } else if (J1) { ws = dp.sr; we = Math.min(Ne, third); }
       else if (Ne < third) { ws = Ne; we = third; }
-      else { ws = Ne; we = null; }
-      notes.push('Parana also waits for ' + mdinfo.nak + ' to end where that falls inside the window.');
+      else { ws = Ne; we = null; nullWhy = mdinfo.nak + ' ends after the one-third-of-daylight mark, so that limit is waived: break the fast any time after ' + mdinfo.nak + ' ends.'; }
+      notes.push(J1 ? 'For ' + mdinfo.name + ' Mahadvadashi, Parana is taken before ' + mdinfo.nak + ' ends.' : 'For ' + mdinfo.name + ' Mahadvadashi, Parana waits until ' + mdinfo.nak + ' has ended (if that falls inside the window).');
     } else if (TF === ek && TP === tr) { ws = dp.sr; we = third; }                                   // Trisprsa
     else if (TF === ek && D[F - 1].T === ek) { ws = dp.sr; we = Math.min(ev.De, third); }               // Unmilani
     else if (TF === ek) { ws = Math.max(dp.sr, hvEnd); we = Math.min(ev.De, third); }                  // Normal
     else if (TF === dv && TP === dv) { ws = dp.sr; we = Math.min(ev.De, third); }                      // Vyanjuli
-    else if (TF === dv) { ws = dp.sr; we = Math.min(trEnd(), third); }                                 // Viddha
+    else if (TF === dv) { trE = trEnd(); ws = dp.sr; we = Math.min(trE, third); }                       // Viddha
     else { ws = Math.max(dp.sr, hvEnd); we = Math.min(ev.De, third); }
+    const rawWe = we;
     if (we !== null && we <= ws) { we = null; }
     const win = { start: ws, end: we, kind: 'gcal', note: 'Vaishnava (GCAL / ISKCON) window: from sunrise or the end of Hari Vasara until Dvadashi ends or one-third of daylight, whichever is first.' };
     if (we === null) win.note = 'Break the fast after this time (Dvadashi window ends later in the day).';
-    return { fast, kind, mdinfo, notes, win, hvEnd, pratEnd: third };
+    const sc = [{ t: dp.sr, l: 'Sunrise on Parana day', k: 'sr' }, { t: hvEnd, l: 'Hari Vasara ends', k: 'hv' }];
+    const ec = [{ t: ev.De, l: 'Dvadashi ends', k: 'dv' }, { t: third, l: 'One-third of daylight ends', k: 'third' }];
+    if (trE !== null) ec.push({ t: trE, l: 'Trayodashi ends', k: 'tr' });
+    if (Ne !== null) (ws === Ne ? sc : ec).push({ t: Ne, l: mdinfo.nak + ' nakshatra ends', k: 'nak' });
+    return { fast, kind, mdinfo, notes, win, hvEnd, pratEnd: third, winWhy: explainWindow(ws, we, rawWe, sc, ec, nullWhy) };
   }
 
   function analyseSmarta(ev, days) {
@@ -287,8 +335,13 @@ function findElong(jdS,jdE,target){
       }
     }
     const note = wk === 'pratah' ? 'Smarta window: Pratahkal (first fifth of the day), outside Hari Vasara.' : 'Madhyahna / afternoon window, used only because Hari Vasara ends late.';
+    const rawWe = we;
     if (we <= ws) we = null;
-    return { fast, kind, mdinfo: null, notes, win: { start: ws, end: we, kind: wk, note }, hvEnd, pratEnd };
+    const sc = [{ t: dp.sr, l: 'Sunrise on Parana day', k: 'sr' }, { t: hvEnd, l: 'Hari Vasara ends', k: 'hv' }];
+    const ec = [{ t: ev.De, l: 'Dvadashi ends', k: 'dv' }, { t: pratEnd, l: 'Pratahkal ends (first fifth of daylight)', k: 'pratah' }];
+    if (wk !== 'pratah') ec.push({ t: madhEnd, l: 'Madhyahna ends (first three-fifths of daylight)', k: 'madh' });
+    if (wk === 'late') ec.push({ t: dp.ss, l: 'Sunset', k: 'ss' });
+    return { fast, kind, mdinfo: null, notes, win: { start: ws, end: we, kind: wk, note }, hvEnd, pratEnd, winWhy: explainWindow(ws, we, rawWe, sc, ec, '') };
   }
 
   function borderline(ev, days) {
@@ -308,7 +361,7 @@ function findElong(jdS,jdE,target){
     return {
       ev, days, fast, P, kind: a.kind, md: a.mdinfo, notes, pnotes: [], trad,
       fastDay: days[fast], paranaDay: days[P],
-      win: a.win, hvEnd: a.hvEnd, dvStart: ev.Ee, dvEnd: ev.De, pratEnd: a.pratEnd,
+      win: a.win, winWhy: a.winWhy, hvEnd: a.hvEnd, dvStart: ev.Ee, dvEnd: ev.De, pratEnd: a.pratEnd,
       names: ekNames(ev)
     };
   }
@@ -383,6 +436,15 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-tbl td{font-size:11.5px;padding:5px 0;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
 #ekadashi-view .ek-tbl td:first-child{color:var(--td,#8089B8);padding-right:10px;width:42%}
 #ekadashi-view .ek-note{font-size:11px;line-height:1.45;color:#ffd7b0;margin-top:7px;padding-left:9px;border-left:2px solid rgba(255,170,110,.5)}
+#ekadashi-view .ek-why{background:rgba(255,170,110,.06);border-radius:12px;padding:2px 9px 8px}
+#ekadashi-view .ek-why summary{color:#ffbe8a;font-weight:700}
+#ekadashi-view .ek-dtbl{width:100%;border-collapse:collapse;margin-top:8px}
+#ekadashi-view .ek-dtbl th{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--td,#8089B8);text-align:left;padding:3px 4px;font-weight:600}
+#ekadashi-view .ek-dtbl td{font-size:11px;line-height:1.35;padding:5px 4px;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
+#ekadashi-view .ek-dtbl tr.ek-hl td{background:rgba(245,209,122,.09)}
+#ekadashi-view .ek-wtbl td:nth-child(2){white-space:nowrap;padding-right:8px;width:auto}
+#ekadashi-view .ek-wtbl td:first-child{width:36%}
+#ekadashi-view .ek-legend{font-size:10px;line-height:1.4;color:var(--td,#8089B8);margin-top:5px}
 #ekadashi-view .ek-foot{font-size:10.5px;line-height:1.5;color:var(--td,#8089B8);text-align:center;margin-top:14px}
 `;
 
@@ -419,11 +481,28 @@ function findElong(jdS,jdE,target){
       [r.trad === 'smarta' ? 'Pratahkal ends' : 'One-third of daylight ends', fTjd(r.pratEnd, 'down')]
     ].map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('');
     const notes = r.notes.map(n => '<div class="ek-note">' + n + '</div>').join('');
+    const isMDk = ['maha', 'vyanjuli', 'paksha', 'unmilani', 'trisparsha', 'unmilani-trisparsha'].indexOf(r.kind) >= 0, isVid = r.kind === 'viddha';
+    const special = isMDk || isVid;
+    // Day-by-day evidence: tithi at Arunodaya and at sunrise for each day around the fast
+    let drows = '';
+    for (let i = Math.max(0, r.fast - 2); i <= r.P; i++) {
+      const d = r.days[i];
+      const mark = i === r.fast ? ' 🌅' : i === r.P ? ' 🍚' : '';
+      drows += '<tr' + (i === r.fast ? ' class="ek-hl"' : '') + '><td>' + d.date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + mark + '</td><td>' + fTjd(d.arun) + '<br>' + tn(d.A) + '</td><td>' + fT(d.srD) + '<br>' + tn(d.T) + (r.kind === 'maha' ? ' · ' + NAKSHATRA[d.nk] : '') + '</td></tr>';
+    }
+    const dtbl = '<table class="ek-dtbl"><tr><th>Day</th><th>Arunodaya (−96 min)</th><th>Sunrise' + (r.kind === 'maha' ? ' · nakshatra' : '') + '</th></tr>' + drows + '</table><div class="ek-legend">🌅 fast day · 🍚 Parana day. Tithi shown is the one running at that moment.</div>';
+    const whyBlock = special
+      ? '<details class="ek-more ek-why" open><summary>' + (isVid ? 'Why Dashami-viddha? (Ekadashi skipped, fast on Dvadashi)' : 'Why is this a Mahadvadashi?') + '</summary>' + notes + dtbl + '</details>'
+      : '';
+    const ww = r.winWhy || { summary: wn, rows: [] };
+    const wtbl = ww.rows.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>').join('');
+    const winBlock = '<details class="ek-more"><summary>Why this Parana window?</summary><table class="ek-tbl ek-wtbl">' + wtbl + '</table><div class="ek-legend">' + wn + '</div></details>';
     return '<div class="ek-card' + (isNext ? ' ek-next' : '') + (past ? ' ek-past' : '') + '">' +
       '<div class="ek-top"><div><div class="ek-name">' + (ev.adhika ? 'Adhika ' : '') + nm.en + ' Ekadashi</div><div class="ek-sub">' + sub + '</div></div><div class="ek-badges">' + badges + '</div></div>' +
       '<div class="ek-row ek-fast"><span class="ek-ic">🌅</span><div><div class="ek-lbl">' + (['maha','vyanjuli','paksha','unmilani','trisparsha','unmilani-trisparsha'].indexOf(r.kind) >= 0 ? 'Fast (Mahadvadashi)' : r.kind === 'viddha' ? 'Fast (Dvadashi)' : 'Fast (upavasa)') + '</div><div class="ek-val">' + fD(r.fastDay.date) + '</div>' + (rel ? '<div class="ek-rel">' + rel + '</div>' : '') + '</div></div>' +
-      '<div class="ek-row ek-paran"><span class="ek-ic">🍚</span><div><div class="ek-lbl">Parana · ' + fD(r.paranaDay.date) + '</div><div class="ek-val">' + paranaLabel(r) + '</div><div class="ek-wnote">' + wn + '</div></div></div>' +
-      '<details class="ek-more"><summary>Tithi and timing details</summary><table class="ek-tbl">' + tbl + '</table>' + notes + '</details>' +
+      '<div class="ek-row ek-paran"><span class="ek-ic">🍚</span><div><div class="ek-lbl">Parana · ' + fD(r.paranaDay.date) + '</div><div class="ek-val">' + paranaLabel(r) + '</div><div class="ek-wnote">' + ww.summary + '</div></div></div>' +
+      whyBlock + winBlock +
+      '<details class="ek-more"><summary>Tithi and timing details</summary><table class="ek-tbl">' + tbl + '</table>' + (special ? '' : notes + dtbl) + '</details>' +
       '</div>';
   }
 

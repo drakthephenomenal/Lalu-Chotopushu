@@ -836,14 +836,18 @@
   </div>
 
   <!-- B&C Sub-tabs: Calendar | Panchanga -->
-  <div id="vp-subtab-bar" style="display:flex;gap:8px;padding:0 14px 12px;justify-content:center">
+  <div id="vp-subtab-bar" style="display:flex;gap:6px;padding:0 12px 12px;justify-content:center">
     <button id="vpTabBnC" onclick="vpSwitchTab('bnc')"
-      style="flex:1;max-width:160px;padding:9px 0;border-radius:20px;border:1px solid rgba(245,209,122,0.4);background:rgba(245,209,122,0.12);color:var(--gold);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif">
-      📅 B&C Calendar
+      style="flex:1 1 0;min-width:0;padding:8px 4px;border-radius:20px;background:transparent;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;line-height:1.25;min-height:38px;border:1px solid rgba(245,209,122,0.4);background:rgba(245,209,122,0.12);color:var(--gold)">
+      📅 B&amp;C Calendar
     </button>
     <button id="vpTabPan" onclick="vpSwitchTab('pan')"
-      style="flex:1;max-width:160px;padding:9px 0;border-radius:20px;border:1px solid rgba(184,196,245,0.3);background:transparent;color:var(--a2);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif">
+      style="flex:1 1 0;min-width:0;padding:8px 4px;border-radius:20px;background:transparent;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;line-height:1.25;min-height:38px;border:1px solid rgba(184,196,245,0.3);color:var(--a2)">
       🪐 Vedic Panchanga
+    </button>
+    <button id="vpTabEka" onclick="vpSwitchTab('eka')"
+      style="flex:1 1 0;min-width:0;padding:8px 4px;border-radius:20px;background:transparent;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;line-height:1.25;min-height:38px;border:1px solid rgba(255,170,110,0.3);color:var(--td)">
+      🪷 Ekadashi
     </button>
   </div>
 
@@ -1035,6 +1039,8 @@
        Engine:  vedic-panchanga/panchanga.js    (loaded near </body>)
        ═══════════════════════════════════════════ -->
   <div id="vpanchanga-mount"></div>
+  <!-- Ekadashi Engine (vedic-panchanga/ekadashi.js builds #ekadashi-view here) -->
+  <div id="ekadashi-mount"></div>
 </div>
 
 <!-- MILESTONES VIEW — dedicated tab -->
@@ -3802,32 +3808,44 @@
 // ═══ B&C Sub-tab switcher ════════════════════════════════════
 function vpSwitchTab(tab) {
   const bnc = document.getElementById('vp-bnc-content');
-  const btnBnC = document.getElementById('vpTabBnC');
-  const btnPan = document.getElementById('vpTabPan');
-  if (tab === 'bnc') {
-    bnc.style.display = '';
-    // Guard: pan fragment may not be injected yet
-    const pan = document.getElementById('vpanchanga-view');
+  const THEME = {
+    bnc: { id: 'vpTabBnC', bg: 'rgba(245,209,122,0.12)', bd: 'rgba(245,209,122,0.4)',  c: 'var(--gold)', ibd: 'rgba(245,209,122,0.3)' },
+    pan: { id: 'vpTabPan', bg: 'rgba(184,196,245,0.12)', bd: 'rgba(184,196,245,0.4)',  c: 'var(--a2)',   ibd: 'rgba(184,196,245,0.3)' },
+    eka: { id: 'vpTabEka', bg: 'rgba(255,170,110,0.12)', bd: 'rgba(255,170,110,0.5)',  c: '#ffbe8a',     ibd: 'rgba(255,170,110,0.3)' }
+  };
+  Object.keys(THEME).forEach(k => {
+    const t = THEME[k], b = document.getElementById(t.id);
+    if (!b) return;
+    const on = (k === tab);
+    b.style.background  = on ? t.bg : 'transparent';
+    b.style.borderColor = on ? t.bd : t.ibd;
+    b.style.color       = on ? t.c : 'var(--td)';
+  });
+
+  // leave whatever was open
+  const pan = document.getElementById('vpanchanga-view');
+  if (tab !== 'pan') {
     if (pan) pan.style.display = 'none';
-    btnBnC.style.background = 'rgba(245,209,122,0.12)';
-    btnBnC.style.borderColor = 'rgba(245,209,122,0.4)';
-    btnBnC.style.color = 'var(--gold)';
-    btnPan.style.background = 'transparent';
-    btnPan.style.borderColor = 'rgba(184,196,245,0.3)';
-    btnPan.style.color = 'var(--a2)';
     window.vpStopClock && window.vpStopClock();
     window.vpStopRefresh && window.vpStopRefresh();
-  } else {
-    bnc.style.display = 'none';
+  }
+  if (tab !== 'eka') window.ekDeactivate && window.ekDeactivate();
+  bnc.style.display = (tab === 'bnc') ? '' : 'none';
 
-    // Active-state styling for the tab buttons
-    btnPan.style.background  = 'rgba(184,196,245,0.12)';
-    btnPan.style.borderColor = 'rgba(184,196,245,0.4)';
-    btnPan.style.color       = 'var(--a2)';
-    btnBnC.style.background  = 'transparent';
-    btnBnC.style.borderColor = 'rgba(245,209,122,0.3)';
-    btnBnC.style.color       = 'var(--td)';
+  if (tab === 'eka') {
+    if (window.ekActivate) window.ekActivate();
+    else {
+      let tries = 0;
+      const iv = setInterval(() => {
+        if (window.ekActivate) { clearInterval(iv); window.ekActivate(); }
+        else if (++tries > 50) clearInterval(iv);
+      }, 200);
+    }
+    return;
+  }
+  if (tab !== 'pan') return;
 
+  {
     let pan = document.getElementById('vpanchanga-view');
     if (pan) {
       // Fragment already in DOM — activate immediately
@@ -3845,7 +3863,6 @@ function vpSwitchTab(tab) {
         mount.dataset.retry = '1';
         mount.innerHTML =
           '<div style="padding:24px;text-align:center;color:#b8c4f5">Loading Vedic Panchanga\u2026</div>';
-        // Re-trigger the loader if the engine exposed one
         window.vpReload && window.vpReload();
       }
       let tries = 0;
@@ -3874,5 +3891,7 @@ function vpSwitchTab(tab) {
 
 <!-- Vedic Panchanga engine (moved to ./vedic-panchanga/panchanga.js) -->
 <script defer src="./vedic-panchanga/panchanga.js?v=161"></script>
+<!-- Ekadashi Engine (B&C › Ekadashi tab) -->
+<script defer src="./vedic-panchanga/ekadashi.js?v=1"></script>
 </body>
 </html>

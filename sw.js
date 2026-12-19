@@ -1,3 +1,4 @@
+// v649: B&C › new Ekadashi tab (Ekadashi engine: fast date + parana window, Vaishnava/GCAL and Smarta rules).
 // v648: Photo edit: tapping a photo's ✅ hides its outline; tapping the stats/target/clock area ends edit mode.
 // v647: Jaya Radha-Madhava video is pre-loaded like Gopi Geet so it autoplays on open (iOS).
 // v646: Nrisimha Arati (renamed; Movie version + Version 2 audio) and new Nrisimha Pranam Mantra stotram.
@@ -544,7 +545,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v648';
+const CACHE = 'radha-jap-v649';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -617,6 +618,7 @@ const CORE_ASSETS = [
   './vedic-panchanga/panchanga.html',
   './vedic-panchanga/panchanga.css',
   './vedic-panchanga/panchanga.js',
+  './vedic-panchanga/ekadashi.js',
 ];
 
 // Large / optional local assets — cached in background, not blocking install

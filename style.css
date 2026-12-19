@@ -218,7 +218,11 @@ html:has(#vj.active),body:has(#vj.active){overflow:hidden;height:100vh;height:10
   border:1px solid rgba(74,144,226,0.18);border-right:none;border-radius:18px 0 0 18px;padding:12px 6px;gap:8px;}
 .jms{font-size:clamp(26px,7vw,40px);font-family:'EB Garamond',serif;font-weight:700;color:#FFD700;text-align:center;line-height:1.2;text-shadow:0 0 10px rgba(255,215,0,0.6);}
 .tz{flex:1;display:flex;align-items:center;justify-content:center;cursor:pointer;
-  position:relative;overflow:hidden;border-radius:18px;
+  /* overflow is visible + clip-path (instead of overflow:hidden) so Jap photos can be
+     dragged all the way to the screen edges and into the rounded corners. The clip
+     bleeds outward by exactly the .tzr margins (3px top / 10px sides / 1px bottom),
+     i.e. to the screen edge; #vj (position:fixed; overflow:hidden) is the final clip. */
+  position:relative;overflow:visible;clip-path:inset(-3px -10px -1px -10px);border-radius:18px;
   background:radial-gradient(ellipse at center,rgba(34,85,204,0.22) 0%,rgba(6,13,31,0.6) 100%);
   border:1px solid rgba(74,144,226,0.2);user-select:none;-webkit-user-select:none;
   touch-action:manipulation;-webkit-touch-callout:none;}

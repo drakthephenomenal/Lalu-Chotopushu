@@ -39952,13 +39952,10 @@ window.togglePhotoEditMode = function(e) {
     renderPhotoEditHandles();
     if (typeof toast === 'function') toast('Move ✋ / resize with arrows — a ✅ appears on a changed photo; tap it to save 🖼️');
   } else {
-    // Leaving edit mode: only photos whose ✅ was tapped stay saved;
-    // anything changed but not ticked goes back to its last saved layout.
+    // Leaving edit mode (gear icon, or a tap on the stats / top area) keeps every change:
+    // photos that were moved / resized but not ✅-ticked are saved exactly where they are.
     const unsaved = Object.keys(window._photoDirty || {});
-    unsaved.forEach(k => {
-      if (Object.prototype.hasOwnProperty.call(window._photoSaved, k)) window._japPhotoTransforms[k] = _photoClone(window._photoSaved[k]);
-      else delete window._japPhotoTransforms[k];
-    });
+    unsaved.forEach(k => { window._photoSaved[k] = _photoClone(window._japPhotoTransforms[k] || { x: 0, y: 0, scale: 1 }); });
     window._photoDirty = {};
     window._photoDoneKeys = {};
     document.querySelectorAll('.photo-edit-off').forEach(x => x.classList.remove('photo-edit-off'));
@@ -39969,7 +39966,7 @@ window.togglePhotoEditMode = function(e) {
     clearPhotoEditHandles();
     applyAllPhotoTransforms();
     savePhotoTransformsToStorage();
-    if (typeof toast === 'function') toast(unsaved.length ? unsaved.length + ' unsaved change(s) discarded — tap ✅ on a photo to save it' : 'Done 🙏');
+    if (typeof toast === 'function') toast(unsaved.length ? 'Photo position saved ✅' : 'Done 🙏');
   }
 };
 

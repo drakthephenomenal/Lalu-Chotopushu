@@ -39438,6 +39438,28 @@ function savePhotoTransformsToStorage() {
 }
 window._japPhotoTransforms = loadPhotoTransforms();
 window.japPhotoEditMode = false;
+window._photoDoneKeys = {};   // photos whose ✅ was tapped: outline + handles are hidden until edit mode is reopened
+
+// Outline of a saved (✅) photo disappears at once; the rest of the photos stay editable.
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#tz.tz.photo-edit-mode .photo-edit-off{outline:none !important;pointer-events:none !important;cursor:auto !important;}';
+  document.head.appendChild(st);
+})();
+
+// Tap on the stats / target box / clocks (anywhere in the Jap page outside the photo area) = same as the gear:
+// edit mode ends and every outline disappears. Taps on toasts, dialogs and the bottom bar are ignored.
+document.addEventListener('click', function (e) {
+  if (!window.japPhotoEditMode) return;
+  const tz = document.getElementById('tz');
+  const t = e.target;
+  if (!tz || !t || !t.closest || tz.contains(t) || t.closest('#japPhotoSettingsBtn')) return;
+  let root = tz.parentElement;
+  const anchor = document.getElementById('beadFrameWrap') || document.getElementById('screenTimeDisplay');
+  while (root && anchor && !root.contains(anchor)) root = root.parentElement;
+  if (!root || root === document.body || root === document.documentElement || !root.contains(t)) return;
+  window.togglePhotoEditMode();
+}, true);
 
 // ── Per-photo ✅ save: a photo that has been moved / resized / cropped / reset
 // (but not yet saved) is "dirty" — its centre ✋ turns into ✅. Tapping the ✅
@@ -39469,7 +39491,11 @@ window._photoSaveOne = function(key) {
   window._photoSaved[key] = _photoClone(window._japPhotoTransforms[key] || { x: 0, y: 0, scale: 1 });
   delete window._photoDirty[key];
   savePhotoTransformsToStorage();
-  _setHandTick(document.querySelector('.photo-hand[data-key="' + key + '"]'), false);
+  window._photoDoneKeys[key] = true;
+  const conf = _photoConf(key), pel = conf && document.getElementById(conf.id);
+  if (pel) pel.classList.add('photo-edit-off');
+  document.querySelectorAll('.photo-hand[data-key="' + key + '"], .photo-arrow[data-key="' + key + '"], .photo-ctl[data-key="' + key + '"]').forEach(h => h.remove());
+  window._photoCropKeys[key] = false;
   if (typeof toast === 'function') toast('Photo saved ✅');
 };
 
@@ -39828,6 +39854,8 @@ window.renderPhotoEditHandles = function() {
     if (!el || getComputedStyle(el).display === 'none') return;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    if (window._photoDoneKeys[key]) { el.classList.add('photo-edit-off'); return; }
+    el.classList.remove('photo-edit-off');
     _attachPhotoMoveHandlers(el, key);   // dragging the photo itself still works too
 
     // ✋ hand pad (move)
@@ -39918,6 +39946,7 @@ window.togglePhotoEditMode = function(e) {
     window.japPhotoEditMode = true;
     window._photoSaved = _photoClone(window._japPhotoTransforms);
     window._photoDirty = {};
+    window._photoDoneKeys = {};
     tz.classList.add('photo-edit-mode');
     if (btn) btn.classList.add('active');
     renderPhotoEditHandles();
@@ -39931,6 +39960,8 @@ window.togglePhotoEditMode = function(e) {
       else delete window._japPhotoTransforms[k];
     });
     window._photoDirty = {};
+    window._photoDoneKeys = {};
+    document.querySelectorAll('.photo-edit-off').forEach(x => x.classList.remove('photo-edit-off'));
     window.japPhotoEditMode = false;
     window._photoCropKeys = {};
     tz.classList.remove('photo-edit-mode');

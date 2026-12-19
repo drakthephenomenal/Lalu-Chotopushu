@@ -1,3 +1,4 @@
+// v648: Photo edit: tapping a photo's ✅ hides its outline; tapping the stats/target/clock area ends edit mode.
 // v647: Jaya Radha-Madhava video is pre-loaded like Gopi Geet so it autoplays on open (iOS).
 // v646: Nrisimha Arati (renamed; Movie version + Version 2 audio) and new Nrisimha Pranam Mantra stotram.
 // v645: YouTube audio for Mangalacharan, Bhoga Arati, Gaura Arati, Pancha-tattva Vandana, Guru Vandana; (ISKCON) tag on Jaya Radha-Madhava.
@@ -543,7 +544,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v647';
+const CACHE = 'radha-jap-v648';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

@@ -31353,6 +31353,7 @@ function _mmVWarmForFolder(folderKey) {
       const q = _stPickParseM(pk), e = _mmList(st.id).find((x) => x.id === q.id);
       if (e && e.k === "yt" && q.mode !== "a") ids.push(e.s);
     } else if (st.id === "gpg" && pk === "g:0") ids.push(_GPG_VIDEOS[0]);
+    else if (st.id === "jrm") ids.push(_JRM_VIDEO);   // Jaya Radha-Madhava: pre-load so the video starts inside the Open tap
   });
   _mmVWarmSet(ids);
 }

@@ -86,6 +86,16 @@
     return { month: (r0 + 1) % 12, adhika: r0 === r1 };
   }
   const tithiOrd = jd => Math.floor(elong(jd) / 12);   // 0..29 (0 = Shukla Pratipada, 14 = Purnima, 29 = Amavasya)
+  const NSPAN = 360 / 27;
+  const moonSid = jd => norm(moonLong(jd) - lahiriAyanamsa(jd));
+  const nakIdx = jd => Math.floor(moonSid(jd) / NSPAN) % 27;
+  const yogaIdx = jd => Math.floor(norm(sunLongSid(jd) + moonSid(jd)) / NSPAN) % 27;
+  function karanaIdx(jd) {                         // 0..10 → index into the 11 karana names
+    const k = Math.floor(elong(jd) / 6);           // 0..59 half-tithis
+    if (k === 0) return 0;                         // Kimstughna
+    if (k >= 57) return k - 49;                    // Shakuni, Chatushpada, Naga
+    return 1 + ((k - 1) % 7);                      // Bava … Vishti (repeating)
+  }
 
   // ── Per-day data (sunrise tithi, lunar month) ──
   const dayCache = new Map();
@@ -97,7 +107,7 @@
     if (!sr || isNaN(+sr)) sr = new Date(+noon - 6 * 3600e3);
     if (!ss || isNaN(+ss)) ss = new Date(+noon + 6 * 3600e3);
     const o = { date: noon, srD: sr, ssD: ss, sr: dateToJD(sr), ss: dateToJD(ss) };
-    o.T = tithiOrd(o.sr);
+    o.T = tithiOrd(o.sr); o.nk = nakIdx(o.sr); o.yg = yogaIdx(o.sr); o.kr = karanaIdx(o.sr);
     const lm = lunarMonth(o.sr); o.m = lm.month; o.adh = lm.adhika;
     if (dayCache.size > 500) dayCache.clear();
     dayCache.set(key, o);
@@ -120,11 +130,26 @@
     hi: ['प्रतिपदा', 'द्वितीया', 'तृतीया', 'चतुर्थी', 'पंचमी', 'षष्ठी', 'सप्तमी', 'अष्टमी', 'नवमी', 'दशमी', 'एकादशी', 'द्वादशी', 'त्रयोदशी', 'चतुर्दशी', 'पूर्णिमा', 'अमावस्या'],
     bn: ['প্রতিপদ', 'দ্বিতীয়া', 'তৃতীয়া', 'চতুর্থী', 'পঞ্চমী', 'ষষ্ঠী', 'সপ্তমী', 'অষ্টমী', 'নবমী', 'দশমী', 'একাদশী', 'দ্বাদশী', 'ত্রয়োদশী', 'চতুর্দশী', 'পূর্ণিমা', 'অমাবস্যা']
   };
+  const NAKL = {
+    en: ['Ashvini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Svati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishtha', 'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'],
+    hi: ['अश्विनी', 'भरणी', 'कृत्तिका', 'रोहिणी', 'मृगशिरा', 'आर्द्रा', 'पुनर्वसु', 'पुष्य', 'आश्लेषा', 'मघा', 'पूर्वा फाल्गुनी', 'उत्तरा फाल्गुनी', 'हस्त', 'चित्रा', 'स्वाति', 'विशाखा', 'अनुराधा', 'ज्येष्ठा', 'मूल', 'पूर्वाषाढ़ा', 'उत्तराषाढ़ा', 'श्रवण', 'धनिष्ठा', 'शतभिषा', 'पूर्वा भाद्रपद', 'उत्तरा भाद्रपद', 'रेवती'],
+    bn: ['অশ্বিনী', 'ভরণী', 'কৃত্তিকা', 'রোহিণী', 'মৃগশিরা', 'আর্দ্রা', 'পুনর্বসু', 'পুষ্যা', 'অশ্লেষা', 'মঘা', 'পূর্বফাল্গুনী', 'উত্তরফাল্গুনী', 'হস্তা', 'চিত্রা', 'স্বাতী', 'বিশাখা', 'অনুরাধা', 'জ্যেষ্ঠা', 'মূলা', 'পূর্বাষাঢ়া', 'উত্তরাষাঢ়া', 'শ্রবণা', 'ধনিষ্ঠা', 'শতভিষা', 'পূর্বভাদ্রপদ', 'উত্তরভাদ্রপদ', 'রেবতী']
+  };
+  const YOGAL = {
+    en: ['Vishkambha', 'Priti', 'Ayushman', 'Saubhagya', 'Shobhana', 'Atiganda', 'Sukarma', 'Dhriti', 'Shula', 'Ganda', 'Vriddhi', 'Dhruva', 'Vyaghata', 'Harshana', 'Vajra', 'Siddhi', 'Vyatipata', 'Variyana', 'Parigha', 'Shiva', 'Siddha', 'Sadhya', 'Shubha', 'Shukla', 'Brahma', 'Indra', 'Vaidhriti'],
+    hi: ['विष्कम्भ', 'प्रीति', 'आयुष्मान', 'सौभाग्य', 'शोभन', 'अतिगण्ड', 'सुकर्मा', 'धृति', 'शूल', 'गण्ड', 'वृद्धि', 'ध्रुव', 'व्याघात', 'हर्षण', 'वज्र', 'सिद्धि', 'व्यतीपात', 'वरीयान', 'परिघ', 'शिव', 'सिद्ध', 'साध्य', 'शुभ', 'शुक्ल', 'ब्रह्म', 'ऐन्द्र', 'वैधृति'],
+    bn: ['বিষ্কম্ভ', 'প্রীতি', 'আয়ুষ্মান', 'সৌভাগ্য', 'শোভন', 'অতিগণ্ড', 'সুকর্মা', 'ধৃতি', 'শূল', 'গণ্ড', 'বৃদ্ধি', 'ধ্রুব', 'ব্যাঘাত', 'হর্ষণ', 'বজ্র', 'সিদ্ধি', 'ব্যতীপাত', 'বরীয়ান', 'পরিঘ', 'শিব', 'সিদ্ধ', 'সাধ্য', 'শুভ', 'শুক্ল', 'ব্রহ্ম', 'ঐন্দ্র', 'বৈধৃতি']
+  };
+  const KARL = {
+    en: ['Kimstughna', 'Bava', 'Balava', 'Kaulava', 'Taitila', 'Garaja', 'Vanija', 'Vishti', 'Shakuni', 'Chatushpada', 'Naga'],
+    hi: ['किंस्तुघ्न', 'बव', 'बालव', 'कौलव', 'तैतिल', 'गर', 'वणिज', 'विष्टि', 'शकुनि', 'चतुष्पद', 'नाग'],
+    bn: ['কিংস্তুঘ্ন', 'বব', 'বালব', 'কৌলব', 'তৈতিল', 'গর', 'বণিজ', 'বিষ্টি', 'শকুনি', 'চতুষ্পদ', 'নাগ']
+  };
   const PAKSHA = { en: ['Shukla', 'Krishna'], hi: ['शुक्ल', 'कृष्ण'], bn: ['শুক্ল', 'কৃষ্ণ'] };
   const T = {
-    en: { title: 'Vaishnava Calendar', tithi: 'Tithi', today: 'Today', sunrise: 'Sunrise', sunset: 'Sunset', till: 'until', masa: 'Masa', gaurabda: 'Gaurabda', adhika: 'Adhika', events: 'This month', none: 'No festivals this month', ekFast: 'Ekadashi fast', parana: 'Parana (break fast)', pFrom: 'from', pTo: 'to', pAfter: 'after sunrise', lgFest: 'Festival', lgEk: 'Ekadashi fast', lgPar: 'Parana', gpsOff: ' (default Dhaka — enable GPS in Settings for your local sunrise)', foot: 'Tithis are taken at local sunrise. Each festival uses the tithi at its own observance time (sunrise, midday, sunset or midnight). Ekadashi fast and parana follow the Vaishnava rules of the Ekadashi tab. Please confirm important dates with your local temple.' },
-    hi: { title: 'वैष्णव कैलेंडर', tithi: 'तिथि', today: 'आज', sunrise: 'सूर्योदय', sunset: 'सूर्यास्त', till: 'तक', masa: 'मास', gaurabda: 'गौराब्द', adhika: 'अधिक', events: 'इस माह के पर्व', none: 'इस माह में कोई पर्व नहीं', ekFast: 'एकादशी व्रत', parana: 'पारण', pFrom: 'से', pTo: 'तक', pAfter: 'सूर्योदय के बाद', lgFest: 'पर्व', lgEk: 'एकादशी व्रत', lgPar: 'पारण', gpsOff: ' (डिफ़ॉल्ट ढाका — स्थानीय सूर्योदय के लिए सेटिंग्स में GPS चालू करें)', foot: 'तिथि स्थानीय सूर्योदय के अनुसार ली गई है। हर पर्व अपने निर्धारित समय (सूर्योदय, मध्याह्न, सूर्यास्त या मध्यरात्रि) की तिथि से तय होता है। एकादशी व्रत व पारण एकादशी टैब के वैष्णव नियमों से हैं। महत्वपूर्ण तिथियाँ अपने स्थानीय मंदिर से मिला लें।' },
-    bn: { title: 'বৈষ্ণব ক্যালেন্ডার', tithi: 'তিথি', today: 'আজ', sunrise: 'সূর্যোদয়', sunset: 'সূর্যাস্ত', till: 'পর্যন্ত', masa: 'মাস', gaurabda: 'গৌরাব্দ', adhika: 'অধিক', events: 'এই মাসের উৎসব', none: 'এই মাসে কোনো উৎসব নেই', ekFast: 'একাদশী ব্রত', parana: 'পারণ', pFrom: 'থেকে', pTo: 'পর্যন্ত', pAfter: 'সূর্যোদয়ের পর', lgFest: 'উৎসব', lgEk: 'একাদশী ব্রত', lgPar: 'পারণ', gpsOff: ' (ডিফল্ট ঢাকা — স্থানীয় সূর্যোদয়ের জন্য সেটিংসে GPS চালু করুন)', foot: 'তিথি স্থানীয় সূর্যোদয় অনুযায়ী ধরা হয়েছে। প্রতিটি উৎসব তার নির্দিষ্ট সময়ের (সূর্যোদয়, মধ্যাহ্ন, সূর্যাস্ত বা মধ্যরাত্রি) তিথি অনুসারে নির্ধারিত। একাদশী ব্রত ও পারণ একাদশী ট্যাবের বৈষ্ণব নিয়ম অনুযায়ী। গুরুত্বপূর্ণ তারিখ স্থানীয় মন্দিরের সঙ্গে মিলিয়ে নিন।' }
+    en: { title: 'Vaishnava Calendar', tithi: 'Tithi', nak: 'Nakshatra', yoga: 'Yoga', karana: 'Karana', brahma: 'Brahma Muhurta', noon: 'Noon', moon: 'Moonrise / Moonset', today: 'Today', sunrise: 'Sunrise', sunset: 'Sunset', till: 'until', masa: 'Masa', gaurabda: 'Gaurabda', adhika: 'Adhika', events: 'This month', none: 'No festivals this month', ekFast: 'Ekadashi fast', parana: 'Parana (break fast)', pFrom: 'from', pTo: 'to', pAfter: 'after sunrise', lgFest: 'Festival', lgEk: 'Ekadashi fast', lgPar: 'Parana', gpsOff: ' (default Dhaka — enable GPS in Settings for your local sunrise)', foot: 'Tithis are taken at local sunrise. Each festival uses the tithi at its own observance time (sunrise, midday, sunset or midnight). Ekadashi fast and parana follow the Vaishnava rules of the Ekadashi tab. Please confirm important dates with your local temple.' },
+    hi: { title: 'वैष्णव कैलेंडर', tithi: 'तिथि', nak: 'नक्षत्र', yoga: 'योग', karana: 'करण', brahma: 'ब्रह्म मुहूर्त', noon: 'मध्याह्न', moon: 'चन्द्रोदय / चन्द्रास्त', today: 'आज', sunrise: 'सूर्योदय', sunset: 'सूर्यास्त', till: 'तक', masa: 'मास', gaurabda: 'गौराब्द', adhika: 'अधिक', events: 'इस माह के पर्व', none: 'इस माह में कोई पर्व नहीं', ekFast: 'एकादशी व्रत', parana: 'पारण', pFrom: 'से', pTo: 'तक', pAfter: 'सूर्योदय के बाद', lgFest: 'पर्व', lgEk: 'एकादशी व्रत', lgPar: 'पारण', gpsOff: ' (डिफ़ॉल्ट ढाका — स्थानीय सूर्योदय के लिए सेटिंग्स में GPS चालू करें)', foot: 'तिथि स्थानीय सूर्योदय के अनुसार ली गई है। हर पर्व अपने निर्धारित समय (सूर्योदय, मध्याह्न, सूर्यास्त या मध्यरात्रि) की तिथि से तय होता है। एकादशी व्रत व पारण एकादशी टैब के वैष्णव नियमों से हैं। महत्वपूर्ण तिथियाँ अपने स्थानीय मंदिर से मिला लें।' },
+    bn: { title: 'বৈষ্ণব ক্যালেন্ডার', tithi: 'তিথি', nak: 'নক্ষত্র', yoga: 'যোগ', karana: 'করণ', brahma: 'ব্রাহ্ম মুহূর্ত', noon: 'মধ্যাহ্ন', moon: 'চন্দ্রোদয় / চন্দ্রাস্ত', today: 'আজ', sunrise: 'সূর্যোদয়', sunset: 'সূর্যাস্ত', till: 'পর্যন্ত', masa: 'মাস', gaurabda: 'গৌরাব্দ', adhika: 'অধিক', events: 'এই মাসের উৎসব', none: 'এই মাসে কোনো উৎসব নেই', ekFast: 'একাদশী ব্রত', parana: 'পারণ', pFrom: 'থেকে', pTo: 'পর্যন্ত', pAfter: 'সূর্যোদয়ের পর', lgFest: 'উৎসব', lgEk: 'একাদশী ব্রত', lgPar: 'পারণ', gpsOff: ' (ডিফল্ট ঢাকা — স্থানীয় সূর্যোদয়ের জন্য সেটিংসে GPS চালু করুন)', foot: 'তিথি স্থানীয় সূর্যোদয় অনুযায়ী ধরা হয়েছে। প্রতিটি উৎসব তার নির্দিষ্ট সময়ের (সূর্যোদয়, মধ্যাহ্ন, সূর্যাস্ত বা মধ্যরাত্রি) তিথি অনুসারে নির্ধারিত। একাদশী ব্রত ও পারণ একাদশী ট্যাবের বৈষ্ণব নিয়ম অনুযায়ী। গুরুত্বপূর্ণ তারিখ স্থানীয় মন্দিরের সঙ্গে মিলিয়ে নিন।' }
   };
 
   // Festivals — m: amanta lunar month index (0 = Chaitra), o: tithi ordinal (0..29),
@@ -156,8 +181,23 @@
     { k: 'varaha', m: 10, o: 11, w: 'sr', n: { en: 'Varaha Dvadashi', hi: 'वराह द्वादशी', bn: 'বরাহ দ্বাদশী' } },
     { k: 'nityananda', m: 10, o: 12, w: 'sr', n: { en: 'Sri Nityananda Trayodashi', hi: 'श्री नित्यानन्द त्रयोदशी', bn: 'শ্রীনিত্যানন্দ ত্রয়োদশী' } },
     { k: 'shivaratri', m: 10, o: 28, w: 'mid', n: { en: 'Maha Shivaratri', hi: 'महाशिवरात्रि', bn: 'মহাশিবরাত্রি' } },
-    { k: 'gaura', m: 11, o: 14, w: 'sr', n: { en: 'Sri Gaura Purnima', hi: 'श्री गौर पूर्णिमा', bn: 'শ্রীগৌর পূর্ণিমা' } }
+    { k: 'gaura', m: 11, o: 14, w: 'sr', n: { en: 'Sri Gaura Purnima', hi: 'श्री गौर पूर्णिमा', bn: 'শ্রীগৌর পূর্ণিমা' } },
+    { k: 'hera', m: 3, o: 4, w: 'sr', n: { en: 'Hera Panchami', hi: 'हेरा पंचमी', bn: 'হেরা পঞ্চমী' } },
+    { k: 'returnratha', m: 3, o: 9, w: 'sr', n: { en: 'Return Ratha Yatra', hi: 'उल्टा रथ यात्रा', bn: 'উল্টো রথযাত্রা' } },
+    { k: 'madhva', m: 6, o: 9, w: 'apar', n: { en: 'Sri Madhvacarya Appearance', hi: 'श्री मध्वाचार्य आविर्भाव', bn: 'শ্রীমধ্বাচার্যের আবির্ভাব' } },
+    { k: 'radhakunda', m: 6, o: 22, w: 'sr', n: { en: 'Radha Kunda Snana (Bahulashtami)', hi: 'राधा कुण्ड स्नान (बहुलाष्टमी)', bn: 'রাধাকুণ্ড স্নান (বহুলাষ্টমী)' } },
+    { k: 'prabhupada_dis', m: 6, o: 28, w: 'sr', n: { en: 'Srila Prabhupada Disappearance', hi: 'श्रील प्रभुपाद तिरोभाव', bn: 'শ্রীল প্রভুপাদের তিরোভাব' } },
+    { k: 'kartika_purnima', m: 7, o: 14, w: 'sr', n: { en: 'Kartika Purnima (Damodara masa ends)', hi: 'कार्तिक पूर्णिमा (दामोदर मास समाप्त)', bn: 'কার্তিক পূর্ণিমা (দামোদর মাস সমাপ্ত)' } },
+    { k: 'narahari', m: 7, o: 25, w: 'sr', n: { en: 'Sri Narahari Sarakara Thakura Disappearance', hi: 'श्री नरहरि सरकार ठाकुर तिरोभाव', bn: 'শ্রীনরহরি সরকার ঠাকুরের তিরোভাব' } },
+    { k: 'bsst_dis', m: 8, o: 17, w: 'sr', n: { en: 'Srila Bhaktisiddhanta Sarasvati Thakura Disappearance', hi: 'श्रील भक्तिसिद्धान्त सरस्वती ठाकुर तिरोभाव', bn: 'শ্রীল ভক্তিসিদ্ধান্ত সরস্বতী ঠাকুরের তিরোভাব' } },
+    { k: 'bsst_app', m: 9, o: 19, w: 'sr', n: { en: 'Srila Bhaktisiddhanta Sarasvati Thakura Appearance', hi: 'श्रील भक्तिसिद्धान्त सरस्वती ठाकुर आविर्भाव', bn: 'শ্রীল ভক্তিসিদ্ধান্ত সরস্বতী ঠাকুরের আবির্ভাব' } },
+    { k: 'gadadhara_app', m: 1, o: 29, w: 'sr', n: { en: 'Sri Gadadhara Pandita Appearance', hi: 'श्री गदाधर पण्डित आविर्भाव', bn: 'শ্রীগদাধর পণ্ডিতের আবির্ভাব' } },
+    { k: 'gadadhara_dis', m: 2, o: 29, w: 'sr', n: { en: 'Sri Gadadhara Pandita Disappearance', hi: 'श्री गदाधर पण्डित तिरोभाव', bn: 'শ্রীগদাধর পণ্ডিতের তিরোভাব' } },
+    { k: 'prabhupada_app', follow: 'janma', n: { en: 'Srila Prabhupada Appearance', hi: 'श्रील प्रभुपाद आविर्भाव', bn: 'শ্রীল প্রভুপাদের আবির্ভাব' } }
   ];
+
+  // Gaudiya masas run Purnima→Purnima (purnimanta): after Purnima (Krishna paksha) the next masa has begun.
+  const gmIdx = d => (d.m + (d.T >= 15 ? 1 : 0)) % 12;
 
   // Gaurabda year starts on Gaura Purnima (Phalguna Purnima); Gaura Purnima 1486 CE = year 0.
   function gaurabdaYear(d) {
@@ -269,6 +309,8 @@
 #vaishnava-view .vc-dn{font-size:14px;font-weight:700;line-height:1.15}
 #vaishnava-view .vc-tt{font-size:8.5px;line-height:1.15;color:var(--td,#8089B8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px}
 #vaishnava-view .vc-moon{position:absolute;top:1px;right:2px;font-size:9px;line-height:1}
+#vaishnava-view .vc-img{display:block;width:26px;height:26px;margin:1px auto 0;border-radius:50%;object-fit:cover;border:1.5px solid rgba(255,166,191,.7)}
+#vaishnava-view .vc-limg{flex:0 0 38px;width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(255,166,191,.6)}
 #vaishnava-view .vc-dots{display:flex;justify-content:center;gap:3px;margin-top:3px}
 #vaishnava-view .vc-dot{width:6px;height:6px;border-radius:50%}
 #vaishnava-view .dot-f{background:#f5d17a}
@@ -295,6 +337,10 @@
 #vaishnava-view .vc-foot{font-size:10.5px;line-height:1.5;color:var(--td,#8089B8);text-align:center;margin:6px 4px 0}
 `;
 
+  // ── Optional pictures: window.VC_IMAGES = { eventKey: 'path/to/image.jpg' } (vaishnava-images.js) ──
+  const imgOf = o => { const M = window.VC_IMAGES || {}; for (const f of o.fests) if (M[f.k]) return M[f.k]; return ''; };
+  const IMG_ERR = 'onerror="this.style.display=\'none\'"';
+
   // ── Render ──
   function evLines(o) {
     const lines = [];
@@ -312,7 +358,13 @@
     return lines;
   }
 
-  function detailHTML(o) {
+  function moonTxt(date, c) {
+    try {
+      const m = SunCalc.getMoonTimes(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12), c.lat, c.lng);
+      return (m.rise ? fT(m.rise) : '—') + ' / ' + (m.set ? fT(m.set) : '—');
+    } catch (e) { return '—'; }
+  }
+  function detailHTML(o, c) {
     const d = o.d, date = d.date;
     const ty = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
     let endTxt = '';
@@ -324,8 +376,14 @@
     const head = date.toLocaleDateString(LOC[LG], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     return '<div class="vc-card"><h4>' + head + '</h4>' +
       '<div class="vc-row"><span>' + tx('tithi') + '</span><span>' + pk(d.T) + ' ' + tn(d.T) + endTxt + '</span></div>' +
-      '<div class="vc-row"><span>' + tx('masa') + '</span><span>' + (d.adh ? tx('adhika') + ' ' : '') + GMASA[LG][d.m] + ' (' + LMASA[LG][d.m] + ') · ' + tx('gaurabda') + ' ' + nf(gaurabdaYear(d)) + '</span></div>' +
+      '<div class="vc-row"><span>' + tx('masa') + '</span><span>' + (d.adh ? tx('adhika') + ' ' : '') + GMASA[LG][gmIdx(d)] + ' (' + LMASA[LG][gmIdx(d)] + ') · ' + tx('gaurabda') + ' ' + nf(gaurabdaYear(d)) + '</span></div>' +
+      '<div class="vc-row"><span>' + tx('nak') + '</span><span>' + NAKL[LG][d.nk] + '</span></div>' +
+      '<div class="vc-row"><span>' + tx('yoga') + '</span><span>' + YOGAL[LG][d.yg] + '</span></div>' +
+      '<div class="vc-row"><span>' + tx('karana') + '</span><span>' + KARL[LG][d.kr] + '</span></div>' +
+      '<div class="vc-row"><span>' + tx('brahma') + '</span><span>' + fT(new Date(+d.srD - 96 * 60000)) + '</span></div>' +
       '<div class="vc-row"><span>' + tx('sunrise') + ' / ' + tx('sunset') + '</span><span>' + fT(d.srD) + ' / ' + fT(d.ssD) + '</span></div>' +
+      '<div class="vc-row"><span>' + tx('noon') + '</span><span>' + fT(new Date((+d.srD + +d.ssD) / 2)) + '</span></div>' +
+      '<div class="vc-row"><span>' + tx('moon') + '</span><span>' + moonTxt(date, c) + '</span></div>' +
       (lines.length ? '<div class="vc-ev">' + lines.map(l => '<div class="' + l.c + '">' + l.t + '</div>').join('') + '</div>' : '') +
       '</div>';
   }
@@ -342,8 +400,8 @@
     const monTitle = first.toLocaleDateString(LOC[LG], { month: 'long', year: 'numeric' });
     // masa label(s) of this month
     const seen = [];
-    data.forEach(o => { const k = (o.d.adh ? '+' : '') + o.d.m + '|' + gaurabdaYear(o.d); if (!seen.some(s => s.k === k)) seen.push({ k, o }); });
-    const masaTxt = seen.map(s => (s.o.d.adh ? tx('adhika') + ' ' : '') + GMASA[LG][s.o.d.m]).join(' → ') + ' · ' + tx('gaurabda') + ' ' + [...new Set(seen.map(s => nf(gaurabdaYear(s.o.d))))].join('–');
+    data.forEach(o => { const k = (o.d.adh ? '+' : '') + gmIdx(o.d) + '|' + gaurabdaYear(o.d); if (!seen.some(s => s.k === k)) seen.push({ k, o }); });
+    const masaTxt = seen.map(s => (s.o.d.adh ? tx('adhika') + ' ' : '') + GMASA[LG][gmIdx(s.o.d)]).join(' → ') + ' · ' + tx('gaurabda') + ' ' + [...new Set(seen.map(s => nf(gaurabdaYear(s.o.d))))].join('–');
     const locTxt = c.lat.toFixed(3) + '°N ' + c.lng.toFixed(3) + '°E' + (c.gps ? '' : tx('gpsOff'));
 
     let dow = '';
@@ -357,16 +415,20 @@
       if (o.fests.length) dots += '<span class="vc-dot dot-f"></span>';
       if (o.ek) dots += '<span class="vc-dot dot-e"></span>';
       if (o.par) dots += '<span class="vc-dot dot-p"></span>';
+      const im = imgOf(o);
       cells += '<div class="vc-cell' + (isToday ? ' today' : '') + (isSel ? ' sel' : '') + (o.ek ? ' ek' : '') + '" data-d="' + o.day + '">' +
         (moon ? '<span class="vc-moon">' + moon + '</span>' : '') +
-        '<div class="vc-dn">' + nf(o.day) + '</div><div class="vc-tt">' + tn(o.d.T) + '</div><div class="vc-dots">' + dots + '</div></div>';
+        '<div class="vc-dn">' + nf(o.day) + '</div>' +
+        (im ? '<img class="vc-img" src="' + im + '" loading="lazy" alt="" ' + IMG_ERR + '>' : '<div class="vc-tt">' + tn(o.d.T) + '</div>') +
+        '<div class="vc-dots">' + dots + '</div></div>';
     });
 
     const selObj = data[S.sel.day - 1];
     const listItems = data.filter(o => o.fests.length || o.ek || o.par);
     const list = listItems.length ? listItems.map(o => {
       const lines = evLines(o);
-      return '<div class="vc-li" data-d="' + o.day + '"><div class="vc-ld">' + nf(o.day) + '<small>' + o.d.date.toLocaleDateString(LOC[LG], { weekday: 'short' }) + '</small></div><div class="vc-ev" style="margin:0;padding:0;border:none">' +
+      const im = imgOf(o);
+      return '<div class="vc-li" data-d="' + o.day + '">' + (im ? '<img class="vc-limg" src="' + im + '" loading="lazy" alt="" ' + IMG_ERR + '>' : '') + '<div class="vc-ld">' + nf(o.day) + '<small>' + o.d.date.toLocaleDateString(LOC[LG], { weekday: 'short' }) + '</small></div><div class="vc-ev" style="margin:0;padding:0;border:none">' +
         lines.map(l => '<div class="' + l.c + '">' + l.t + '</div>').join('') + '</div></div>';
     }).join('') : '<div class="vc-foot">' + tx('none') + '</div>';
 
@@ -375,7 +437,7 @@
       '<div class="vc-nav"><button id="vc-prev">‹</button><button class="vc-mon">' + monTitle + '</button><button class="vc-today" id="vc-today">' + tx('today') + '</button><button id="vc-next">›</button></div>' +
       '<div class="vc-dow">' + dow + '</div><div class="vc-grid">' + cells + '</div>' +
       '<div class="vc-legend"><span><i class="dot-f"></i>' + tx('lgFest') + '</span><span><i class="dot-e"></i>' + tx('lgEk') + '</span><span><i class="dot-p"></i>' + tx('lgPar') + '</span><span>🌕 🌑</span></div>' +
-      detailHTML(selObj) +
+      detailHTML(selObj, c) +
       '<div class="vc-card"><h4>' + tx('events') + '</h4><div class="vc-list">' + list + '</div></div>' +
       '<div class="vc-foot">' + tx('foot') + '</div>';
 
@@ -419,7 +481,7 @@
     month: function (lat, lng, y, m, lang) {
       LG = lang || 'en';
       return monthData(lat, lng, y, m).map(o => ({
-        day: o.day, tithi: o.d.T, masa: o.d.m, adhika: o.d.adh, gaurabda: gaurabdaYear(o.d),
+        day: o.day, tithi: o.d.T, nak: NAKL.en[o.d.nk], yoga: YOGAL.en[o.d.yg], karana: KARL.en[o.d.kr], masa: o.d.m, adhika: o.d.adh, gaurabda: gaurabdaYear(o.d),
         fests: o.fests.map(f => f.n[LG] || f.n.en),
         ekFast: o.ek ? (o.ek.names[LG] || o.ek.names.en) : null,
         parana: !!o.par

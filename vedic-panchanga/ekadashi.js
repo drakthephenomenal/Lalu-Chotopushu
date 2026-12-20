@@ -968,27 +968,36 @@ function findElong(jdS,jdE,target){
     return '<div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
   }
   // One compact table: a row per day; tithi pill + clock time side by side at Arunodaya, Sunrise and Sunset
-  // Underline under one vaar row, on the SAME x-axis as the four time columns (column left edges = sunrise, sunset,
-  // next Arunodaya, next sunrise). The vaar ends at the next sunrise; the last column simply carries on in the colour
-  // of the tithi running at that sunrise (same colour as the pill above it, and the colour the next row starts with).
-  // A red dot bridges two tithis at the moment one ends and the next begins, with its time (changes inside this vaar only).
+  // Underline under one vaar row, laid out on the same x-axis as the four time columns. Every column shows ONE instant
+  // (its time + the tithi running then), so that instant occupies the cell's own width (BW px); the time between two
+  // instants is spread over the gap between their cells. A change just after a column's time (e.g. 5:13 after 5:09)
+  // therefore sits right at the END of that cell, never before it. The last column is right-aligned, so the line ends
+  // there, in the colour of the tithi running at the next sunrise. A red dot bridges two tithis, with its time
+  // (changes inside this vaar only).
   function tithiStrip(d, nx, ek, AP) {
-    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr;   // AP = left edge (%) of each time column inside the strip
-    const X = jd => { let k = 0; while (k < 2 && jd > a[k + 1]) k++; return Math.max(AP[0], Math.min(AP[3], AP[k] + (AP[k + 1] - AP[k]) * (jd - a[k]) / (a[k + 1] - a[k]))); };
+    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr, BW = 66;
+    const pos = jd => {
+      let k = 0; while (k < 2 && jd > a[k + 1]) k++;
+      const f = Math.max(0, Math.min(1, (jd - a[k]) / (a[k + 1] - a[k])));
+      const L = { p: AP[k], px: BW }, R = k + 1 === 3 ? { p: 100, px: -BW } : { p: AP[k + 1], px: 0 };
+      return { p: L.p + f * (R.p - L.p), px: L.px + f * (R.px - L.px) };
+    };
+    const cs = o => 'calc(' + o.p.toFixed(3) + '% + ' + o.px.toFixed(2) + 'px)';
+    const wd = (l, r) => 'calc(' + (r.p - l.p).toFixed(3) + '% + ' + (r.px - l.px).toFixed(2) + 'px)';
     let cur = d.T, t0 = j0; const segs = [];
     for (let n = 0; n < 5; n++) {
-      const fe = crossing(t0, ((cur + 1) * 12) % 360);
-      segs.push({ o: cur, x0: t0, x1: Math.min(fe, j1), last: fe >= j1 - 1e-6 });
-      if (fe >= j1 - 1e-6) break;
+      const fe = crossing(t0, ((cur + 1) * 12) % 360), last = fe >= j1 - 1e-6;
+      segs.push({ o: cur, x0: t0, x1: Math.min(fe, j1), last });
+      if (last) break;
       t0 = fe; cur = (cur + 1) % 30;
     }
     let h = '';
-    segs.forEach(g => {
-      const l = X(g.x0), r = g.last ? 100 : X(g.x1);
-      h += '<div class="ek-sgm' + (g.o === ek ? ' hl' : '') + '" style="--c:' + tCol(g.o, ek) + ';left:' + l.toFixed(2) + '%;width:' + (r - l).toFixed(2) + '%"></div>';
+    segs.forEach((g, i) => {
+      const l = i === 0 ? { p: 0, px: 0 } : pos(g.x0), r = g.last ? { p: 100, px: 0 } : pos(g.x1);
+      h += '<div class="ek-sgm' + (g.o === ek ? ' hl' : '') + '" style="--c:' + tCol(g.o, ek) + ';left:' + cs(l) + ';width:' + wd(l, r) + '"></div>';
     });
     segs.forEach(g => {
-      if (!g.last) h += '<span class="ek-dot" style="left:' + X(g.x1).toFixed(2) + '%"></span><span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
+      if (!g.last) h += '<span class="ek-dot" style="left:' + cs(pos(g.x1)) + '"></span><span class="ek-bd" style="left:' + cs(pos(g.x1)) + '">' + fTjd(g.x1, 'down') + '</span>';
     });
     return '<div class="ek-str">' + h + '</div>';
   }

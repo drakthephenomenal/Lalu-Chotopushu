@@ -531,9 +531,9 @@ function findElong(jdS,jdE,target){
     whyHere: 'इस तारीख़ पर ऐसा क्यों हुआ',
     chk3special: 'हाँ, इस बार एक विशेष स्थिति है। उसे समय-सारणी के ठीक नीचे सरल भाषा में समझाया गया है।'
   });
-  Object.assign(I.en, { nkLine: 'Nakshatra', nkLegend: 'Nakshatra line: the Moon\'s nakshatra from this sunrise to the next, with the time it changes. The highlighted (green) block is the Mahadvadashi nakshatra.' });
-  Object.assign(I.hi, { nkLine: 'नक्षत्र', nkLegend: 'नक्षत्र रेखा: इस सूर्योदय से अगले सूर्योदय तक चंद्रमा किस नक्षत्र में रहा और कब बदला। हरे रंग का भाग महाद्वादशी का नक्षत्र है।' });
-  Object.assign(I.bn, { nkLine: 'নক্ষত্র', nkLegend: 'নক্ষত্র-রেখা: এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত চাঁদ কোন নক্ষত্রে ছিল এবং কখন বদলাল। সবুজাভ উজ্জ্বল অংশটি মহাদ্বাদশীর নক্ষত্র।' });
+  Object.assign(I.en, { nkLine: 'Nakshatra', nkLegend: 'Nakshatra line: the Moon\'s nakshatra from this sunrise to the next, with the time it changes. The ringed box and thicker line mark the Mahadvadashi nakshatra.' });
+  Object.assign(I.hi, { nkLine: 'नक्षत्र', nkLegend: 'नक्षत्र रेखा: इस सूर्योदय से अगले सूर्योदय तक चंद्रमा किस नक्षत्र में रहा और कब बदला। घेरे वाला बॉक्स और मोटी रेखा महाद्वादशी का नक्षत्र है।' });
+  Object.assign(I.bn, { nkLine: 'নক্ষত্র', nkLegend: 'নক্ষত্র-রেখা: এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত চাঁদ কোন নক্ষত্রে ছিল এবং কখন বদলাল। ঘেরযুক্ত বক্স ও মোটা রেখাটি মহাদ্বাদশীর নক্ষত্র।' });
   // ── Bangla, rewritten in natural spoken Bangla (not word-by-word translation) ──
   Object.assign(I.bn, {
     defTitle: n => n + ' মানে কী?', whyHere: 'এই তারিখে কেন এমন হলো?',
@@ -997,13 +997,11 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb tr.ek-vr td{padding-bottom:3px}
 #ekadashi-view .ek-str{position:relative;height:26px}
 #ekadashi-view .ek-dtb tr.ek-nk td{padding-bottom:14px}
-#ekadashi-view .ek-dtb td.nkl{font-size:10.5px;font-weight:700;color:#5EEAD4;vertical-align:bottom;padding-bottom:12px}
-#ekadashi-view .ek-nstr{height:40px}
-#ekadashi-view .ek-nsg{position:absolute;bottom:4px;height:3px;border-radius:2px;background:#8E96C8;opacity:.55}
-#ekadashi-view .ek-nsg.hl{bottom:3px;height:5px;background:#5EEAD4;opacity:1}
-#ekadashi-view .ek-nn{position:absolute;top:0;display:flex;font-size:11px;font-weight:700;line-height:12px;color:#aab2dc;white-space:nowrap}
-#ekadashi-view .ek-nn.hl{color:#5EEAD4}
-#ekadashi-view .ek-ndt{background:#c9b8ff}
+#ekadashi-view .ek-dtb td.nkl{font-size:10.5px;font-weight:700;color:#5EEAD4;vertical-align:middle}
+#ekadashi-view .ek-nstr{height:26px}
+#ekadashi-view .ek-dtb tr.ek-np td{border-top:none;padding-top:0;padding-bottom:3px}
+#ekadashi-view .ek-nsg{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
+#ekadashi-view .ek-nsg.hl{bottom:3px;height:5px;opacity:1}
 #ekadashi-view .ek-sgm{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
 #ekadashi-view .ek-sgm.hl{bottom:3px;height:5px;opacity:1}
 #ekadashi-view .ek-dot{position:absolute;bottom:1px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 2px rgba(18,20,38,.9)}
@@ -1116,6 +1114,7 @@ function findElong(jdS,jdE,target){
   // Nakshatra line for one vaar (sunrise -> next sunrise): one coloured block per nakshatra the Moon passes through,
   // the nakshatra name above it and the time it ends at each change. Uses the SAME x-axis as tithiStrip, so the two lines align.
   // hiNi = the Mahadvadashi nakshatra (highlighted).
+  const nakCol = i => 'hsl(' + Math.round((i * 137.508) % 360) + ',62%,68%)';
   function nakStrip(d, nx, AP, hiNi) {
     const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr, BW = 66;
     const pos = jd => {
@@ -1136,12 +1135,10 @@ function findElong(jdS,jdE,target){
     let h = '';
     segs.forEach((g, i) => {
       const l = i === 0 ? { p: 0, px: 0 } : pos(g.x0), r = g.last ? { p: 100, px: 0 } : pos(g.x1), hl = g.n === hiNi;
-      h += '<div class="ek-nsg' + (hl ? ' hl' : '') + '" style="left:' + cs(l) + ';width:' + wd(l, r) + '"></div>';
-      const frac = (g.x1 - g.x0) / (j1 - j0), jc = frac >= 0.16 ? 'center' : (i === 0 ? 'flex-end' : 'flex-start');
-      h += '<div class="ek-nn' + (hl ? ' hl' : '') + '" style="left:' + cs(l) + ';width:' + wd(l, r) + ';justify-content:' + jc + '">' + nakName(g.n) + '</div>';
+      h += '<div class="ek-nsg' + (hl ? ' hl' : '') + '" style="--c:' + nakCol(g.n) + ';left:' + cs(l) + ';width:' + wd(l, r) + '"></div>';
     });
     segs.forEach(g => {
-      if (!g.last) h += '<span class="ek-dot ek-ndt" style="left:' + cs(pos(g.x1)) + '"></span><span class="ek-bd" style="left:' + cs(pos(g.x1)) + '">' + fTjd(g.x1, 'down') + '</span>';
+      if (!g.last) h += '<span class="ek-dot" style="left:' + cs(pos(g.x1)) + '"></span><span class="ek-bd" style="left:' + cs(pos(g.x1)) + '">' + fTjd(g.x1, 'down') + '</span>';
     });
     return '<div class="ek-str ek-nstr">' + h + '</div>';
   }
@@ -1157,19 +1154,23 @@ function findElong(jdS,jdE,target){
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
     // BEFORE the next sunrise, so it still belongs to this vaar (it is the last 96 min of it).
     // Column widths follow the content: the last (next sunrise) column is the narrowest, so nothing is wasted at the right edge
-    const W = maha ? [12, 19, 19, 19, 13, 18] : [13, 24, 24, 24, 15];
+    const W = [13, 24, 24, 24, 15];
     const S = W[1] + W[2] + W[3] + W[4], AP = [0, W[1] / S * 100, (W[1] + W[2]) / S * 100, (W[1] + W[2] + W[3]) / S * 100];
     let h = '<div class="ek-dtw"><table class="ek-dtb"><colgroup>' + W.map(w => '<col style="width:' + w + '%">').join('') + '</colgroup>' +
-      '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '</tr>';
+      '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + '</tr>';
     for (let i = i0; i <= last; i++) {
       const d = D[i], nx = D[i + 1], cls = i === r.fast ? 'f' : i === r.P ? 'p' : '';
       // Fast / Parana tag sits right under its own vaar name
       const tag = i === r.fast ? '<div><span class="ek-tag f">' + t('ribFast') + '</span></div>' : i === r.P ? '<div><span class="ek-tag p">' + t('paranaLbl') + '</span></div>' : '';
       h += '<tr class="ek-vr ' + cls + '"><td class="dd">' + vaarName(d) + tag + '</td>' + cell(d.T, d.srD, true) + cell(d.Ts, d.ssD) +
         (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD, true) : '<td>\u2014</td><td>\u2014</td>') +
-        (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '</tr>';
-      if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek, AP) + '</td>' + (maha ? '<td></td>' : '') + '</tr>';
-      if (nx && maha) h += '<tr class="ek-sr ek-nk ' + cls + '"><td class="nkl">' + t('nkLine') + '</td><td colspan="4">' + nakStrip(d, nx, AP, r.mdinfo ? r.mdinfo.ni : -1) + '</td><td></td></tr>';
+        '</tr>';
+      if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek, AP) + '</td></tr>';
+      if (nx && maha) {
+        const hi = r.mdinfo ? r.mdinfo.ni : -1, np = jd => { const n = nakIdx(jd); return '<td><div class="ek-cl"><span class="ek-tp' + (n === hi ? ' ek-tch' : '') + '" style="--c:' + nakCol(n) + '">' + nakName(n) + '</span></div></td>'; };
+        h += '<tr class="ek-np ' + cls + '"><td class="nkl">' + t('nkLine') + '</td>' + np(d.sr) + np(d.ss) + np(nx.arun) + np(nx.sr) + '</tr>';
+        h += '<tr class="ek-sr ek-nk ' + cls + '"><td></td><td colspan="4">' + nakStrip(d, nx, AP, hi) + '</td></tr>';
+      }
     }
     h += '</table></div>';
     if (maha) h += '<div class="ek-legend">' + t('nkLegend') + '</div>';

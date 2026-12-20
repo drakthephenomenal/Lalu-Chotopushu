@@ -1096,7 +1096,7 @@ function findElong(jdS,jdE,target){
     const wd = (l, r) => 'calc(' + (r.p - l.p).toFixed(3) + '% + ' + (r.px - l.px).toFixed(2) + 'px)';
     let cur = d.T, t0 = j0; const segs = [];
     for (let n = 0; n < 5; n++) {
-      const fe = crossing(t0, ((cur + 1) * 12) % 360), last = fe >= j1 - 1e-6 || (cur + 1) % 30 === (ek + 5) % 30;
+      const fe = crossing(t0, ((cur + 1) * 12) % 360), last = fe >= j1 - 1e-6;
       segs.push({ o: cur, x0: t0, x1: Math.min(fe, j1), last });
       if (last) break;
       t0 = fe; cur = (cur + 1) % 30;
@@ -1149,8 +1149,9 @@ function findElong(jdS,jdE,target){
     let last = Math.max(i0 + 4, r.P);
     if (pk) for (let j = i0; j < D.length - 1 && j <= i0 + 9; j++) if (D[j].T === pidx) last = Math.max(last, j);
     last = Math.min(last, D.length - 2);
-    const aft = (pidx + 1) % 30;   // Pratipada: never shown, the table ends at Purnima / Amavasya
-    for (let j = i0; j <= last; j++) { const nj = D[j + 1]; if (D[j].T === aft || D[j].Ts === aft || (nj && (nj.A === aft || nj.T === aft))) { last = Math.max(i0, j - 1); break; } }
+    const aft = (pidx + 1) % 30;   // Pratipada: every table runs up to the first row that shows it
+    for (let j = i0; j < D.length - 1 && j <= i0 + 9; j++) { const nj = D[j + 1]; if (D[j].T === aft || D[j].Ts === aft || nj.A === aft || nj.T === aft) { last = Math.max(j, r.P); break; } }
+    last = Math.min(last, D.length - 2);
     const cell = (o, d, sr) => '<td><div class="ek-cl"><b class="tt">' + fT(d) + '</b><span class="ek-tp' + (pk && sr && o === pidx ? ' ek-tch' : '') + '" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span></div></td>';   // ringed = this sunrise touches the Purnima/Amavasya   // time first, the tithi running at that moment below it
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn

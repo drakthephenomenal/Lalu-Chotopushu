@@ -335,10 +335,17 @@
 #vaishnava-view .vc-ld{flex:0 0 46px;text-align:center;font-weight:700;color:var(--tl,#ECEEFB);line-height:1.2}
 #vaishnava-view .vc-ld small{display:block;font-weight:500;font-size:10px;color:var(--td,#8089B8)}
 #vaishnava-view .vc-foot{font-size:10.5px;line-height:1.5;color:var(--td,#8089B8);text-align:center;margin:6px 4px 0}
+/* vc-big: larger photos */
+#vaishnava-view .vc-cell{min-height:84px;padding:0}
+#vaishnava-view .vc-dn{position:absolute;top:2px;left:5px;z-index:2;font-size:13px;text-align:left;text-shadow:0 0 4px #000,0 0 3px #000}
+#vaishnava-view .vc-cell .vc-tt{margin-top:18px}
+#vaishnava-view .vc-img{width:calc(100% - 6px);height:auto;aspect-ratio:1/1;margin:14px 3px 0;border-width:2px}
+#vaishnava-view .vc-dots{position:absolute;left:0;right:0;bottom:2px;margin:0;z-index:2}
+#vaishnava-view .vc-limg{flex:0 0 60px;width:60px;height:60px}
 `;
 
   // ── Optional pictures: window.VC_IMAGES = { eventKey: 'path/to/image.jpg' } (vaishnava-images.js) ──
-  const imgOf = o => { const M = window.VC_IMAGES || {}; for (const f of o.fests) if (M[f.k]) return M[f.k]; return ''; };
+  const imgOf = o => { const M = window.VC_IMAGES || {}; for (const f of o.fests) if (M[f.k]) return M[f.k]; return o.ek ? (window.VC_EK_ICON || '') : ''; };
   const IMG_ERR = 'onerror="this.style.display=\'none\'"';
 
   // ── Render ──

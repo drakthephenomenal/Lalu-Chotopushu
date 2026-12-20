@@ -35,4 +35,7 @@ window.VC_IMAGES = {
   prabhupada_app: './vedic-panchanga/vaishnava-img/prabhupada_app.png',
   shivaratri: './vedic-panchanga/vaishnava-img/shivaratri.png',
   gaura: './vedic-panchanga/vaishnava-img/gaura.png',
+  kartika_purnima: './vedic-panchanga/vaishnava-img/kartika_purnima.png',
 };
+
+window.VC_EK_ICON = './vedic-panchanga/vaishnava-img/ekadashi.png';

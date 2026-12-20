@@ -984,7 +984,7 @@ function findElong(jdS,jdE,target){
       h += '<div class="ek-sgm' + (g.o === ek ? ' hl' : '') + '" style="--c:' + tCol(g.o, ek) + ';left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></div>';
     });
     segs.forEach((g, i) => {
-      if (i < segs.length - 1) h += '<span class="ek-dot" style="left:' + X(g.x1).toFixed(2) + '%"></span><span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
+      if (i < segs.length - 1 && g.x1 <= j1 + 1e-6) h += '<span class="ek-dot" style="left:' + X(g.x1).toFixed(2) + '%"></span><span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
     });
     return '<div class="ek-str">' + h + '</div>';
   }

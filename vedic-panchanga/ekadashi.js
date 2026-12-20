@@ -368,7 +368,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'The five days: Dashami to Chaturdashi',
     daysSub: 'Each day runs from one sunrise to the next. A tithi can begin or end at any hour, so the time of every change is shown.',
     bmLbl: 'Brahma Muhurta', srLbl2: 'Sunrise', ssLbl2: 'Sunset', tAruLbl: 'Tithi at Arunodaya', tSrLbl: 'Tithi at sunrise', nkLbl: 'Nakshatra at sunrise',
-    tagFast: 'FAST DAY', tagParana: 'PARANA DAY', ribHead: 'Timeline, coloured by tithi', ribFast: 'Fast', ribPar: 'Parana window', ribHv: 'Hari Vasara', ribSun: 'Sunrise', detail: 'Details', triIntro: (a, ta, b, tb) => a + ' (tithi ' + ta + ') to ' + b + ' (tithi ' + tb + '), one sunrise-to-sunrise day holds:', triEnds: x => 'ends ' + x, triFull: (x, y) => 'complete, ' + x + ' to ' + y, triBegins: x => 'begins ' + x, triEnd: 'All three tithis touch one day.', triShort: 'One sunrise-to-sunrise day holds all three tithis.',
+    tagFast: 'FAST DAY', tagParana: 'PARANA DAY', ribHead: 'Timeline, coloured by tithi', ribFast: 'Fast', ribPar: 'Parana window', ribHv: 'Hari Vasara', ribSun: 'Sunrise', detail: 'Details', dayCov: 'Tithis in this day', dayCovSub: 'sunrise to next sunrise', tithiWord: 'tithis', triIntro: (a, ta, b, tb) => a + ' (tithi ' + ta + ') to ' + b + ' (tithi ' + tb + '), one sunrise-to-sunrise day holds:', triEnds: x => 'ends ' + x, triFull: (x, y) => 'complete, ' + x + ' to ' + y, triBegins: x => 'begins ' + x, triEnd: 'All three tithis touch one day.', triShort: 'One sunrise-to-sunrise day holds all three tithis.',
     chg: (a, b, tm) => tm + ': ' + a + ' ends, ' + b + ' begins',
     noChg: 'No tithi change during this day.',
     tlHead: 'Tithi timeline (begin and end)', tlTithi: 'Tithi', tlBegin: 'Begins', tlEnd: 'Ends',
@@ -429,7 +429,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'पाँच दिन: दशमी से चतुर्दशी तक',
     daysSub: 'हर दिन एक सूर्योदय से अगले सूर्योदय तक माना जाता है। तिथि किसी भी घंटे बदल सकती है, इसलिए हर बदलाव का समय दिया गया है।',
     bmLbl: 'ब्रह्म मुहूर्त', srLbl2: 'सूर्योदय', ssLbl2: 'सूर्यास्त', tAruLbl: 'अरुणोदय पर तिथि', tSrLbl: 'सूर्योदय पर तिथि', nkLbl: 'सूर्योदय पर नक्षत्र',
-    tagFast: 'उपवास का दिन', tagParana: 'पारण का दिन', ribHead: 'समय-रेखा, तिथि के रंग में', ribFast: 'उपवास', ribPar: 'पारण का समय', ribHv: 'हरिवासर', ribSun: 'सूर्योदय', detail: 'विवरण', triIntro: (a, ta, b, tb) => a + ' (तिथि ' + ta + ') से ' + b + ' (तिथि ' + tb + ') तक, सूर्योदय-से-सूर्योदय दिन में:', triEnds: x => 'समाप्त ' + x, triFull: (x, y) => 'पूर्ण, ' + x + ' से ' + y, triBegins: x => 'आरंभ ' + x, triEnd: 'तीनों तिथियाँ एक ही दिन को स्पर्श करती हैं।', triShort: 'एक सूर्योदय से अगले सूर्योदय तक, एक ही दिन में तीन तिथियाँ।',
+    tagFast: 'उपवास का दिन', tagParana: 'पारण का दिन', ribHead: 'समय-रेखा, तिथि के रंग में', ribFast: 'उपवास', ribPar: 'पारण का समय', ribHv: 'हरिवासर', ribSun: 'सूर्योदय', detail: 'विवरण', dayCov: 'इस दिन की तिथियाँ', dayCovSub: 'सूर्योदय से अगले सूर्योदय तक', tithiWord: 'तिथि', triIntro: (a, ta, b, tb) => a + ' (तिथि ' + ta + ') से ' + b + ' (तिथि ' + tb + ') तक, सूर्योदय-से-सूर्योदय दिन में:', triEnds: x => 'समाप्त ' + x, triFull: (x, y) => 'पूर्ण, ' + x + ' से ' + y, triBegins: x => 'आरंभ ' + x, triEnd: 'तीनों तिथियाँ एक ही दिन को स्पर्श करती हैं।', triShort: 'एक सूर्योदय से अगले सूर्योदय तक, एक ही दिन में तीन तिथियाँ।',
     chg: (a, b, tm) => tm + ': ' + a + ' समाप्त, ' + b + ' आरंभ',
     noChg: 'इस दिन तिथि नहीं बदलती।',
     tlHead: 'तिथि समय-सारणी (आरंभ और समाप्ति)', tlTithi: 'तिथि', tlBegin: 'आरंभ', tlEnd: 'समाप्त',
@@ -490,7 +490,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'পাঁচ দিন: দশমী থেকে চতুর্দশী',
     daysSub: 'প্রতিটি দিন ধরা হয় এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত। তিথি যেকোনো ঘণ্টায় বদলাতে পারে, তাই প্রতিটি বদলের সময় দেওয়া হয়েছে।',
     bmLbl: 'ব্রহ্মমুহূর্ত', srLbl2: 'সূর্যোদয়', ssLbl2: 'সূর্যাস্ত', tAruLbl: 'অরুণোদয়ে তিথি', tSrLbl: 'সূর্যোদয়ে তিথি', nkLbl: 'সূর্যোদয়ে নক্ষত্র',
-    tagFast: 'উপবাসের দিন', tagParana: 'পারণের দিন', ribHead: 'সময়রেখা, তিথির রঙে', ribFast: 'উপবাস', ribPar: 'পারণের সময়', ribHv: 'হরিবাসর', ribSun: 'সূর্যোদয়', detail: 'বিস্তারিত', triIntro: (a, ta, b, tb) => a + ' (তিথি ' + ta + ') থেকে ' + b + ' (তিথি ' + tb + ') পর্যন্ত সূর্যোদয়-থেকে-সূর্যোদয় দিনে:', triEnds: x => 'শেষ ' + x, triFull: (x, y) => 'সম্পূর্ণ, ' + x + ' থেকে ' + y, triBegins: x => 'শুরু ' + x, triEnd: 'তিনটি তিথি একটি দিনকে স্পর্শ করছে।', triShort: 'এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত, একই দিনে তিনটি তিথি।',
+    tagFast: 'উপবাসের দিন', tagParana: 'পারণের দিন', ribHead: 'সময়রেখা, তিথির রঙে', ribFast: 'উপবাস', ribPar: 'পারণের সময়', ribHv: 'হরিবাসর', ribSun: 'সূর্যোদয়', detail: 'বিস্তারিত', dayCov: 'এই দিনে যত তিথি', dayCovSub: 'সূর্যোদয় থেকে পরের সূর্যোদয়', tithiWord: 'তিথি', triIntro: (a, ta, b, tb) => a + ' (তিথি ' + ta + ') থেকে ' + b + ' (তিথি ' + tb + ') পর্যন্ত সূর্যোদয়-থেকে-সূর্যোদয় দিনে:', triEnds: x => 'শেষ ' + x, triFull: (x, y) => 'সম্পূর্ণ, ' + x + ' থেকে ' + y, triBegins: x => 'শুরু ' + x, triEnd: 'তিনটি তিথি একটি দিনকে স্পর্শ করছে।', triShort: 'এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত, একই দিনে তিনটি তিথি।',
     chg: (a, b, tm) => tm + ': ' + a + ' শেষ, ' + b + ' শুরু',
     noChg: 'এই দিনে তিথি বদলায়নি।',
     tlHead: 'তিথির সময়সূচি (শুরু ও শেষ)', tlTithi: 'তিথি', tlBegin: 'শুরু', tlEnd: 'শেষ',
@@ -890,6 +890,8 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-db.f{color:#F5D17A}
 #ekadashi-view .ek-db.p{color:#9be7b4}
 #ekadashi-view .ek-rib{height:40px;margin-top:5px}
+#ekadashi-view .ek-dtb th small{display:block;font-size:9.5px;font-weight:500;opacity:.8}
+#ekadashi-view .ek-n3{font-size:11.5px;color:#F5D17A;border:1px dashed #F5D17A;border-radius:7px;padding:2px 6px;white-space:nowrap}
 #ekadashi-view .ek-cl{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px}
 #ekadashi-view .ek-cl .tt{font-size:12.5px;font-weight:600;color:var(--tl,#ECEEFB)}
 #ekadashi-view .ek-track b.f{background:#F5D17A}
@@ -952,14 +954,25 @@ function findElong(jdS,jdE,target){
     return '<div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
   }
   // One compact table: a row per day; tithi pill + clock time side by side at Arunodaya, Sunrise and Sunset
+  // Every tithi that is running at some moment between this sunrise and the next one, in order
+  function tithisIn(a, b) {
+    const out = [];
+    for (let k = 0; k <= 48; k++) { const o = tithiOrd(a + 1e-5 + (b - a - 2e-5) * k / 48); if (out.indexOf(o) < 0) out.push(o); }
+    return out;
+  }
   function dayTable(r) {
     const D = r.days, ek = r.ev.shukla ? 10 : 25, i0 = dayStart(r), maha = r.kind === 'maha';
     const cell = (o, d) => '<td><div class="ek-cl"><span class="ek-tp" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span><b class="tt">' + fT(d) + '</b></div></td>';
-    let h = '<table class="ek-dtb"><tr><th></th><th>' + t('tAru') + '</th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
+    const cover = i => {
+      const L = D[i + 1] ? tithisIn(d_sr(i), D[i + 1].sr) : [];
+      return '<td><div class="ek-cl">' + L.map(o => '<span class="ek-tp" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span>').join('') + (L.length >= 3 ? '<b class="ek-n3">' + nf(L.length) + ' ' + t('tithiWord') + '</b>' : '') + '</div></td>';
+    };
+    const d_sr = i => D[i].sr;
+    let h = '<table class="ek-dtb"><tr><th></th><th>' + t('tAru') + '</th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('dayCov') + '<small>' + t('dayCovSub') + '</small></th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
     for (let i = i0; i <= i0 + 4; i++) {
       const d = D[i], cls = i === r.fast ? 'f' : i === r.P ? 'p' : '';
       const tag = i === r.fast ? '<span class="ek-tag f">' + t('ribFast') + '</span>' : i === r.P ? '<span class="ek-tag p">' + t('paranaLbl') + '</span>' : '';
-      h += '<tr class="' + cls + '"><td class="dd">' + d.date.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric' }) + '</td>' + cell(d.A, new Date(+d.srD - 96 * 60000)) + cell(d.T, d.srD) + cell(d.Ts, d.ssD) + (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '<td>' + tag + '</td></tr>';
+      h += '<tr class="' + cls + '"><td class="dd">' + d.date.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric' }) + '</td>' + cell(d.A, new Date(+d.srD - 96 * 60000)) + cell(d.T, d.srD) + cell(d.Ts, d.ssD) + cover(i) + (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '<td>' + tag + '</td></tr>';
     }
     return h + '</table>';
   }

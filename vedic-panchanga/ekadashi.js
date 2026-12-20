@@ -990,7 +990,7 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb .ek-tp.ek-tch{box-shadow:0 0 0 2px rgba(255,255,255,.6)}
 #ekadashi-view .ek-dtb th,#ekadashi-view .ek-dtb td{padding-left:2px;padding-right:2px}
 #ekadashi-view .ek-dtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
-#ekadashi-view .ek-dtb{table-layout:fixed;min-width:640px}
+#ekadashi-view .ek-dtb{table-layout:fixed}
 #ekadashi-view .ek-dtb th:nth-child(5),#ekadashi-view .ek-dtb td:nth-child(5){text-align:right;padding-right:4px}
 #ekadashi-view .ek-dtb td:nth-child(5) .ek-cl{align-items:flex-end}
 #ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 4px 12px 2px}
@@ -1000,6 +1000,22 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb td.nkl{font-size:10.5px;font-weight:700;color:#5EEAD4;vertical-align:middle}
 #ekadashi-view .ek-nstr{height:26px}
 #ekadashi-view .ek-dtb tr.ek-np td{border-top:none;padding-top:0;padding-bottom:3px}
+@media (max-width:600px){
+#ekadashi-view{padding-left:2px;padding-right:2px}
+#ekadashi-view .ek-card{padding-left:4px;padding-right:4px}
+#ekadashi-view .ek-why{padding-left:2px;padding-right:2px}
+#ekadashi-view .ek-dtb th{font-size:8.5px;line-height:1.2;vertical-align:bottom}
+#ekadashi-view .ek-dtb td{font-size:10px}
+#ekadashi-view .ek-dtb td.dd{font-size:10.5px}
+#ekadashi-view .ek-dtb td.dd .ek-tag{font-size:8px;padding:1px 4px;letter-spacing:0}
+#ekadashi-view .ek-dtb .ek-cl .tt{font-size:10px}
+#ekadashi-view .ek-dtb .ek-tp{font-size:9.5px;padding:1px 3px;border-radius:6px}
+#ekadashi-view .ek-dtb tr.ek-np .ek-tp{white-space:normal;text-align:center;line-height:1.2;max-width:100%}
+#ekadashi-view .ek-dtb td.nkl{font-size:9px}
+#ekadashi-view .ek-dtb .ek-bd{font-size:8.5px}
+#ekadashi-view .ek-dtb th,#ekadashi-view .ek-dtb td{padding-left:1px;padding-right:1px}
+#ekadashi-view .ek-dtb th:nth-child(5),#ekadashi-view .ek-dtb td:nth-child(5){padding-right:2px}
+}
 #ekadashi-view .ek-nsg{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
 #ekadashi-view .ek-nsg.hl{bottom:3px;height:5px;opacity:1}
 #ekadashi-view .ek-sgm{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
@@ -1084,8 +1100,9 @@ function findElong(jdS,jdE,target){
   // therefore sits right at the END of that cell, never before it. The last column is right-aligned, so the line ends
   // there, in the colour of the tithi running at the next sunrise. A red dot bridges two tithis, with its time
   // (changes inside this vaar only).
+  const isNarrow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width:600px)').matches;
   function tithiStrip(d, nx, ek, AP) {
-    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr, BW = 66;
+    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr, BW = isNarrow() ? 54 : 66;
     const pos = jd => {
       let k = 0; while (k < 2 && jd > a[k + 1]) k++;
       const f = Math.max(0, Math.min(1, (jd - a[k]) / (a[k + 1] - a[k])));
@@ -1116,7 +1133,7 @@ function findElong(jdS,jdE,target){
   // hiNi = the Mahadvadashi nakshatra (highlighted).
   const nakCol = i => 'hsl(' + Math.round((i * 137.508) % 360) + ',62%,68%)';
   function nakStrip(d, nx, AP, hiNi) {
-    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr, BW = 66;
+    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr, BW = isNarrow() ? 54 : 66;
     const pos = jd => {
       let k = 0; while (k < 2 && jd > a[k + 1]) k++;
       const f = Math.max(0, Math.min(1, (jd - a[k]) / (a[k + 1] - a[k])));
@@ -1150,14 +1167,14 @@ function findElong(jdS,jdE,target){
     if (pk) for (let j = i0; j < D.length - 1 && j <= i0 + 9; j++) if (D[j].T === pidx) last = Math.max(last, j);
     last = Math.min(last, D.length - 2);
     const aft = (pidx + 1) % 30;   // Pratipada: every table runs up to the first row that shows it
-    for (let j = i0; j < D.length - 1 && j <= i0 + 9; j++) { const nj = D[j + 1]; if (D[j].T === aft || D[j].Ts === aft || nj.A === aft || nj.T === aft) { last = Math.max(j, r.P); break; } }
+    for (let j = i0; j < D.length - 1 && j <= i0 + 9; j++) { const nj = D[j + 1]; if (D[j].T === aft) { last = Math.max(j, r.P); break; } }
     last = Math.min(last, D.length - 2);
     const cell = (o, d, sr) => '<td><div class="ek-cl"><b class="tt">' + fT(d) + '</b><span class="ek-tp' + (pk && sr && o === pidx ? ' ek-tch' : '') + '" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span></div></td>';   // ringed = this sunrise touches the Purnima/Amavasya   // time first, the tithi running at that moment below it
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
     // BEFORE the next sunrise, so it still belongs to this vaar (it is the last 96 min of it).
     // Column widths follow the content: the last (next sunrise) column is the narrowest, so nothing is wasted at the right edge
-    const W = [13, 24, 24, 24, 15];
+    const W = isNarrow() ? [14, 22, 21, 21, 22] : [13, 24, 24, 24, 15];
     const S = W[1] + W[2] + W[3] + W[4], AP = [0, W[1] / S * 100, (W[1] + W[2]) / S * 100, (W[1] + W[2] + W[3]) / S * 100];
     let h = '<div class="ek-dtw"><table class="ek-dtb"><colgroup>' + W.map(w => '<col style="width:' + w + '%">').join('') + '</colgroup>' +
       '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + '</tr>';
@@ -1190,7 +1207,7 @@ function findElong(jdS,jdE,target){
 
   // ── Colour code: one colour per tithi, identical in every strip ─────
   const TC = ['#E5737F', '#F5D17A', '#6FD6A0', '#5FB6E8', '#A98BF0', '#E3E6F6'];   // Dashami, Ekadashi, Dvadashi, Trayodashi, Chaturdashi, Purnima/Amavasya
-  function tCol(o, ek) { const k = o - (ek - 1); return (k < 0 || k > 5) ? '#7A83A8' : TC[k]; }
+  function tCol(o, ek) { const k = o - (ek - 1); return k === 6 ? '#E8A87C' : (k < 0 || k > 5) ? '#7A83A8' : TC[k]; }   // k = 6: Pratipada
   function tLegend(ek) { let h = '<div class="ek-leg">'; for (let k = 0; k < 6; k++) h += '<span class="ek-lg"><i style="background:' + TC[k] + '"></i>' + tn(ek - 1 + k) + '</span>'; return h + '</div>'; }
   function dayMid(d) { return dateToJD(new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate())); }
   const pct = (x, j0, W) => Math.max(0, Math.min(100, (x - j0) / W * 100));

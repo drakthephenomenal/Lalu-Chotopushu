@@ -1131,8 +1131,10 @@ function findElong(jdS,jdE,target){
   function timelineHTML(r) {
     const ev = r.ev, ek = ev.shukla ? 10 : 25, ch = tithiChain(ev);
     let h = '<div class="ek-defh">' + t('tlHead') + '</div><table class="ek-dtbl"><tr><th>' + t('tlTithi') + '</th><th>' + t('tlBegin') + '</th><th>' + t('tlEnd') + '</th></tr>';
-    ch.forEach(c => { h += '<tr' + (c.o === ek ? ' class="ek-hl"' : '') + '><td><span class="ek-tp" style="--c:' + tCol(c.o, ek) + '">' + tn(c.o) + '</span></td><td>' + fDShort(c.s) + '</td><td>' + fDShort(c.e) + '</td></tr>'; });
-    return h + '</table><div class="ek-legend">' + t('nextTithi', tn(ek + 4), fDShort(ch[4].e)) + '</div>';
+    // Purnima / Amavasya (the tithi after Chaturdashi) gets its own row too, so its start and end can be read directly
+    const pS = ch[4].e, pE = crossing(pS + 0.3, (((ek + 5) * 12) % 360));
+    ch.concat([{ o: ek + 4, s: pS, e: pE }]).forEach(c => { h += '<tr' + (c.o === ek ? ' class="ek-hl"' : '') + '><td><span class="ek-tp" style="--c:' + tCol(c.o, ek) + '">' + tn(c.o) + '</span></td><td>' + fDShort(c.s) + '</td><td>' + fDShort(c.e) + '</td></tr>'; });
+    return h + '</table>';
   }
   // Which Parana rules actually decided this window: [icon, text]
   function paranaLines(r) {

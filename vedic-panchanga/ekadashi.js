@@ -887,7 +887,9 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb th,#ekadashi-view .ek-dtb td{padding-left:2px;padding-right:2px}
 #ekadashi-view .ek-dtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #ekadashi-view .ek-dtb{table-layout:fixed;min-width:640px}
-#ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 10px 12px 2px}
+#ekadashi-view .ek-dtb th:nth-child(5),#ekadashi-view .ek-dtb td:nth-child(5){text-align:right;padding-right:4px}
+#ekadashi-view .ek-dtb td:nth-child(5) .ek-cl{align-items:flex-end}
+#ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 4px 12px 2px}
 #ekadashi-view .ek-dtb tr.ek-vr td{padding-bottom:3px}
 #ekadashi-view .ek-str{position:relative;height:26px}
 #ekadashi-view .ek-sgm{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
@@ -970,9 +972,9 @@ function findElong(jdS,jdE,target){
   // next Arunodaya, next sunrise). The vaar ends at the next sunrise; the last column simply carries on in the colour
   // of the tithi running at that sunrise (same colour as the pill above it, and the colour the next row starts with).
   // A red dot bridges two tithis at the moment one ends and the next begins, with its time (changes inside this vaar only).
-  function tithiStrip(d, nx, ek) {
-    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr;
-    const X = jd => { let k = 0; while (k < 2 && jd > a[k + 1]) k++; return Math.max(0, Math.min(75, 25 * (k + (jd - a[k]) / (a[k + 1] - a[k])))); };
+  function tithiStrip(d, nx, ek, AP) {
+    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr;   // AP = left edge (%) of each time column inside the strip
+    const X = jd => { let k = 0; while (k < 2 && jd > a[k + 1]) k++; return Math.max(AP[0], Math.min(AP[3], AP[k] + (AP[k + 1] - AP[k]) * (jd - a[k]) / (a[k + 1] - a[k]))); };
     let cur = d.T, t0 = j0; const segs = [];
     for (let n = 0; n < 5; n++) {
       const fe = crossing(t0, ((cur + 1) * 12) % 360);
@@ -996,7 +998,9 @@ function findElong(jdS,jdE,target){
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
     // BEFORE the next sunrise, so it still belongs to this vaar (it is the last 96 min of it).
-    const W = maha ? [13, 17, 17, 17, 17, 19] : [16, 21, 21, 21, 21];   // vaar column + 4 equal time columns fill the whole width
+    // Column widths follow the content: the last (next sunrise) column is the narrowest, so nothing is wasted at the right edge
+    const W = maha ? [12, 19, 19, 19, 13, 18] : [13, 24, 24, 24, 15];
+    const S = W[1] + W[2] + W[3] + W[4], AP = [0, W[1] / S * 100, (W[1] + W[2]) / S * 100, (W[1] + W[2] + W[3]) / S * 100];
     let h = '<div class="ek-dtw"><table class="ek-dtb"><colgroup>' + W.map(w => '<col style="width:' + w + '%">').join('') + '</colgroup>' +
       '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '</tr>';
     for (let i = i0; i <= i0 + 4; i++) {
@@ -1006,7 +1010,7 @@ function findElong(jdS,jdE,target){
       h += '<tr class="ek-vr ' + cls + '"><td class="dd">' + vaarName(d) + tag + '</td>' + cell(d.T, d.srD) + cell(d.Ts, d.ssD) +
         (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD) : '<td>\u2014</td><td>\u2014</td>') +
         (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '</tr>';
-      if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek) + '</td>' + (maha ? '<td></td>' : '') + '</tr>';
+      if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek, AP) + '</td>' + (maha ? '<td></td>' : '') + '</tr>';
     }
     h += '</table></div>';
     // Dashami-viddha test for an Ekadashi vaar reads the Arunodaya at the END of the previous vaar: say so in words

@@ -368,7 +368,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'The five days: Dashami to Chaturdashi',
     daysSub: 'Each day runs from one sunrise to the next. A tithi can begin or end at any hour, so the time of every change is shown.',
     bmLbl: 'Brahma Muhurta', srLbl2: 'Sunrise', ssLbl2: 'Sunset', tAruLbl: 'Tithi at Arunodaya', tSrLbl: 'Tithi at sunrise', nkLbl: 'Nakshatra at sunrise',
-    tagFast: 'FAST DAY', tagParana: 'PARANA DAY', ribHead: 'Timeline, coloured by tithi', ribFast: 'Fast', ribPar: 'Parana window', ribHv: 'Hari Vasara', ribSun: 'Sunrise',
+    tagFast: 'FAST DAY', tagParana: 'PARANA DAY', ribHead: 'Timeline, coloured by tithi', ribFast: 'Fast', ribPar: 'Parana window', ribHv: 'Hari Vasara', ribSun: 'Sunrise', detail: 'Details', triShort: 'One sunrise-to-sunrise day holds all three tithis.',
     chg: (a, b, tm) => tm + ': ' + a + ' ends, ' + b + ' begins',
     noChg: 'No tithi change during this day.',
     tlHead: 'Tithi timeline (begin and end)', tlTithi: 'Tithi', tlBegin: 'Begins', tlEnd: 'Ends',
@@ -429,7 +429,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'पाँच दिन: दशमी से चतुर्दशी तक',
     daysSub: 'हर दिन एक सूर्योदय से अगले सूर्योदय तक माना जाता है। तिथि किसी भी घंटे बदल सकती है, इसलिए हर बदलाव का समय दिया गया है।',
     bmLbl: 'ब्रह्म मुहूर्त', srLbl2: 'सूर्योदय', ssLbl2: 'सूर्यास्त', tAruLbl: 'अरुणोदय पर तिथि', tSrLbl: 'सूर्योदय पर तिथि', nkLbl: 'सूर्योदय पर नक्षत्र',
-    tagFast: 'उपवास का दिन', tagParana: 'पारण का दिन', ribHead: 'समय-रेखा, तिथि के रंग में', ribFast: 'उपवास', ribPar: 'पारण का समय', ribHv: 'हरिवासर', ribSun: 'सूर्योदय',
+    tagFast: 'उपवास का दिन', tagParana: 'पारण का दिन', ribHead: 'समय-रेखा, तिथि के रंग में', ribFast: 'उपवास', ribPar: 'पारण का समय', ribHv: 'हरिवासर', ribSun: 'सूर्योदय', detail: 'विवरण', triShort: 'एक सूर्योदय से अगले सूर्योदय तक, एक ही दिन में तीन तिथियाँ।',
     chg: (a, b, tm) => tm + ': ' + a + ' समाप्त, ' + b + ' आरंभ',
     noChg: 'इस दिन तिथि नहीं बदलती।',
     tlHead: 'तिथि समय-सारणी (आरंभ और समाप्ति)', tlTithi: 'तिथि', tlBegin: 'आरंभ', tlEnd: 'समाप्त',
@@ -490,7 +490,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'পাঁচ দিন: দশমী থেকে চতুর্দশী',
     daysSub: 'প্রতিটি দিন ধরা হয় এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত। তিথি যেকোনো ঘণ্টায় বদলাতে পারে, তাই প্রতিটি বদলের সময় দেওয়া হয়েছে।',
     bmLbl: 'ব্রহ্মমুহূর্ত', srLbl2: 'সূর্যোদয়', ssLbl2: 'সূর্যাস্ত', tAruLbl: 'অরুণোদয়ে তিথি', tSrLbl: 'সূর্যোদয়ে তিথি', nkLbl: 'সূর্যোদয়ে নক্ষত্র',
-    tagFast: 'উপবাসের দিন', tagParana: 'পারণের দিন', ribHead: 'সময়রেখা, তিথির রঙে', ribFast: 'উপবাস', ribPar: 'পারণের সময়', ribHv: 'হরিবাসর', ribSun: 'সূর্যোদয়',
+    tagFast: 'উপবাসের দিন', tagParana: 'পারণের দিন', ribHead: 'সময়রেখা, তিথির রঙে', ribFast: 'উপবাস', ribPar: 'পারণের সময়', ribHv: 'হরিবাসর', ribSun: 'সূর্যোদয়', detail: 'বিস্তারিত', triShort: 'এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত, একই দিনে তিনটি তিথি।',
     chg: (a, b, tm) => tm + ': ' + a + ' শেষ, ' + b + ' শুরু',
     noChg: 'এই দিনে তিথি বদলায়নি।',
     tlHead: 'তিথির সময়সূচি (শুরু ও শেষ)', tlTithi: 'তিথি', tlBegin: 'শুরু', tlEnd: 'শেষ',
@@ -719,7 +719,7 @@ function findElong(jdS,jdE,target){
     const fast = a.fast, P = fast + 1;
     const notes = a.notes.concat(borderline(ev, days));
     return {
-      ev, days, fast, P, kind: a.kind, md: a.mdinfo, notes, pnotes: [], trad,
+      ev, days, fast, P, kind: a.kind, md: a.mdinfo, notes, nMain: a.notes.length, pnotes: [], trad,
       fastDay: days[fast], paranaDay: days[P],
       win: a.win, winWhy: a.winWhy, trE: a.trE, Ne: a.Ne, hvEnd: a.hvEnd, dvStart: ev.Ee, dvEnd: ev.De, pratEnd: a.pratEnd,
       names: ekNames(ev)
@@ -865,6 +865,23 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-bl span{position:absolute;top:0}
 #ekadashi-view .ek-track{position:relative;height:9px;border-radius:5px;background:rgba(184,196,245,.1)}
 #ekadashi-view .ek-track b{position:absolute;top:0;bottom:0;border-radius:5px}
+#ekadashi-view .ek-tri{margin-top:8px;padding:11px 12px 9px;border-radius:12px;background:rgba(0,0,0,.22);border-left:4px solid #F5D17A}
+#ekadashi-view .ek-tri-t{font-size:14px;font-weight:700;color:#ffe3c6;line-height:1.5}
+#ekadashi-view .ek-tri-s{font-size:12px;color:var(--td,#B8C4F5);margin-top:3px}
+#ekadashi-view .ek-span{position:relative;height:24px;margin-top:9px;border-radius:8px;overflow:hidden;background:#1b1f38}
+#ekadashi-view .ek-span .ek-sg{font-size:12px}
+#ekadashi-view .ek-tr{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+#ekadashi-view .ek-tr .ek-tp{min-width:74px;text-align:center;font-size:13px;padding:3px 8px}
+#ekadashi-view .ek-tr span.tm{color:var(--tl,#ECEEFB);font-weight:600}
+#ekadashi-view details.ek-det summary{font-size:12px;color:var(--td,#B8C4F5);padding:6px 0 2px}
+#ekadashi-view .ek-dtb{width:100%;border-collapse:collapse;margin-top:10px}
+#ekadashi-view .ek-dtb th{font-size:11px;font-weight:600;color:var(--td,#8089B8);text-align:left;padding:2px 3px}
+#ekadashi-view .ek-dtb td{font-size:13px;padding:6px 3px;border-top:1px solid rgba(184,196,245,.1);vertical-align:middle}
+#ekadashi-view .ek-dtb td.dd{font-weight:700;white-space:nowrap}
+#ekadashi-view .ek-dtb td.dd small{display:block;font-size:10.5px;font-weight:500;color:var(--td,#8089B8)}
+#ekadashi-view .ek-dtb tr.f td{background:rgba(245,209,122,.10)}
+#ekadashi-view .ek-dtb tr.p td{background:rgba(111,214,160,.10)}
+#ekadashi-view .ek-dtb .ek-tp{font-size:12.5px;white-space:nowrap}
 #ekadashi-view .ek-track b.f{background:#F5D17A}
 #ekadashi-view .ek-track b.p{background:#6FD6A0}
 #ekadashi-view .ek-track b.h{background:repeating-linear-gradient(45deg,#E5737F 0 5px,#a94b57 5px 10px)}
@@ -917,10 +934,26 @@ function findElong(jdS,jdE,target){
     h += q(t('chk3'));
     if (SPECIAL_KINDS.indexOf(r.kind) >= 0) h += defBlock + '<div class="ek-defh">' + t('dataTitle') + '</div>' + notes;
     else h += p(t(V ? 'chk3none' : 'chk3sm')) + notes;
-    const wk = !V ? (r.kind === 'two' ? 'why_two' : 'why_smarta') : (['vyanjuli', 'paksha', 'maha'].indexOf(r.kind) >= 0 ? 'why_md' : 'why_' + r.kind);
-    h += '</div><div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
-    return h;
+    return h + '</div>';
   }
+  function verdictHTML(r) {
+    const V = r.trad !== 'smarta';
+    const wk = !V ? (r.kind === 'two' ? 'why_two' : 'why_smarta') : (['vyanjuli', 'paksha', 'maha'].indexOf(r.kind) >= 0 ? 'why_md' : 'why_' + r.kind);
+    return '<div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
+  }
+  // One compact table: a row per day, tithi shown as a coloured pill at Arunodaya and at sunrise
+  function dayTable(r) {
+    const D = r.days, ek = r.ev.shukla ? 10 : 25, i0 = dayStart(r), maha = r.kind === 'maha';
+    const pill = o => '<span class="ek-tp" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span>';
+    let h = '<table class="ek-dtb"><tr><th></th><th>' + t('tAru') + '</th><th>' + t('srLbl2') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
+    for (let i = i0; i <= i0 + 4; i++) {
+      const d = D[i], cls = i === r.fast ? 'f' : i === r.P ? 'p' : '';
+      const tag = i === r.fast ? '<span class="ek-tag f">' + t('ribFast') + '</span>' : i === r.P ? '<span class="ek-tag p">' + t('paranaLbl') + '</span>' : '';
+      h += '<tr class="' + cls + '"><td class="dd">' + d.date.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric' }) + '<small>' + fT(d.srD) + '</small></td><td>' + pill(d.A) + '</td><td>' + pill(d.T) + '</td>' + (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '<td>' + tag + '</td></tr>';
+    }
+    return h + '</table>';
+  }
+  function firstSentence(x) { const m = /^(.+?[.\u0964])(\s|$)/.exec(x || ''); return m ? m[1] : x; }
 
   // ── Colour code: one colour per tithi, identical in every strip ─────
   const TC = ['#E5737F', '#F5D17A', '#6FD6A0', '#5FB6E8', '#A98BF0', '#E3E6F6'];   // Dashami, Ekadashi, Dvadashi, Trayodashi, Chaturdashi, Purnima/Amavasya
@@ -971,6 +1004,22 @@ function findElong(jdS,jdE,target){
     }
     return h;
   }
+
+  // Compact visual for a sunrise-to-sunrise day that holds several tithis (Trisparsha)
+  function spanCard(r) {
+    if (r.kind !== 'trisparsha' && r.kind !== 'unmilani-trisparsha') return '';
+    const D = r.days, ev = r.ev, ek = ev.shukla ? 10 : 25, a = D[r.fast].sr, b = D[r.fast + 1].sr, ch = tithiChain(ev);
+    const d0 = jdToDate(a).getDate();
+    const tm = jd => jdToDate(jd).getDate() === d0 ? fTjd(jd) : fDShort(jd);
+    let rows = '';
+    ch.forEach(c => {
+      const s0 = Math.max(c.s, a), e0 = Math.min(c.e, b);
+      if (e0 - s0 < 1e-6) return;
+      rows += '<div class="ek-tr"><span class="ek-tp" style="--c:' + tCol(c.o, ek) + '">' + tn(c.o) + '</span><span class="tm">' + (c.s <= a ? '\u2600 ' : '') + tm(s0) + ' \u2192 ' + (c.e >= b ? '\u2600 ' : '') + tm(e0) + '</span></div>';
+    });
+    return '<div class="ek-tri"><div class="ek-tri-t">' + t('triShort') + '</div><div class="ek-tri-s">\u2600 ' + fDShort(a) + ' \u2192 \u2600 ' + fDShort(b) + '</div>' +
+      '<div class="ek-span">' + segHTML(a, b, ev, ek) + '</div>' + rows + '</div>';
+  }
   function dayStart(r) { let i0 = 0; r.days.forEach((d, i) => { if (d.sr < r.ev.Es) i0 = i; }); return i0; }
 
   function daysHTML(r) {
@@ -994,7 +1043,7 @@ function findElong(jdS,jdE,target){
   function timelineHTML(r) {
     const ev = r.ev, ek = ev.shukla ? 10 : 25, ch = tithiChain(ev);
     let h = '<div class="ek-defh">' + t('tlHead') + '</div><table class="ek-dtbl"><tr><th>' + t('tlTithi') + '</th><th>' + t('tlBegin') + '</th><th>' + t('tlEnd') + '</th></tr>';
-    ch.forEach(c => { h += '<tr' + (c.o === ek ? ' class="ek-hl"' : '') + '><td>' + tn(c.o) + '</td><td>' + fDShort(c.s) + '</td><td>' + fDShort(c.e) + '</td></tr>'; });
+    ch.forEach(c => { h += '<tr' + (c.o === ek ? ' class="ek-hl"' : '') + '><td><span class="ek-tp" style="--c:' + tCol(c.o, ek) + '">' + tn(c.o) + '</span></td><td>' + fDShort(c.s) + '</td><td>' + fDShort(c.e) + '</td></tr>'; });
     return h + '</table><div class="ek-legend">' + t('nextTithi', tn(ek + 4), fDShort(ch[4].e)) + '</div>';
   }
   // Which Parana rules actually decided this window: [icon, text]
@@ -1046,12 +1095,13 @@ function findElong(jdS,jdE,target){
       [t('tParSr'), fT(r.paranaDay.srD) + ' / ' + fT(r.paranaDay.ssD)],
       [r.trad === 'smarta' ? t('tPrat') : t('tThird'), fTjd(r.pratEnd, 'down')]
     ].map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('');
-    const notes = r.notes.map(n => '<div class="ek-note">' + n + '</div>').join('');
+    const nt = n => '<div class="ek-note">' + n + '</div>', sc = spanCard(r);
+    const notes = r.notes.map(nt).join(''), warn = r.notes.slice(r.nMain === undefined ? r.notes.length : r.nMain).map(nt).join('');
     const isMDk = ['maha', 'vyanjuli', 'paksha', 'unmilani', 'trisparsha', 'unmilani-trisparsha'].indexOf(r.kind) >= 0, isVid = r.kind === 'viddha';
     const special = isMDk || isVid;
     // Definition of the special type (if any), then the plain-language selection steps, the 5 days and the tithi timeline
     const defBlock = special ? '<div class="ek-defh">' + t('defTitle', kbText) + '</div><div class="ek-def">' + defText(r.kind, r.md) + '</div>' : '';
-    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + ribbonHTML(r, dayStart(r)) + selectionHTML(r, defBlock, notes) + daysHTML(r) + timelineHTML(r) + '</details>';
+    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + verdictHTML(r) + (special && !sc ? '<div class="ek-note">' + firstSentence(defText(r.kind, r.md)) + '</div>' : '') + ribbonHTML(r, dayStart(r)) + sc + dayTable(r) + timelineHTML(r) + warn + '<details class="ek-more ek-det"><summary>' + t('detail') + '</summary>' + selectionHTML(r, defBlock, notes) + daysHTML(r) + '</details>' + '</details>';
     const ww = r.winWhy || { summary: wn, rows: [] };
     const wtbl = ww.rows.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>').join('');
     const winBlock = '<details class="ek-more ek-why"><summary>' + t('prHead') + '</summary>' + paranaHTML(r, wtbl, wn) + '</details>';

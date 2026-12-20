@@ -302,6 +302,7 @@
 // unchanged. Web/PWA clients still running the old always-full-push
 // app.js — the original cause of the "stuck syncing forever" report —
 // now pick up the current build on next load.
+// v664: Vaishnava tab now shows Nakshatra/Yoga/Karana/moon times, acharya days and optional event pictures.
 // v663: added the B&C › Vaishnava tab (vedic-panchanga/vaishnava-calendar.js) to CORE_ASSETS.
 // v201: bumped cache to force-invalidate stale vedic-panchanga module
 // files (panchanga.html/css/js) — ships the "Others" Janmo Tithi & Rashi
@@ -547,7 +548,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v663';
+const CACHE = 'radha-jap-v664';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -623,6 +624,7 @@ const CORE_ASSETS = [
   './vedic-panchanga/ekadashi.js',
   './vedic-panchanga/ekadashi-mahatmya.js',
   './vedic-panchanga/vaishnava-calendar.js',
+  './vedic-panchanga/vaishnava-images.js',
 ];
 
 // Large / optional local assets — cached in background, not blocking install

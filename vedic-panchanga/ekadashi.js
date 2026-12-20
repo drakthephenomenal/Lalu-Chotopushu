@@ -144,12 +144,12 @@ function findElong(jdS,jdE,target){
   // ── Names ───────────────────────────────────────────────────
   const MONTHS = ['Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashvin', 'Kartika', 'Margashirsha', 'Pausha', 'Magha', 'Phalguna'];
   // [Shukla, Krishna] per Amanta month
-  const EN = [['Kamada', 'Varuthini'], ['Mohini', 'Apara'], ['Nirjala', 'Yogini'], ['Devshayani', 'Kamika'], ['Putrada (Shravana)', 'Aja'], ['Parsva (Parivartini)', 'Indira'],
-    ['Papankusha', 'Rama'], ['Prabodhini (Devutthani)', 'Utpanna'], ['Mokshada', 'Saphala'], ['Pausha Putrada (Vaikuntha)', 'Shattila'], ['Jaya (Bhaimi)', 'Vijaya'], ['Amalaki', 'Papmochani']];
-  const HI = [['कामदा', 'वरूथिनी'], ['मोहिनी', 'अपरा'], ['निर्जला', 'योगिनी'], ['देवशयनी', 'कामिका'], ['पुत्रदा', 'अजा'], ['परिवर्तिनी', 'इंदिरा'],
-    ['पापांकुशा', 'रमा'], ['प्रबोधिनी', 'उत्पन्ना'], ['मोक्षदा', 'सफला'], ['पौष पुत्रदा', 'षट्तिला'], ['जया', 'विजया'], ['आमलकी', 'पापमोचनी']];
-  const BN = [['কামদা', 'বরূথিনী'], ['মোহিনী', 'অপরা'], ['নির্জলা', 'যোগিনী'], ['দেবশয়নী', 'কামিকা'], ['পুত্রদা', 'অজা'], ['পরিবর্তিনী', 'ইন্দিরা'],
-    ['পাপাঙ্কুশা', 'রমা'], ['প্রবোধিনী', 'উৎপন্না'], ['মোক্ষদা', 'সফলা'], ['পৌষ পুত্রদা', 'ষটতিলা'], ['জয়া', 'বিজয়া'], ['আমলকী', 'পাপমোচনী']];
+  const EN = [['Kamada', 'Varuthini'], ['Mohini', 'Apara'], ['Nirjala', 'Yogini'], ['Devshayani (Shayana)', 'Kamika'], ['Putrada (Shravana)', 'Aja (Annada)'], ['Parsva (Parivartini)', 'Indira'],
+    ['Papankusha', 'Rama'], ['Prabodhini (Devutthani, Utthana)', 'Utpanna'], ['Mokshada', 'Saphala'], ['Pausha Putrada (Vaikuntha)', 'Shattila'], ['Jaya (Bhaimi)', 'Vijaya'], ['Amalaki', 'Papmochani']];
+  const HI = [['कामदा', 'वरूथिनी'], ['मोहिनी', 'अपरा'], ['निर्जला', 'योगिनी'], ['देवशयनी (शयन)', 'कामिका'], ['पुत्रदा', 'अजा (अन्नदा)'], ['परिवर्तिनी', 'इंदिरा'],
+    ['पापांकुशा', 'रमा'], ['प्रबोधिनी (उत्थान)', 'उत्पन्ना'], ['मोक्षदा', 'सफला'], ['पौष पुत्रदा', 'षट्तिला'], ['जया', 'विजया'], ['आमलकी', 'पापमोचनी']];
+  const BN = [['কামদা', 'বরূথিনী'], ['মোহিনী', 'অপরা'], ['নির্জলা', 'যোগিনী'], ['দেবশয়নী (শয়ন)', 'কামিকা'], ['পুত্রদা', 'অজা (অন্নদা)'], ['পরিবর্তিনী', 'ইন্দিরা'],
+    ['পাপাঙ্কুশা', 'রমা'], ['প্রবোধিনী (উত্থান)', 'উৎপন্না'], ['মোক্ষদা', 'সফলা'], ['পৌষ পুত্রদা', 'ষটতিলা'], ['জয়া', 'বিজয়া'], ['আমলকী', 'পাপমোচনী']];
   const ADH = { en: ['Padmini', 'Parama'], hi: ['पद्मिनी', 'परमा'], bn: ['পদ্মিনী', 'পরমা'] };
   const NAKSHATRA = ['Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'];
 

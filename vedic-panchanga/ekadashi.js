@@ -644,6 +644,23 @@ function findElong(jdS,jdE,target){
     return { summary: s, rows };
   }
 
+  // ── Mahatmya (glory) of each Ekadashi: data lives in ekadashi-mahatmya.js (window.EKADASHI_MAHATMYA) ──
+  const MAHK = [['kamada', 'varuthini'], ['mohini', 'apara'], ['nirjala', 'yogini'], ['devshayani', 'kamika'], ['putrada_shravana', 'aja'], ['parsva', 'indira'],
+    ['papankusha', 'rama'], ['prabodhini', 'utpanna'], ['mokshada', 'saphala'], ['putrada_pausha', 'sattila'], ['jaya', 'vijaya'], ['amalaki', 'papamochani']];
+  const MAHA = ['padmini', 'parama'];
+  const MAHL = { en: ['Mahatmya (glory)', 'Story', 'Fruit'], hi: ['माहात्म्य', 'कथा', 'फल'], bn: ['মাহাত্ম্য', 'কথা', 'ফল'] };
+  function mahatmyaHTML(ev) {
+    const D = typeof window !== 'undefined' && window.EKADASHI_MAHATMYA;
+    if (!D) return '';
+    const p = ev.shukla ? 0 : 1, key = ev.adhika ? MAHA[p] : (MAHK[ev.month] || [])[p];
+    const m = D.find(x => x.k === key);
+    if (!m) return '';
+    const tx = m[LG] || m.en, L = MAHL[LG] || MAHL.en;      // Hindi text not written yet: shows English with Hindi labels
+    return '<details class="ek-more ek-why ek-mah"><summary>🪷 ' + L[0] + '</summary>' +
+      '<div class="ek-mp"><b>' + L[1] + '</b> · ' + tx.story + '</div><div class="ek-mp"><b>' + L[2] + '</b> · ' + tx.fruit + '</div>' +
+      (m.source ? '<div class="ek-mp ek-ms">' + m.source + ' Purana</div>' : '') + '</details>';
+  }
+
   function ekNames(ev) {
     const p = ev.shukla ? 0 : 1;
     if (ev.adhika) return { en: ADH.en[p], hi: ADH.hi[p], bn: ADH.bn[p] };
@@ -906,6 +923,9 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-note{font-size:13px;line-height:1.65;color:#ffe3c6;margin-top:8px;padding:9px 11px;border-radius:0 10px 10px 0;border-left:4px solid #F5D17A;background:rgba(245,209,122,.10)}
 #ekadashi-view .ek-why{background:rgba(255,170,110,.06);border-radius:12px;padding:2px 9px 8px}
 #ekadashi-view .ek-why summary{color:#ffbe8a;font-weight:700}
+#ekadashi-view .ek-mah .ek-mp{font-size:12.5px;line-height:1.6;margin:7px 0 2px}
+#ekadashi-view .ek-mah .ek-mp b{color:#ffbe8a}
+#ekadashi-view .ek-mah .ek-ms{font-size:10.5px;opacity:.65}
 #ekadashi-view .ek-defh{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#ffbe8a;margin-top:9px}
 #ekadashi-view .ek-def{font-size:13.5px;line-height:1.7;color:var(--tl,#ECEEFB);margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2)}
 #ekadashi-view .ek-dtbl{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}
@@ -1371,7 +1391,7 @@ function findElong(jdS,jdE,target){
       '<div class="ek-row ek-fast"><span class="ek-ic">🌅</span><div><div class="ek-lbl">' + t(isMDk ? 'fastMaha' : isVid ? 'fastDv' : 'fastEk') + '</div><div class="ek-val">' + fD(r.fastDay.date) + '</div>' + (rel ? '<div class="ek-rel">' + rel + '</div>' : '') + '</div></div>' +
       '<div class="ek-row ek-paran"><span class="ek-ic">🍚</span><div><div class="ek-lbl">' + t('paranaLbl') + ' · ' + fD(r.paranaDay.date) + '</div><div class="ek-val">' + paranaLabel(r) + '</div><div class="ek-wnote">' + ww.summary + '</div></div></div>' +
       whyBlock + winBlock +
-      timeBlock +
+      timeBlock + mahatmyaHTML(ev) +
       '</div>';
   }
 

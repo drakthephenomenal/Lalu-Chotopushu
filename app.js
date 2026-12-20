@@ -39485,6 +39485,8 @@ function _photoMarkDirty(key) {
   if (!window.japPhotoEditMode) return;
   window._photoDirty[key] = true;
   _setHandTick(document.querySelector('.photo-hand[data-key="' + key + '"]'), true);
+  const sb = document.querySelector('.photo-ctl-btn.savebtn[data-key="' + key + '"]');
+  if (sb) sb.classList.add('dirty');
 }
 function _userApply(key) { _photoMarkDirty(key); applyPhotoTransform(key); }
 window._photoSaveOne = function(key) {
@@ -39764,8 +39766,9 @@ window._repositionPhotoCtl = function(key) {
   const tzRect = tz.getBoundingClientRect();
   const r = _photoVisibleRect(el, key);
   if (hand) {
-    hand.style.left = `${(r.left + r.right) / 2 - tzRect.left - 22}px`;
-    hand.style.top  = `${(r.top + r.bottom) / 2 - tzRect.top - 22}px`;
+    const hh = (hand.offsetWidth || 26) / 2;
+    hand.style.left = `${(r.left + r.right) / 2 - tzRect.left - hh}px`;
+    hand.style.top  = `${(r.top + r.bottom) / 2 - tzRect.top - hh}px`;
   }
   const pts = {
     nw: [r.left, r.top], n: [(r.left + r.right) / 2, r.top], ne: [r.right, r.top],
@@ -39775,10 +39778,11 @@ window._repositionPhotoCtl = function(key) {
   tz.querySelectorAll(`.photo-arrow[data-key="${key}"]`).forEach(a => {
     const pt = pts[a.dataset.pos];
     if (!pt) return;
-    const x = Math.max(14, Math.min(tzRect.width - 14, pt[0] - tzRect.left));
-    const y = Math.max(14, Math.min(tzRect.height - 14, pt[1] - tzRect.top));
-    a.style.left = `${x - 14}px`;
-    a.style.top = `${y - 14}px`;
+    const ah = (a.offsetWidth || 16) / 2;
+    const x = Math.max(ah, Math.min(tzRect.width - ah, pt[0] - tzRect.left));
+    const y = Math.max(ah, Math.min(tzRect.height - ah, pt[1] - tzRect.top));
+    a.style.left = `${x - ah}px`;
+    a.style.top = `${y - ah}px`;
   });
   if (ctl) {
     const w = ctl.offsetWidth || 34, h = ctl.offsetHeight || 34;
@@ -39910,7 +39914,13 @@ window.renderPhotoEditHandles = function() {
       _userApply(key);
       renderPhotoEditHandles();
     });
-    ctl.append(cropBtn, reset);
+    // ✅ save this photo — always visible, so a photo can be saved/locked even if only
+    // one other photo was edited (the ✋ pad only turns into ✅ after that photo changes)
+    const saveBtn = _makeCtlBtn('✅', 'Save this photo', 'savebtn');
+    saveBtn.dataset.key = key;
+    if (window._photoDirty[key]) saveBtn.classList.add('dirty');
+    saveBtn.addEventListener('click', e => { e.stopPropagation(); window._photoSaveOne(key); });
+    ctl.append(saveBtn, cropBtn, reset);
     if (key.indexOf('x_') === 0) {
       const del = _makeCtlBtn('🗑', 'Remove this photo', 'reset');
       del.addEventListener('click', e => { e.stopPropagation(); window.japExtraRemove(key); });
@@ -39950,7 +39960,7 @@ window.togglePhotoEditMode = function(e) {
     tz.classList.add('photo-edit-mode');
     if (btn) btn.classList.add('active');
     renderPhotoEditHandles();
-    if (typeof toast === 'function') toast('Move ✋ / resize with arrows — a ✅ appears on a changed photo; tap it to save 🖼️');
+    if (typeof toast === 'function') toast('Move ✋ / resize with arrows — tap ✅ under a photo to save it 🖼️');
   } else {
     // Leaving edit mode (gear icon, or a tap on the stats / top area) keeps every change:
     // photos that were moved / resized but not ✅-ticked are saved exactly where they are.

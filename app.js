@@ -39499,6 +39499,13 @@ window._photoSaveOne = function(key) {
   document.querySelectorAll('.photo-hand[data-key="' + key + '"], .photo-arrow[data-key="' + key + '"], .photo-ctl[data-key="' + key + '"]').forEach(h => h.remove());
   window._photoCropKeys[key] = false;
   if (typeof toast === 'function') toast('Photo saved ✅');
+  // When the last photo is ✅-ticked, leave edit mode automatically so the ＋ Photo buttons go away
+  // (previously they stayed until the gear icon was tapped).
+  if (window.japPhotoEditMode && !document.querySelector('.photo-ctl')) {
+    setTimeout(() => {
+      if (window.japPhotoEditMode && !document.querySelector('.photo-ctl') && typeof window.togglePhotoEditMode === 'function') window.togglePhotoEditMode();
+    }, 350);
+  }
 };
 
 // ── Extra photos the user adds by hand (stored on this device in IndexedDB) ──

@@ -883,6 +883,16 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb tr.p td{background:rgba(111,214,160,.10)}
 #ekadashi-view .ek-dtb .ek-tp{font-size:12.5px;white-space:nowrap}
 #ekadashi-view .ek-dtb th,#ekadashi-view .ek-dtb td{padding-left:2px;padding-right:2px}
+#ekadashi-view .ek-dtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#ekadashi-view .ek-dtb{table-layout:fixed;min-width:640px}
+#ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 2px 9px}
+#ekadashi-view .ek-dtb tr.ek-vr td{padding-bottom:3px}
+#ekadashi-view .ek-str{position:relative;height:36px}
+#ekadashi-view .ek-sgm{position:absolute;bottom:0;height:5px;border-radius:3px;background:var(--c);opacity:.55}
+#ekadashi-view .ek-sgm.hl{top:0;height:auto;opacity:1;background:transparent;border-bottom:4px solid var(--c);border-radius:4px 4px 0 0}
+#ekadashi-view .ek-sgm.hl::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.22;border-radius:4px 4px 0 0}
+#ekadashi-view .ek-lp{position:absolute;left:6px;bottom:7px;font-size:11.5px;font-weight:700;color:var(--c);white-space:nowrap}
+#ekadashi-view .ek-bd{position:absolute;top:0;transform:translateX(-50%);font-size:10.5px;font-weight:600;color:var(--tl,#ECEEFB);white-space:nowrap;padding:0 2px;background:rgba(20,22,40,.65);border-radius:4px}
 #ekadashi-view .ek-vd{font-size:12.5px;margin-top:6px;color:var(--tl,#ECEEFB)}
 #ekadashi-view .ek-vd b{font-weight:700}
 #ekadashi-view .ek-dbx{position:relative;height:26px;margin-top:9px}
@@ -955,21 +965,51 @@ function findElong(jdS,jdE,target){
     return '<div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
   }
   // One compact table: a row per day; tithi pill + clock time side by side at Arunodaya, Sunrise and Sunset
+  // Underline strip under one vaar row: the vaar (sunrise -> next sunrise) is laid out on the SAME x-axis as the four
+  // time columns (column left edges = sunrise, sunset, next Arunodaya, next sunrise), so every tithi change sits right
+  // under the clock time it belongs to. The Ekadashi stretch is highlighted and shows its full time-lapse.
+  function tithiStrip(d, nx, ek) {
+    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr;
+    const X = jd => { for (let k = 0; k < 3; k++) if (jd <= a[k + 1] || k === 2) return Math.max(0, Math.min(75, 25 * (k + (jd - a[k]) / (a[k + 1] - a[k])))); return 75; };
+    const DU = { en: ['h', 'm'], hi: ['\u0918\u0902', '\u092e\u093f'], bn: ['\u0998', '\u09ae\u09bf'] }[LG] || ['h', 'm'];
+    const lapse = (x, y) => { const m = Math.round((y - x) * 1440); return nf(Math.floor(m / 60)) + DU[0] + ' ' + nf(m % 60) + DU[1]; };
+    const tg = o => ((o * 12) % 360);
+    let cur = d.T, t0 = j0, h = '', segs = [];
+    for (let n = 0; n < 4; n++) {
+      const fs = n === 0 ? crossing(j0 - 1.6, tg(cur)) : t0, fe = crossing(Math.max(t0, j0), tg(cur + 1));
+      segs.push({ o: cur, x0: Math.max(t0, j0), x1: Math.min(fe, j1), fs, fe });
+      if (fe >= j1 - 1e-6) break;
+      t0 = fe; cur = (cur + 1) % 30;
+    }
+    segs.forEach((g, i) => {
+      const l = X(g.x0), w = X(g.x1) - l, hl = g.o === ek, c = tCol(g.o, ek);
+      let inner = '';
+      if (hl) {
+        const cl = (g.fs < j0 - 1e-6 ? '\u25c2 ' : '') + fTjd(g.fs, 'down') + ' \u2192 ' + fTjd(g.fe, 'down') + (g.fe > j1 + 1e-6 ? ' \u25b8' : '') + ' \u00b7 ' + lapse(g.fs, g.fe);
+        inner = w >= 17 ? '<span class="ek-lp">' + cl + '</span>' : '';
+      }
+      h += '<div class="ek-sgm' + (hl ? ' hl' : '') + '" style="--c:' + c + ';left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%">' + inner + '</div>';
+      if (i < segs.length - 1) h += '<span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
+    });
+    return '<div class="ek-str">' + h + '</div>';
+  }
   function dayTable(r) {
     const D = r.days, ek = r.ev.shukla ? 10 : 25, i0 = dayStart(r), maha = r.kind === 'maha', V = r.trad !== 'smarta';
     const cell = (o, d) => '<td><div class="ek-cl"><span class="ek-tp" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span><b class="tt">' + fT(d) + '</b></div></td>';
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
     // BEFORE the next sunrise, so it still belongs to this vaar (it is the last 96 min of it).
-    let h = '<table class="ek-dtb"><tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
+    let h = '<div class="ek-dtw"><table class="ek-dtb"><colgroup><col style="width:10%"><col style="width:18%"><col style="width:18%"><col style="width:18%"><col style="width:18%">' + (maha ? '<col style="width:10%">' : '') + '<col></colgroup>' +
+      '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
     for (let i = i0; i <= i0 + 4; i++) {
       const d = D[i], nx = D[i + 1], cls = i === r.fast ? 'f' : i === r.P ? 'p' : '';
       const tag = i === r.fast ? '<span class="ek-tag f">' + t('ribFast') + '</span>' : i === r.P ? '<span class="ek-tag p">' + t('paranaLbl') + '</span>' : '';
-      h += '<tr class="' + cls + '"><td class="dd">' + vaarName(d) + '</td>' + cell(d.T, d.srD) + cell(d.Ts, d.ssD) +
+      h += '<tr class="ek-vr ' + cls + '"><td class="dd">' + vaarName(d) + '</td>' + cell(d.T, d.srD) + cell(d.Ts, d.ssD) +
         (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD) : '<td>\u2014</td><td>\u2014</td>') +
         (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '<td>' + tag + '</td></tr>';
+      if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek) + '</td><td' + (maha ? ' colspan="2"' : '') + '></td></tr>';
     }
-    h += '</table>';
+    h += '</table></div>';
     // Dashami-viddha test for an Ekadashi vaar reads the Arunodaya at the END of the previous vaar: say so in words
     if (V) for (let i = Math.max(i0, 1); i <= i0 + 4; i++) {
       if (D[i].T !== ek) continue;

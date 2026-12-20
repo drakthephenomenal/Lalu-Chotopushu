@@ -522,6 +522,99 @@ function findElong(jdS,jdE,target){
     prFinal: w => 'ফলাফল: আপনার পারণের সময় ' + w + '।'
   });
 
+  // New labels (all languages)
+  Object.assign(I.en, {
+    whyHere: 'Why this happened on this date',
+    chk3special: 'Yes, there is a special situation this time. It is explained in plain words right below the timing table.'
+  });
+  Object.assign(I.hi, {
+    whyHere: 'इस तारीख़ पर ऐसा क्यों हुआ',
+    chk3special: 'हाँ, इस बार एक विशेष स्थिति है। उसे समय-सारणी के ठीक नीचे सरल भाषा में समझाया गया है।'
+  });
+  Object.assign(I.en, { nkLine: 'Nakshatra', nkLegend: 'Nakshatra line: the Moon\'s nakshatra from this sunrise to the next, with the time it changes. The highlighted (green) block is the Mahadvadashi nakshatra.' });
+  Object.assign(I.hi, { nkLine: 'नक्षत्र', nkLegend: 'नक्षत्र रेखा: इस सूर्योदय से अगले सूर्योदय तक चंद्रमा किस नक्षत्र में रहा और कब बदला। हरे रंग का भाग महाद्वादशी का नक्षत्र है।' });
+  Object.assign(I.bn, { nkLine: 'নক্ষত্র', nkLegend: 'নক্ষত্র-রেখা: এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত চাঁদ কোন নক্ষত্রে ছিল এবং কখন বদলাল। সবুজাভ উজ্জ্বল অংশটি মহাদ্বাদশীর নক্ষত্র।' });
+  // ── Bangla, rewritten in natural spoken Bangla (not word-by-word translation) ──
+  Object.assign(I.bn, {
+    defTitle: n => n + ' মানে কী?', whyHere: 'এই তারিখে কেন এমন হলো?',
+    dataTitle: 'এবার আপনার তারিখে কী হয়েছে',
+    def_viddha: 'একাদশীর ঠিক আগের তিথি দশমী। ভোরে সূর্য ওঠার ৯৬ মিনিট আগে (এই সময়টির নাম অরুণোদয়) যদি তখনও দশমী চলতে থাকে, তাহলে সেই একাদশীতে দশমীর ছোঁয়া লেগে যায়। একেই বলে দশমী-বিদ্ধা। হরিভক্তিবিলাসের নির্দেশ, এমন একাদশীতে উপবাস করা হয় না। তার বদলে পরের দিন, দ্বাদশীতে উপবাস করতে হয়।',
+    def_unmilani: 'কখনো একাদশী এত দীর্ঘ হয় যে পরপর দুই দিনের সূর্যোদয়েই তাকে পাওয়া যায়। এই অবস্থার নাম উন্মীলনী মহাদ্বাদশী। তখন বৈষ্ণবেরা দ্বিতীয় দিনে উপবাস করেন।',
+    def_vyanjuli: 'আগের দিনের একাদশী নির্মল ছিল, কিন্তু দ্বাদশী তিথিটি এতই দীর্ঘ যে পরপর দুই সূর্যোদয়ে থেকে যাচ্ছে। এই অবস্থাকে বলে ব্যঞ্জুলী মহাদ্বাদশী। এখানে একাদশীর দিনে নয়, প্রথম দ্বাদশীর দিনেই উপবাস করতে হয়।',
+    def_trisparsha: 'এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত যে একটি দিন, তার মধ্যেই একাদশী, দ্বাদশী আর ত্রয়োদশী, তিনটি তিথিরই স্পর্শ পড়লে তাকে বলে ত্রিস্পর্শা মহাদ্বাদশী। উপবাস সেই দিনেই করা হয়।',
+    def_paksha: 'দ্বাদশীর পরে আসে পূর্ণিমা (কৃষ্ণপক্ষে অমাবস্যা)। সেই তিথি যদি পরপর দুই সূর্যোদয় ছুঁয়ে ফেলে, তাহলে পক্ষটি যেন একদিন বেড়ে যায়। তাই নাম পক্ষবর্ধিনী মহাদ্বাদশী। এতে একাদশীর বদলে দ্বাদশীতে উপবাস করতে হয়।',
+    def_maha: (name, nak) => 'শুক্লা দ্বাদশীর সঙ্গে বিশেষ একটি নক্ষত্রের মিলন ঘটলে দ্বাদশী মহাদ্বাদশীর মর্যাদা পায়। নক্ষত্র অনুযায়ী নাম হয়: শ্রবণা হলে বিজয়া, পুনর্বসু হলে জয়া, রোহিণী হলে জয়ন্তী, পুষ্যা হলে পাপনাশিনী। এবার হয়েছে ' + name + ' (নক্ষত্র ' + nak + ')। এখানেও একাদশীর বদলে এই দ্বাদশীতেই উপবাস।',
+    viddhaSkip: (d, arun, tA, es, ov, sr) => d + ' তারিখের একাদশীতে এবার উপবাস হচ্ছে না। সেদিন অরুণোদয়ের সময় (' + arun + ') তিথি ছিল ' + tA + ', একাদশী তখনও শুরুই হয়নি। একাদশী শুরু হলো ' + es + '-এ, অর্থাৎ অরুণোদয়ের ' + ov + ' মিনিট পরে। সূর্যোদয়ে (' + sr + ') একাদশী পাওয়া গেলেও ভোরের ওই মুহূর্তে দশমী থাকায় একাদশীতে দশমীর ছোঁয়া লেগেছে, একে দশমী-বিদ্ধা ধরা হয়। হরিভক্তিবিলাসের বিধান, অরুণোদয়ের আগে থেকেই একাদশী থাকা চাই। তাই উপবাস হবে দ্বাদশীতে।',
+    unmilaniSkip: (d, s1, s2, es, ee) => d + ' তারিখটি এবার বাদ পড়েছে। এই দিনের সূর্যোদয়ে (' + s1 + ') একাদশী আছে, আবার পরের সূর্যোদয়েও (' + s2 + ') আছে, কারণ একাদশী চলছে ' + es + ' থেকে ' + ee + ' পর্যন্ত, এক দিনের চেয়েও বেশি। এমন হলে বৈষ্ণবেরা দ্বিতীয় দিনে উপবাস করেন।',
+    mahaSkip: (d, dn, nm) => d + ' তারিখে উপবাস নয়। পরের দিন ' + dn + ' ' + nm + ' এসে যাচ্ছে (কারণ নিচে লেখা আছে), আর মহাদ্বাদশী এলে সে-ই একাদশীর জায়গা নেয়।',
+    kUnmilani: (d1, s1, tA, d2, s2, es, ee) => d1 + '-এর সূর্যোদয়ে (' + s1 + ') একাদশী ছিল, তখন অরুণোদয়ে তিথি ছিল ' + tA + '। পরের দিন ' + d2 + '-এর সূর্যোদয়েও (' + s2 + ') একাদশী রয়ে গেল। মোট ' + es + ' থেকে ' + ee + ' পর্যন্ত একাদশী। তাই উপবাস দ্বিতীয় দিনে।',
+    kTrisparsha: (sF, dF, tF, sN, dN, tN, ee, de) => dF + ' ' + sF + ' (তখন ' + tF + ') থেকে ' + dN + ' ' + sN + ' (তখন ' + tN + ') পর্যন্ত এই একটি দিনের মধ্যেই একাদশী শেষ হচ্ছে (' + ee + '), পুরো দ্বাদশী কেটে যাচ্ছে (' + ee + ' থেকে ' + de + '), আর ত্রয়োদশীও শুরু হয়ে যাচ্ছে। এক দিনে তিন তিথির স্পর্শ, তাই এটি ত্রিস্পর্শা।',
+    kVyanjuli: (d1, s1, d2, s2, ee, de, tA, tT) => 'দ্বাদশী ' + d1 + '-এর সূর্যোদয়ে (' + s1 + ') ছিল, ' + d2 + '-এর সূর্যোদয়েও (' + s2 + ') রয়ে গেছে। দ্বাদশী চলছে ' + ee + ' থেকে ' + de + ' পর্যন্ত। আগের দিন অরুণোদয়ে (' + tA + ') এবং সূর্যোদয়ে (' + tT + ') একাদশীই চলছিল, অর্থাৎ সেই একাদশী নির্মল ছিল। তবুও দ্বাদশী দুই সূর্যোদয় ছুঁয়ে যাওয়ায় উপবাস হচ্ছে প্রথম দ্বাদশীর দিনে।',
+    kPaksha: (tithi, ps, pe, srs, dF, sF) => 'এর পরের ' + tithi + ' তিথি চলছে ' + ps + ' থেকে ' + pe + ' পর্যন্ত, আর তা দুটি সূর্যোদয়কে (' + srs + ') ছুঁয়ে যাচ্ছে। ফলে পক্ষ একদিন বেড়ে গেল। তাই একাদশীর বদলে দ্বাদশীতে (' + dF + ', সূর্যোদয় ' + sF + ') উপবাস।',
+    kMaha: (name, d, s1, nak, s2, ne) => 'শুক্লা দ্বাদশী ' + d + '-এর সূর্যোদয়ে (' + s1 + ') আছে, তখন চাঁদ ' + nak + ' নক্ষত্রে। পরের সূর্যোদয়েও (' + s2 + ') চাঁদ ওই ' + nak + '-তেই থাকছে। ' + nak + ' শেষ হচ্ছে ' + ne + '-এ, তাই এটি ' + name + '।',
+    kMahaSS: tTs => ' সূর্যাস্তের সময়ও দ্বাদশী (' + tTs + ') চলছে।', kMahaEnd: ' তাই এই দ্বাদশীর উপবাসই একাদশীর উপবাসের জায়গা নেয়।',
+    kViddhaNoSkip: (es, ee, d, arun, sr, tA) => 'এবার একাদশী চলছে মাত্র ' + es + ' থেকে ' + ee + ' পর্যন্ত, মাঝখানে কোনো সূর্যোদয়ই পড়ছে না। ' + d + ' অরুণোদয়ে (' + arun + ') এবং সূর্যোদয়ে (' + sr + ') তিথি ছিল ' + tA + '। অরুণোদয়ের পরে শুরু হওয়া একাদশী দশমী-বিদ্ধা, হরিভক্তিবিলাস অনুসারে তা পালন করা যায় না। তাই উপবাস দ্বাদশীতে।',
+    kViddhaFast: (d, sr, tT) => 'একাদশী দশমী-বিদ্ধা হওয়ায় (ওপরে দেখুন) উপবাস হচ্ছে দ্বাদশীর দিনে, ' + d + ' (সূর্যোদয় ' + sr + ', তখনকার তিথি ' + tT + ')।',
+    mahaBefore: (n, nak) => n + '-এ ' + nak + ' শেষ হওয়ার আগেই পারণ সেরে নিতে হয়।',
+    mahaWait: (n, nak) => n + '-এ ' + nak + ' শেষ হওয়ার পরে পারণ করতে হয় (যদি তা নির্ধারিত সময়ের ভেতরে পড়ে)।',
+    nullNak: nak => nak + ' দিনের এক-তৃতীয়াংশ পেরিয়ে শেষ হয়, তাই সেই সীমা এখানে খাটে না। ' + nak + ' শেষ হওয়ার পর যেকোনো সময় পারণ করতে পারেন।',
+    gcal: 'বৈষ্ণব (GCAL / ISKCON) নিয়মে, সূর্যোদয় বা হরিবাসর শেষ হওয়ার পর থেকে, দ্বাদশী শেষ হওয়া অথবা দিনের এক-তৃতীয়াংশ, এই দুইয়ের যেটি আগে, তার মধ্যে পারণ করুন।',
+    gcalAfter: 'এই সময়ের পর থেকে পারণ করতে পারেন (দ্বাদশী দিনের অনেক পরে শেষ হচ্ছে বলে আগেই বন্ধ হওয়ার চাপ নেই)।',
+    srTxt_sr: 'সূর্যোদয়ের আগে পারণ করা যায় না', srTxt_hv: 'তখন হরিবাসর শেষ হয়; হরিবাসরের মধ্যে পারণ নিষেধ', srTxt_nak: 'তখন মহাদ্বাদশীর নক্ষত্র শেষ হয়, তার জন্যই অপেক্ষা',
+    erTxt_dv: 'তখন দ্বাদশী শেষ হয়; দ্বাদশীর মধ্যেই পারণ সেরে ফেলতে হয়', erTxt_third: 'তখন দিনের প্রথম এক-তৃতীয়াংশ পূর্ণ হয় (বৈষ্ণব নিয়মের সীমা)', erTxt_tr: 'তখন ত্রয়োদশী শেষ হয় (উপবাস দ্বাদশীতে হয়েছিল বলে পারণ ত্রয়োদশীর মধ্যে করতে হয়)',
+    efOpen: 'এখান থেকে পারণ শুরু', efOver: 'আগেই শেষ, অপেক্ষা করতে হবে না', efNA: 'এই ধরনে খাটে না', efClose: 'এর মধ্যেই পারণ শেষ করুন', efBefore: 'পারণ শুরুর আগেই শেষ', efLater: 'এটি পরে, তাই এখানে বাধা নয়',
+    opens: (tm, why) => tm + ' থেকে পারণ শুরু: ' + why + '। ', closes: (tm, why) => tm + '-এ শেষ: ' + why + '।',
+    selTitle: 'কেন এই দিনেই উপবাস? (সহজ ব্যাখ্যা)',
+    ruleV1: 'নিয়ম ১: যেদিন সূর্যোদয়ের সময় একাদশী তিথি চলছে, সেদিনই উপবাস।',
+    ruleV2: 'নিয়ম ২: সেই একাদশী নির্মল হওয়া চাই। তাই সূর্যোদয়ের ৯৬ মিনিট আগের মুহূর্তটি (অরুণোদয়, যখন ব্রহ্মমুহূর্ত শুরু হয়) দেখে নেওয়া হয়। তখনও দশমী চললে একাদশীতে দশমীর ছোঁয়া লেগে যায়, একে বলে দশমী-বিদ্ধা। সেদিন উপবাস করা হয় না; উপবাস হয় দ্বাদশীতে।',
+    ruleV3: 'নিয়ম ৩: একাদশী যদি পরের সূর্যোদয়েও থাকে, তাহলে দ্বিতীয় দিনটি ধরা হয়। আর পরের দিন মহাদ্বাদশী হলে একাদশীর জায়গায় সেই মহাদ্বাদশীই পালন করা হয়।',
+    ruleS1: 'যেদিন সূর্যোদয়ে একাদশী তিথি আছে, সেদিন উপবাস। দুই সূর্যোদয়ে থাকলে প্রথম দিনটি ধরুন। এই পদ্ধতিতে অরুণোদয়ের পরীক্ষা করা হয় না।',
+    chk1: 'ধাপ ১. কোন কোন সূর্যোদয়ে একাদশী আছে?',
+    chk1yes: l => 'এই দিনগুলির সূর্যোদয়ে একাদশী আছে: ' + l + '।',
+    chk1none: 'কোনো সূর্যোদয়েই নেই। একাদশী এক সূর্যোদয়ের পরে শুরু হয়ে পরের সূর্যোদয়ের আগেই শেষ হয়ে যাচ্ছে।',
+    chk2: 'ধাপ ২. অরুণোদয়ে কি একাদশী নির্মল ছিল?',
+    chk2row: (d, aru, ti, ok) => d + ': অরুণোদয়ে (' + aru + ') তিথি ছিল ' + ti + (ok ? '। নির্মল ✔' : '। দশমীর ছোঁয়া আছে ✘ (দশমী-বিদ্ধা), তাই এই দিনটি ধরা হয় না।'),
+    chk2na: 'এর দরকার নেই, কারণ কোনো সূর্যোদয়ে একাদশী নেই।',
+    chk3: 'ধাপ ৩. এবার কি কোনো বিশেষ অবস্থা আছে?',
+    chk3none: 'না। মাত্র একটি সূর্যোদয়ে একাদশী আছে, তা নির্মল, আর তার পরেই দ্বাদশী। এটি সাধারণ শুদ্ধা একাদশী।',
+    chk3special: 'হ্যাঁ, এবার একটি বিশেষ অবস্থা আছে। সেটি তিথির সময়-সারণির ঠিক নিচেই সহজ ভাষায় লেখা আছে।',
+    chk3sm: 'স্মার্ত পদ্ধতিতে আর কোনো পরীক্ষা নেই।',
+    verdict: (d, why) => 'ফলাফল: ' + d + ' তারিখে উপবাস করুন। ' + why,
+    why_normal: 'এই সূর্যোদয়েই নির্মল একাদশী চলছে।',
+    why_smarta: 'এই সূর্যোদয়ে একাদশী চলছে (অথবা একাদশী এই দিনের মধ্যেই পড়েছে)।',
+    why_two: 'একাদশী দুই সূর্যোদয় ছুঁয়েছে। স্মার্ত নিয়মে প্রথম দিনটি ধরা হয়।',
+    why_trisparsha: 'এই সূর্যোদয়ে একাদশী নির্মল, আর দ্বাদশী পরের সূর্যোদয়ের আগেই শেষ হয়ে যাচ্ছে (ত্রিস্পর্শা)। তাই এই দিনেই উপবাস।',
+    why_unmilani: 'একাদশী দুই সূর্যোদয় ছুঁয়েছে, তাই দ্বিতীয় দিনে উপবাস।',
+    'why_unmilani-trisparsha': 'একাদশী দুই সূর্যোদয় ছুঁয়েছে এবং সেদিন তিনটি তিথিরই স্পর্শ পড়েছে, তাই দ্বিতীয় দিনে উপবাস।',
+    why_viddha: 'একাদশীর দিনটিতে দশমীর ছোঁয়া ছিল, তাই উপবাস দ্বাদশীর দিনে।',
+    why_md: 'মহাদ্বাদশী এলে সে-ই একাদশীর উপবাসের জায়গা নেয়।',
+    daysSub: 'প্রতিটি দিন ধরা হয় এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত। তিথি যেকোনো সময় বদলাতে পারে, তাই প্রতিটি বদলের সময় লেখা আছে।',
+    prHead: 'পারণের নিয়ম সহজ ভাষায়',
+    prBasicH: 'পারণ (উপবাস ভাঙা) নিয়ে মূল কথা',
+    prB1: 'উপবাসের পরের দিন পারণ করুন, তবে সূর্যোদয়ের আগে কখনোই নয়।',
+    prB2: 'পারণ হবে দ্বাদশী থাকতে থাকতেই, কারণ দ্বাদশীতেই উপবাস পূর্ণ হয়। (সূর্যোদয়ের আগেই দ্বাদশী শেষ হয়ে গেলে, যেমন ত্রিস্পর্শায়, সূর্যোদয়ের পরে পারণ করুন।)',
+    prB3V: 'বৈষ্ণব (ইসকন / GCAL): দিনের প্রথম এক-তৃতীয়াংশ অথবা দ্বাদশী শেষ হওয়া, এই দুইয়ের যেটি আগে আসে, তার মধ্যে পারণ সেরে নিন।',
+    prB3S: 'স্মার্ত: প্রাতঃকালে (দিনের প্রথম এক-পঞ্চমাংশ) এবং দ্বাদশী শেষ হওয়ার আগে পারণ করুন। মধ্যাহ্নে পারণ কেবল তখনই, যখন আর উপায় থাকে না।',
+    prB4: 'হরিবাসরের মধ্যে কখনো পারণ করবেন না (নিচে বলা আছে)।',
+    hvH: 'হরিবাসর কী?',
+    hvT: 'দ্বাদশী তিথিকে চার ভাগে ভাগ করলে প্রথম ভাগটির নাম হরিবাসর, অর্থাৎ শ্রীহরির নিজের সময়। এই সময়ে উপবাস ভাঙা নিষেধ। তাই হরিবাসর শেষ না হওয়া পর্যন্ত অপেক্ষা করুন, তারপর পারণ করুন। দ্বাদশী ২৪ ঘণ্টার হলে হরিবাসর তার প্রথম ৬ ঘণ্টা।',
+    prAppH: 'আপনার তারিখে কোন নিয়ম কীভাবে কাজ করল',
+    prSr: tm => 'সূর্যোদয়ের নিয়ম: পারণের দিন সূর্যোদয় ' + tm + '। এর আগে পারণ করা যায় না।',
+    prHvWait: (a, b) => 'হরিবাসরের কারণে অপেক্ষা: দ্বাদশী শুরু হয়েছিল ' + a + ', তাই হরিবাসর চলবে ' + b + ' পর্যন্ত, সূর্যোদয়ের পরেও। তাই ' + b + ' পর্যন্ত অপেক্ষা করতে হবে।',
+    prHvOver: (a, b) => 'হরিবাসর আপনাকে অপেক্ষা করাচ্ছে না: এটি ' + a + ' থেকে ' + b + ' পর্যন্ত ছিল, অর্থাৎ সূর্যোদয়ের আগেই শেষ।',
+    prHvSkip: (a, b) => 'এই ধরনের দিনে হরিবাসর (' + a + ' থেকে ' + b + ') বাধা হয় না। পারণ শুরু হয় সূর্যোদয় থেকেই।',
+    prOpenOther: tm => 'একটি বিশেষ নিয়মের কারণে পারণের সময় শুরু হচ্ছে ' + tm + ' থেকে (নিচের সারণি দেখুন)।',
+    prDvSet: tm => 'দ্বাদশীর নিয়ম: দ্বাদশী শেষ হচ্ছে ' + tm + '-এ। এর মধ্যেই পারণ শেষ করতে হবে, এটিই আপনার শেষ সীমা।',
+    prDvLater: tm => 'দ্বাদশীর নিয়ম: দ্বাদশী শেষ হচ্ছে ' + tm + '-এ, যা অন্য সীমাগুলির পরে, তাই এখানে কোনো বাধা নেই।',
+    prDvOver: tm => 'দ্বাদশীর নিয়ম: সূর্যোদয়ের আগেই দ্বাদশী (' + tm + ') শেষ হয়ে গেছে, তাই এটি আর বাধা নয়। (ত্রিস্পর্শায় এবং দশমী-বিদ্ধা একাদশীর পরের দ্বাদশীর উপবাসে এমনটা হয়।)',
+    prLimV: (tm, set) => 'এক-তৃতীয়াংশের নিয়ম (বৈষ্ণব): দিনের প্রথম তৃতীয়াংশ শেষ হচ্ছে ' + tm + '-এ।' + (set ? ' এটিই আপনার শেষ সীমা।' : ' এটি অন্য সীমার পরে, তাই বাধা নয়।'),
+    prLimS: (tm, set) => 'প্রাতঃকালের নিয়ম (স্মার্ত): দিনের প্রথম পঞ্চমাংশ শেষ হচ্ছে ' + tm + '-এ।' + (set ? ' এটিই আপনার শেষ সীমা।' : ' এটি অন্য সীমার পরে, তাই বাধা নয়।'),
+    prTr: (tm, set) => 'ত্রয়োদশীর নিয়ম: উপবাস হয়েছে দ্বাদশীর দিনে, তাই ত্রয়োদশী শেষ হওয়ার (' + tm + ') আগে পারণ করুন।' + (set ? ' এটিই আপনার শেষ সীমা।' : ' এটি অন্য সীমার পরে।'),
+    prOtherEnd: tm => 'একটি বিশেষ নিয়মের কারণে পারণের সময় শেষ হচ্ছে ' + tm + '-এ (নিচের সারণি দেখুন)।',
+    prOpenEnd: 'এই পারণের কোনো শেষ সীমা নেই। শুরুর পর যখন সুবিধা, তখনই পারণ করতে পারেন।',
+    prFinal: w => 'ফলাফল: আপনার পারণের সময় ' + w + '।'
+  });
+
   const t = (k, ...a) => { const v = (I[LG] && I[LG][k] !== undefined) ? I[LG][k] : I.en[k]; return typeof v === 'function' ? v(...a) : v; };
   // Builds the "why this Parana window" text + constraint table.
   //   sc = constraints that set the START (latest one wins), ec = constraints that set the END (earliest one wins)
@@ -810,9 +903,12 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-mtbl tr.ek-hl td{background:rgba(245,209,122,.09)}
 #ekadashi-view .ek-mtbl tr.ek-hl td:nth-child(3){color:var(--gold,#F5D17A);font-weight:600}
 #ekadashi-view .ek-bt{background:transparent;font-family:inherit;cursor:pointer}
-#ekadashi-view .ek-bt.on{background:rgba(255,170,110,.14)}
-#ekadashi-view .ek-defpop{margin-top:8px;padding:2px 9px 9px;border-radius:12px;background:rgba(255,170,110,.07);border:1px solid rgba(255,170,110,.3)}
-#ekadashi-view .ek-defpop[hidden]{display:none}
+#ekadashi-view .ek-expl{margin-top:14px;padding:14px 15px 10px;border-radius:14px;background:linear-gradient(160deg,rgba(255,170,110,.11),rgba(245,209,122,.05));border:1px solid rgba(255,170,110,.28)}
+#ekadashi-view .ek-expl-k{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#ffbe8a;padding:3px 10px;border-radius:10px;border:1px solid rgba(255,170,110,.5);margin-bottom:6px}
+#ekadashi-view .ek-expl-q{font-size:14px;font-weight:700;color:#ffd9b0;margin:12px 0 5px}
+#ekadashi-view .ek-expl-p{font-size:14px;line-height:1.85;color:var(--tl,#ECEEFB);margin:0 0 8px;padding-left:11px;border-left:2px solid rgba(255,170,110,.35)}
+#ekadashi-view .ek-flash{animation:ekflash 1.6s ease-out}
+@keyframes ekflash{0%{box-shadow:0 0 0 3px rgba(245,209,122,.55)}100%{box-shadow:0 0 0 3px rgba(245,209,122,0)}}
 #ekadashi-view .ek-legend{font-size:11.5px;line-height:1.5;color:var(--td,#8089B8);margin-top:5px}
 #ekadashi-view .ek-foot{font-size:10.5px;line-height:1.5;color:var(--td,#8089B8);text-align:center;margin-top:14px}
 #ekadashi-view .ek-steps p,#ekadashi-view .ek-def p{margin:0 0 6px}
@@ -900,6 +996,14 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 4px 12px 2px}
 #ekadashi-view .ek-dtb tr.ek-vr td{padding-bottom:3px}
 #ekadashi-view .ek-str{position:relative;height:26px}
+#ekadashi-view .ek-dtb tr.ek-nk td{padding-bottom:14px}
+#ekadashi-view .ek-dtb td.nkl{font-size:10.5px;font-weight:700;color:#5EEAD4;vertical-align:bottom;padding-bottom:12px}
+#ekadashi-view .ek-nstr{height:40px}
+#ekadashi-view .ek-nsg{position:absolute;bottom:4px;height:3px;border-radius:2px;background:#8E96C8;opacity:.55}
+#ekadashi-view .ek-nsg.hl{bottom:3px;height:5px;background:#5EEAD4;opacity:1}
+#ekadashi-view .ek-nn{position:absolute;top:0;display:flex;font-size:11px;font-weight:700;line-height:12px;color:#aab2dc;white-space:nowrap}
+#ekadashi-view .ek-nn.hl{color:#5EEAD4}
+#ekadashi-view .ek-ndt{background:#c9b8ff}
 #ekadashi-view .ek-sgm{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
 #ekadashi-view .ek-sgm.hl{bottom:3px;height:5px;opacity:1}
 #ekadashi-view .ek-dot{position:absolute;bottom:1px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 2px rgba(18,20,38,.9)}
@@ -966,7 +1070,7 @@ function findElong(jdS,jdE,target){
     h += q(t('chk1')) + p(ekd.length ? t('chk1yes', ekd.map(i => sdw(D[i].date) + ' (' + fT(D[i].srD) + ')').join(', ')) : t('chk1none'));
     if (V) h += q(t('chk2')) + (ekd.length ? ekd.map(i => p(t('chk2row', sdw(D[i].date), fTjd(D[i].arun), tn(D[i].A), D[i].A === ek))).join('') : p(t('chk2na')));
     h += q(t('chk3'));
-    if (SPECIAL_KINDS.indexOf(r.kind) >= 0) h += defBlock + '<div class="ek-defh">' + t('dataTitle') + '</div>' + notes;
+    if (SPECIAL_KINDS.indexOf(r.kind) >= 0) h += p(t('chk3special')) + defBlock + (notes ? '<div class="ek-defh">' + t('dataTitle') + '</div>' + notes : '');
     else h += p(t(V ? 'chk3none' : 'chk3sm')) + notes;
     return h + '</div>';
   }
@@ -1009,6 +1113,38 @@ function findElong(jdS,jdE,target){
     });
     return '<div class="ek-str">' + h + '</div>';
   }
+  // Nakshatra line for one vaar (sunrise -> next sunrise): one coloured block per nakshatra the Moon passes through,
+  // the nakshatra name above it and the time it ends at each change. Uses the SAME x-axis as tithiStrip, so the two lines align.
+  // hiNi = the Mahadvadashi nakshatra (highlighted).
+  function nakStrip(d, nx, AP, hiNi) {
+    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr, BW = 66;
+    const pos = jd => {
+      let k = 0; while (k < 2 && jd > a[k + 1]) k++;
+      const f = Math.max(0, Math.min(1, (jd - a[k]) / (a[k + 1] - a[k])));
+      const L = { p: AP[k], px: BW }, R = k + 1 === 3 ? { p: 100, px: -BW } : { p: AP[k + 1], px: 0 };
+      return { p: L.p + f * (R.p - L.p), px: L.px + f * (R.px - L.px) };
+    };
+    const cs = o => 'calc(' + o.p.toFixed(3) + '% + ' + o.px.toFixed(2) + 'px)';
+    const wd = (l, r) => 'calc(' + (r.p - l.p).toFixed(3) + '% + ' + (r.px - l.px).toFixed(2) + 'px)';
+    let cur = nakIdx(j0 + 1e-6), t0 = j0; const segs = [];
+    for (let n = 0; n < 3; n++) {
+      const fe = nakEnd(t0 + 1e-6), last = fe >= j1 - 1e-6;
+      segs.push({ n: cur, x0: t0, x1: Math.min(fe, j1), last });
+      if (last) break;
+      t0 = fe; cur = (cur + 1) % 27;
+    }
+    let h = '';
+    segs.forEach((g, i) => {
+      const l = i === 0 ? { p: 0, px: 0 } : pos(g.x0), r = g.last ? { p: 100, px: 0 } : pos(g.x1), hl = g.n === hiNi;
+      h += '<div class="ek-nsg' + (hl ? ' hl' : '') + '" style="left:' + cs(l) + ';width:' + wd(l, r) + '"></div>';
+      const frac = (g.x1 - g.x0) / (j1 - j0), jc = frac >= 0.16 ? 'center' : (i === 0 ? 'flex-end' : 'flex-start');
+      h += '<div class="ek-nn' + (hl ? ' hl' : '') + '" style="left:' + cs(l) + ';width:' + wd(l, r) + ';justify-content:' + jc + '">' + nakName(g.n) + '</div>';
+    });
+    segs.forEach(g => {
+      if (!g.last) h += '<span class="ek-dot ek-ndt" style="left:' + cs(pos(g.x1)) + '"></span><span class="ek-bd" style="left:' + cs(pos(g.x1)) + '">' + fTjd(g.x1, 'down') + '</span>';
+    });
+    return '<div class="ek-str ek-nstr">' + h + '</div>';
+  }
   function dayTable(r) {
     const D = r.days, ek = r.ev.shukla ? 10 : 25, i0 = dayStart(r), maha = r.kind === 'maha', V = r.trad !== 'smarta';
     // Pakshavardhini: the next Purnima/Amavasya must be seen touching TWO sunrises, so keep adding rows until both are on screen
@@ -1033,8 +1169,10 @@ function findElong(jdS,jdE,target){
         (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD, true) : '<td>\u2014</td><td>\u2014</td>') +
         (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '</tr>';
       if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek, AP) + '</td>' + (maha ? '<td></td>' : '') + '</tr>';
+      if (nx && maha) h += '<tr class="ek-sr ek-nk ' + cls + '"><td class="nkl">' + t('nkLine') + '</td><td colspan="4">' + nakStrip(d, nx, AP, r.mdinfo ? r.mdinfo.ni : -1) + '</td><td></td></tr>';
     }
     h += '</table></div>';
+    if (maha) h += '<div class="ek-legend">' + t('nkLegend') + '</div>';
     // Dashami-viddha test for an Ekadashi vaar reads the Arunodaya at the END of the previous vaar: say so in words
     if (V) for (let i = Math.max(i0, 1); i <= last; i++) {
       if (D[i].T !== ek) continue;
@@ -1184,10 +1322,9 @@ function findElong(jdS,jdE,target){
     const nt = n => '<div class="ek-note">' + n + '</div>', sc = spanCard(r);
     const notes = r.notes.map(nt).join('');
     const showN = special && !sc, warn = showN ? '' : r.notes.slice(r.nMain === undefined ? r.notes.length : r.nMain).map(nt).join('');
-    // Definition of the special type (if any): shown first when the badge is tapped (panel right under the card header)
-    const defBlock = special ? '<div class="ek-defh">' + t('defTitle', kbText) + '</div><div class="ek-def">' + defText(r.kind, r.md) + '</div>' : '';
-    const defPanel = special ? '<div class="ek-defpop" hidden>' + defBlock + '</div>' : '';
-    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + timelineHTML(r) + dayTable(r) + ribbonHTML(r, dayStart(r)) + sc + (showN ? notes : '') + warn + verdictHTML(r) + '<details class="ek-more ek-det"><summary>' + t('detail') + '</summary>' + selectionHTML(r, '', showN ? '' : notes) + daysHTML(r) + '</details>' + '</details>';
+    // For a special type the plain-language explanation (what it is + why it applies to THIS date) is written once,
+    // directly under the merged time table, so it is not repeated in the "how the date was chosen" block.
+    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + timelineHTML(r) + dayTable(r) + ribbonHTML(r, dayStart(r)) + sc + (special ? '' : (showN ? notes : '') + warn) + verdictHTML(r) + '<details class="ek-more ek-det"><summary>' + t('detail') + '</summary>' + selectionHTML(r, '', special ? '' : (showN ? '' : notes)) + daysHTML(r) + '</details>' + '</details>';
     const ww = r.winWhy || { summary: wn, rows: [] };
     const winBlock = '<details class="ek-more ek-why"><summary>' + t('prHead') + '</summary>' + paranaHTML(r, '', wn) + '</details>';
     // ONE merged table: tithi + sunrise/sunset times and the Parana-window role of each time.
@@ -1203,9 +1340,15 @@ function findElong(jdS,jdE,target){
     mt += mrow(t('tParSr'), (wSr ? wSr[1] : fT(r.paranaDay.srD)) + ' / ' + fT(r.paranaDay.ssD), wSr);
     if (w3) mt += mrow(w3[0], w3[1], w3);
     ww.rows.forEach(x => { if (!used[x[3]]) mt += mrow(x[0], x[1], x); });     // any other limit (Trayodashi, Madhyahna, Sunset …)
-    const timeBlock = '<details class="ek-more"><summary>' + t('timing') + ' · ' + t('whyWin') + '</summary><table class="ek-tbl ek-mtbl">' + mt + '</table><div class="ek-legend">' + wn + '</div></details>';
+    // Explanation for the special type, immediately below the table: first what it is, then why it happened on this date.
+    const expl = special ? '<div class="ek-expl" id="ek-expl-' + Math.round(r.ev.Es * 100) + '">' +
+      '<div class="ek-expl-k">' + kindFull(r.kind, r.md) + '</div>' +
+      '<div class="ek-expl-q">' + t('defTitle', kindFull(r.kind, r.md)) + '</div><div class="ek-expl-p">' + defText(r.kind, r.md) + '</div>' +
+      (r.notes.length ? '<div class="ek-expl-q">' + t('whyHere') + '</div>' + r.notes.map(n => '<div class="ek-expl-p">' + n + '</div>').join('') : '') +
+      '</div>' : '';
+    const timeBlock = '<details class="ek-more ek-tm"' + (special ? ' open' : '') + '><summary>' + t('timing') + ' · ' + t('whyWin') + '</summary><table class="ek-tbl ek-mtbl">' + mt + '</table><div class="ek-legend">' + wn + '</div>' + expl + '</details>';
     return '<div class="ek-card' + (isNext ? ' ek-next' : '') + (past ? ' ek-past' : '') + '">' +
-      '<div class="ek-top"><div><div class="ek-name">' + (ev.adhika ? 'Adhika ' : '') + nm.en + ' Ekadashi</div><div class="ek-sub">' + sub + '</div></div><div class="ek-badges">' + badges + '</div></div>' + defPanel +
+      '<div class="ek-top"><div><div class="ek-name">' + (ev.adhika ? 'Adhika ' : '') + nm.en + ' Ekadashi</div><div class="ek-sub">' + sub + '</div></div><div class="ek-badges">' + badges + '</div></div>' +
       '<div class="ek-row ek-fast"><span class="ek-ic">🌅</span><div><div class="ek-lbl">' + t(isMDk ? 'fastMaha' : isVid ? 'fastDv' : 'fastEk') + '</div><div class="ek-val">' + fD(r.fastDay.date) + '</div>' + (rel ? '<div class="ek-rel">' + rel + '</div>' : '') + '</div></div>' +
       '<div class="ek-row ek-paran"><span class="ek-ic">🍚</span><div><div class="ek-lbl">' + t('paranaLbl') + ' · ' + fD(r.paranaDay.date) + '</div><div class="ek-val">' + paranaLabel(r) + '</div><div class="ek-wnote">' + ww.summary + '</div></div></div>' +
       whyBlock + winBlock +
@@ -1238,8 +1381,9 @@ function findElong(jdS,jdE,target){
       '<div class="ek-foot">' + t('foot') + '</div>';
     S.lastKey = key();
     el.querySelectorAll('.ek-bt').forEach(b => b.addEventListener('click', () => {
-      const card = b.closest('.ek-card'), pop = card && card.querySelector('.ek-defpop'); if (!pop) return;
-      pop.hidden = !pop.hidden; b.classList.toggle('on', !pop.hidden);
+      const card = b.closest('.ek-card'), tm = card && card.querySelector('details.ek-tm'), ex = card && card.querySelector('.ek-expl'); if (!tm || !ex) return;
+      tm.open = true; ex.classList.remove('ek-flash'); void ex.offsetWidth; ex.classList.add('ek-flash');
+      try { ex.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { ex.scrollIntoView(); }
     }));
     const tr = el.querySelector('#ek-trad');
     tr.addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; S.trad = b.dataset.t; try { localStorage.setItem(KEY_TRAD, S.trad); } catch (x) {} build(); });

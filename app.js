@@ -40041,28 +40041,24 @@ window.triggerMalaGlowFlash = function() {
     el.classList.add('mala-glow-sustained');
   });
 
-  // Listen for Panchojanno Shankya audio end to remove glow
+  // The glow lasts only as long as the completion sound really plays (Panchojanno Shankya is ~5 s).
+  // If no sound is playing (sound off, bell chosen, blocked or failed) it is a short 4 s glow.
+  // It is always capped, so it can never keep flashing for 30 seconds.
+  clearTimeout(window._malaGlowTimer);
   function removeSustainedGlow() {
-    els.forEach(el => {
-      el.classList.remove('mala-glow-sustained');
-    });
+    clearTimeout(window._malaGlowTimer);
+    els.forEach(el => el.classList.remove('mala-glow-sustained'));
   }
-
-  // Attach to shankya audio onended if available
-  if (typeof _shankyaAudio !== 'undefined' && _shankyaAudio) {
-    const handler = function() {
-      removeSustainedGlow();
-      _shankyaAudio.removeEventListener('ended', handler);
-    };
-    _shankyaAudio.addEventListener('ended', handler);
-    // Safety fallback: if audio doesn't fire ended within 30s, remove anyway
-    setTimeout(() => {
-      removeSustainedGlow();
-      try { _shankyaAudio.removeEventListener('ended', handler); } catch(e){}
-    }, 30000);
+  const _a = (typeof _shankyaAudio !== 'undefined') ? _shankyaAudio : null;
+  const _cfg = (window.App && App.S && App.S.cfg) || {};
+  const shankyaPlaying = !!(_cfg.sound !== false && _cfg.soundType !== 'bell' && _a && !_a.paused && !_a.ended);
+  if (shankyaPlaying) {
+    const handler = function() { try { _a.removeEventListener('ended', handler); } catch (e) {} removeSustainedGlow(); };
+    _a.addEventListener('ended', handler);
+    const left = (isFinite(_a.duration) && _a.duration > 0) ? Math.max(1, _a.duration - _a.currentTime) : 5;
+    window._malaGlowTimer = setTimeout(handler, Math.min(8000, left * 1000 + 800));
   } else {
-    // No audio: hold glow for 4s fallback
-    setTimeout(removeSustainedGlow, 4000);
+    window._malaGlowTimer = setTimeout(removeSustainedGlow, 4000);
   }
 };
 

@@ -1096,7 +1096,7 @@ function findElong(jdS,jdE,target){
     const wd = (l, r) => 'calc(' + (r.p - l.p).toFixed(3) + '% + ' + (r.px - l.px).toFixed(2) + 'px)';
     let cur = d.T, t0 = j0; const segs = [];
     for (let n = 0; n < 5; n++) {
-      const fe = crossing(t0, ((cur + 1) * 12) % 360), last = fe >= j1 - 1e-6;
+      const fe = crossing(t0, ((cur + 1) * 12) % 360), last = fe >= j1 - 1e-6 || (cur + 1) % 30 === (ek + 5) % 30;
       segs.push({ o: cur, x0: t0, x1: Math.min(fe, j1), last });
       if (last) break;
       t0 = fe; cur = (cur + 1) % 30;
@@ -1149,6 +1149,8 @@ function findElong(jdS,jdE,target){
     let last = Math.max(i0 + 4, r.P);
     if (pk) for (let j = i0; j < D.length - 1 && j <= i0 + 9; j++) if (D[j].T === pidx) last = Math.max(last, j);
     last = Math.min(last, D.length - 2);
+    const aft = (pidx + 1) % 30;   // Pratipada: never shown, the table ends at Purnima / Amavasya
+    for (let j = i0; j <= last; j++) { const nj = D[j + 1]; if (D[j].T === aft || D[j].Ts === aft || (nj && (nj.A === aft || nj.T === aft))) { last = Math.max(i0, j - 1); break; } }
     const cell = (o, d, sr) => '<td><div class="ek-cl"><b class="tt">' + fT(d) + '</b><span class="ek-tp' + (pk && sr && o === pidx ? ' ek-tch' : '') + '" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span></div></td>';   // ringed = this sunrise touches the Purnima/Amavasya   // time first, the tithi running at that moment below it
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
@@ -1248,24 +1250,6 @@ function findElong(jdS,jdE,target){
   }
   function dayStart(r) { let i0 = 0; r.days.forEach((d, i) => { if (d.sr < r.ev.Es) i0 = i; }); return i0; }
 
-  function daysHTML(r) {
-    const D = r.days, ev = r.ev, ek = ev.shukla ? 10 : 25, ch = tithiChain(ev);
-    let i0 = 0; D.forEach((d, i) => { if (d.sr < ev.Es) i0 = i; });
-    const B = [[ch[0].s, ek - 2, ek - 1], [ev.Es, ek - 1, ek], [ev.Ee, ek, ek + 1], [ev.De, ek + 1, ek + 2], [ch[3].e, ek + 2, ek + 3], [ch[4].e, ek + 3, ek + 4]];
-    let h = '<div class="ek-defh">' + t('daysHead') + '</div><div class="ek-legend">' + t('daysSub') + '</div>' + tLegend(ek);
-    for (let i = i0; i <= i0 + 4; i++) {
-      const d = D[i], nx = D[i + 1];
-      const bmS = new Date(+d.srD - 96 * 60000), bmE = new Date(+d.srD - 48 * 60000);
-      const tag = i === r.fast ? '<span class="ek-tag f">' + t('tagFast') + '</span>' : i === r.P ? '<span class="ek-tag p">' + t('tagParana') + '</span>' : '';
-      const ch1 = (ic, txt, cls) => '<span class="ek-ch ' + cls + '">' + ic + ' ' + txt + '</span>';
-      const tcp = (lbl, o) => '<span class="ek-ch ek-tc" style="--c:' + tCol(o, ek) + '"><i></i>' + lbl + ' <b>' + tn(o) + '</b></span>';
-      const chips = '<div class="ek-chips">' + ch1('\u{1F304}', fT(bmS) + '\u2013' + fT(bmE), 'bm') + ch1('\u{1F305}', fT(d.srD), 'sr') + ch1('\u{1F307}', fT(d.ssD), 'ss') + '</div>' +
-        '<div class="ek-chips">' + tcp(t('tAru'), d.A) + tcp(t('srLbl2'), d.T) + (r.kind === 'maha' ? ch1('\u2726', nakName(d.nk), '') : '') + '</div>';
-      const chg = B.filter(b => b[0] >= d.sr && b[0] < nx.sr).map(b => '<div class="ek-chg2"><span class="ek-ct">' + fDShort(b[0]) + '</span><span class="ek-tp" style="--c:' + tCol(b[1], ek) + '">' + tn(b[1]) + '</span><span class="ek-ar">\u2192</span><span class="ek-tp" style="--c:' + tCol(b[2], ek) + '">' + tn(b[2]) + '</span></div>').join('') || '<div class="ek-chg2 ek-dim">' + t('noChg') + '</div>';
-      h += '<div class="ek-day' + (i === r.fast ? ' ek-hl' : i === r.P ? ' ek-pd' : '') + '"><div class="ek-day-h"><span>' + sdw(d.date) + '</span>' + tag + '</div>' + chips + chg + '</div>';
-    }
-    return h + '<div class="ek-legend">' + t('bmNote') + '</div>';
-  }
   function timelineHTML(r) {
     const ev = r.ev, ek = ev.shukla ? 10 : 25, ch = tithiChain(ev);
     let h = '<div class="ek-defh">' + t('tlHead') + '</div><table class="ek-dtbl"><tr><th>' + t('tlTithi') + '</th><th>' + t('tlBegin') + '</th><th>' + t('tlEnd') + '</th></tr>';
@@ -1325,7 +1309,7 @@ function findElong(jdS,jdE,target){
     const showN = special && !sc, warn = showN ? '' : r.notes.slice(r.nMain === undefined ? r.notes.length : r.nMain).map(nt).join('');
     // For a special type the plain-language explanation (what it is + why it applies to THIS date) is written once,
     // directly under the merged time table, so it is not repeated in the "how the date was chosen" block.
-    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + timelineHTML(r) + dayTable(r) + ribbonHTML(r, dayStart(r)) + sc + (special ? '' : (showN ? notes : '') + warn) + verdictHTML(r) + '<details class="ek-more ek-det"><summary>' + t('detail') + '</summary>' + selectionHTML(r, '', special ? '' : (showN ? '' : notes)) + daysHTML(r) + '</details>' + '</details>';
+    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + timelineHTML(r) + dayTable(r) + sc + (special ? '' : (showN ? notes : '') + warn) + verdictHTML(r) + '<details class="ek-more ek-det"><summary>' + t('detail') + '</summary>' + selectionHTML(r, '', special ? '' : (showN ? '' : notes)) + '</details>' + '</details>';
     const ww = r.winWhy || { summary: wn, rows: [] };
     const winBlock = '<details class="ek-more ek-why"><summary>' + t('prHead') + '</summary>' + paranaHTML(r, '', wn) + '</details>';
     // ONE merged table: tithi + sunrise/sunset times and the Parana-window role of each time.

@@ -1,0 +1,3 @@
+Put your own event pictures here, then register them in vedic-panchanga/vaishnava-images.js
+(one line per event key, e.g.  gaura: './vaishnava-img/gaura.jpg').
+This folder is copied into the app automatically by setup-www.sh.

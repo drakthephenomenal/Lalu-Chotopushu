@@ -367,7 +367,7 @@ function findElong(jdS,jdE,target){
     why_md: 'A Mahadvadashi takes the place of the Ekadashi fast.',
     daysHead: 'The five days: Dashami to Chaturdashi',
     daysSub: 'Each day runs from one sunrise to the next. A tithi can begin or end at any hour, so the time of every change is shown.',
-    bmLbl: 'Brahma Muhurta', srLbl2: 'Sunrise', ssLbl2: 'Sunset', nsrLbl: 'Next sunrise', vaarDate: (v, d) => v + ' vaar (sunrise to next sunrise) = ' + d, tAruLbl: 'Tithi at Arunodaya', tSrLbl: 'Tithi at sunrise', nkLbl: 'Nakshatra at sunrise',
+    bmLbl: 'Brahma Muhurta', srLbl2: 'Sunrise', ssLbl2: 'Sunset', nsrLbl: 'Next sunrise', tAruN: 'Arunodaya (next dawn)', aruChk: (v, pv, tm, ti) => v + ' vaar Arunodaya (end of ' + pv + ' vaar, ' + tm + '): ' + ti, vaarDate: (v, d) => v + ' vaar (sunrise to next sunrise) = ' + d, tAruLbl: 'Tithi at Arunodaya', tSrLbl: 'Tithi at sunrise', nkLbl: 'Nakshatra at sunrise',
     tagFast: 'FAST DAY', tagParana: 'PARANA DAY', ribHead: 'Timeline, coloured by tithi', ribFast: 'Fast', ribPar: 'Parana window', ribHv: 'Hari Vasara', ribSun: 'Sunrise', detail: 'Details', triIntro: (a, ta, b, tb) => a + ' (tithi ' + ta + ') to ' + b + ' (tithi ' + tb + '), one sunrise-to-sunrise day holds:', triEnds: x => 'ends ' + x, triFull: (x, y) => 'complete, ' + x + ' to ' + y, triBegins: x => 'begins ' + x, triEnd: 'All three tithis touch one day.', triShort: 'One sunrise-to-sunrise day holds all three tithis.',
     chg: (a, b, tm) => tm + ': ' + a + ' ends, ' + b + ' begins',
     noChg: 'No tithi change during this day.',
@@ -428,7 +428,7 @@ function findElong(jdS,jdE,target){
     why_md: 'महाद्वादशी एकादशी के उपवास की जगह लेती है।',
     daysHead: 'पाँच दिन: दशमी से चतुर्दशी तक',
     daysSub: 'हर दिन एक सूर्योदय से अगले सूर्योदय तक माना जाता है। तिथि किसी भी घंटे बदल सकती है, इसलिए हर बदलाव का समय दिया गया है।',
-    bmLbl: 'ब्रह्म मुहूर्त', srLbl2: 'सूर्योदय', ssLbl2: 'सूर्यास्त', nsrLbl: 'अगला सूर्योदय', vaarDate: (v, d) => v + ' वार (सूर्योदय से अगले सूर्योदय तक) = ' + d, tAruLbl: 'अरुणोदय पर तिथि', tSrLbl: 'सूर्योदय पर तिथि', nkLbl: 'सूर्योदय पर नक्षत्र',
+    bmLbl: 'ब्रह्म मुहूर्त', srLbl2: 'सूर्योदय', ssLbl2: 'सूर्यास्त', nsrLbl: 'अगला सूर्योदय', tAruN: 'अरुणोदय (अगली भोर)', aruChk: (v, pv, tm, ti) => v + ' वार का अरुणोदय (' + pv + ' वार के अंत में, ' + tm + '): ' + ti, vaarDate: (v, d) => v + ' वार (सूर्योदय से अगले सूर्योदय तक) = ' + d, tAruLbl: 'अरुणोदय पर तिथि', tSrLbl: 'सूर्योदय पर तिथि', nkLbl: 'सूर्योदय पर नक्षत्र',
     tagFast: 'उपवास का दिन', tagParana: 'पारण का दिन', ribHead: 'समय-रेखा, तिथि के रंग में', ribFast: 'उपवास', ribPar: 'पारण का समय', ribHv: 'हरिवासर', ribSun: 'सूर्योदय', detail: 'विवरण', triIntro: (a, ta, b, tb) => a + ' (तिथि ' + ta + ') से ' + b + ' (तिथि ' + tb + ') तक, सूर्योदय-से-सूर्योदय दिन में:', triEnds: x => 'समाप्त ' + x, triFull: (x, y) => 'पूर्ण, ' + x + ' से ' + y, triBegins: x => 'आरंभ ' + x, triEnd: 'तीनों तिथियाँ एक ही दिन को स्पर्श करती हैं।', triShort: 'एक सूर्योदय से अगले सूर्योदय तक, एक ही दिन में तीन तिथियाँ।',
     chg: (a, b, tm) => tm + ': ' + a + ' समाप्त, ' + b + ' आरंभ',
     noChg: 'इस दिन तिथि नहीं बदलती।',
@@ -489,7 +489,7 @@ function findElong(jdS,jdE,target){
     why_md: 'মহাদ্বাদশী একাদশীর উপবাসের জায়গা নেয়।',
     daysHead: 'পাঁচ দিন: দশমী থেকে চতুর্দশী',
     daysSub: 'প্রতিটি দিন ধরা হয় এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত। তিথি যেকোনো ঘণ্টায় বদলাতে পারে, তাই প্রতিটি বদলের সময় দেওয়া হয়েছে।',
-    bmLbl: 'ব্রহ্মমুহূর্ত', srLbl2: 'সূর্যোদয়', ssLbl2: 'সূর্যাস্ত', nsrLbl: 'পরবর্তী সূর্যোদয়', vaarDate: (v, d) => v + ' বার (সূর্যোদয় থেকে পরের সূর্যোদয়) = ' + d, tAruLbl: 'অরুণোদয়ে তিথি', tSrLbl: 'সূর্যোদয়ে তিথি', nkLbl: 'সূর্যোদয়ে নক্ষত্র',
+    bmLbl: 'ব্রহ্মমুহূর্ত', srLbl2: 'সূর্যোদয়', ssLbl2: 'সূর্যাস্ত', nsrLbl: 'পরবর্তী সূর্যোদয়', tAruN: 'অরুণোদয় (পরদিন ভোর)', aruChk: (v, pv, tm, ti) => v + ' বারের অরুণোদয় (' + pv + ' বারের শেষে, ' + tm + '): ' + ti, vaarDate: (v, d) => v + ' বার (সূর্যোদয় থেকে পরের সূর্যোদয়) = ' + d, tAruLbl: 'অরুণোদয়ে তিথি', tSrLbl: 'সূর্যোদয়ে তিথি', nkLbl: 'সূর্যোদয়ে নক্ষত্র',
     tagFast: 'উপবাসের দিন', tagParana: 'পারণের দিন', ribHead: 'সময়রেখা, তিথির রঙে', ribFast: 'উপবাস', ribPar: 'পারণের সময়', ribHv: 'হরিবাসর', ribSun: 'সূর্যোদয়', detail: 'বিস্তারিত', triIntro: (a, ta, b, tb) => a + ' (তিথি ' + ta + ') থেকে ' + b + ' (তিথি ' + tb + ') পর্যন্ত সূর্যোদয়-থেকে-সূর্যোদয় দিনে:', triEnds: x => 'শেষ ' + x, triFull: (x, y) => 'সম্পূর্ণ, ' + x + ' থেকে ' + y, triBegins: x => 'শুরু ' + x, triEnd: 'তিনটি তিথি একটি দিনকে স্পর্শ করছে।', triShort: 'এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত, একই দিনে তিনটি তিথি।',
     chg: (a, b, tm) => tm + ': ' + a + ' শেষ, ' + b + ' শুরু',
     noChg: 'এই দিনে তিথি বদলায়নি।',
@@ -956,17 +956,25 @@ function findElong(jdS,jdE,target){
   }
   // One compact table: a row per day; tithi pill + clock time side by side at Arunodaya, Sunrise and Sunset
   function dayTable(r) {
-    const D = r.days, ek = r.ev.shukla ? 10 : 25, i0 = dayStart(r), maha = r.kind === 'maha';
+    const D = r.days, ek = r.ev.shukla ? 10 : 25, i0 = dayStart(r), maha = r.kind === 'maha', V = r.trad !== 'smarta';
     const cell = (o, d) => '<td><div class="ek-cl"><span class="ek-tp" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span><b class="tt">' + fT(d) + '</b></div></td>';
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
-    let h = '<table class="ek-dtb"><tr><th></th><th>' + t('tAru') + '</th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
+    // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
+    // BEFORE the next sunrise, so it still belongs to this vaar (it is the last 96 min of it).
+    let h = '<table class="ek-dtb"><tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
     for (let i = i0; i <= i0 + 4; i++) {
       const d = D[i], nx = D[i + 1], cls = i === r.fast ? 'f' : i === r.P ? 'p' : '';
       const tag = i === r.fast ? '<span class="ek-tag f">' + t('ribFast') + '</span>' : i === r.P ? '<span class="ek-tag p">' + t('paranaLbl') + '</span>' : '';
-      // a vaar runs from one sunrise to the next, so its last column is the NEXT day's sunrise (tithi + time)
-      h += '<tr class="' + cls + '"><td class="dd">' + vaarName(d) + '</td>' + cell(d.A, new Date(+d.srD - 96 * 60000)) + cell(d.T, d.srD) + cell(d.Ts, d.ssD) + (nx ? cell(nx.T, nx.srD) : '<td>\u2014</td>') + (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '<td>' + tag + '</td></tr>';
+      h += '<tr class="' + cls + '"><td class="dd">' + vaarName(d) + '</td>' + cell(d.T, d.srD) + cell(d.Ts, d.ssD) +
+        (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD) : '<td>\u2014</td><td>\u2014</td>') +
+        (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '<td>' + tag + '</td></tr>';
     }
     h += '</table>';
+    // Dashami-viddha test for an Ekadashi vaar reads the Arunodaya at the END of the previous vaar: say so in words
+    if (V) for (let i = Math.max(i0, 1); i <= i0 + 4; i++) {
+      if (D[i].T !== ek) continue;
+      h += '<div class="ek-vd">' + t('aruChk', vaarName(D[i]), vaarName(D[i - 1]), fT(new Date(+D[i].srD - 96 * 60000)), tn(D[i].A)) + '</div>';
+    }
     // Once the vaar is decided, say which calendar date it is (the date its sunrise falls on)
     const vl = (lbl, d) => '<div class="ek-vd"><b>' + lbl + '</b> \u00b7 ' + t('vaarDate', vaarName(d), sd(d.date)) + '</div>';
     return h + vl(t('ribFast'), D[r.fast]) + vl(t('paranaLbl'), D[r.P]);

@@ -884,6 +884,7 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb tr.p td{background:rgba(111,214,160,.10)}
 #ekadashi-view .ek-dtb .ek-tp{font-size:11.5px;white-space:nowrap}
 #ekadashi-view .ek-dtb .ek-cl .tt{font-size:11.5px}
+#ekadashi-view .ek-dtb .ek-tp.ek-tch{box-shadow:0 0 0 2px rgba(255,255,255,.6)}
 #ekadashi-view .ek-dtb th,#ekadashi-view .ek-dtb td{padding-left:2px;padding-right:2px}
 #ekadashi-view .ek-dtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #ekadashi-view .ek-dtb{table-layout:fixed;min-width:640px}
@@ -1003,7 +1004,12 @@ function findElong(jdS,jdE,target){
   }
   function dayTable(r) {
     const D = r.days, ek = r.ev.shukla ? 10 : 25, i0 = dayStart(r), maha = r.kind === 'maha', V = r.trad !== 'smarta';
-    const cell = (o, d) => '<td><div class="ek-cl"><b class="tt">' + fT(d) + '</b><span class="ek-tp" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span></div></td>';   // time first, the tithi running at that moment below it
+    // Pakshavardhini: the next Purnima/Amavasya must be seen touching TWO sunrises, so keep adding rows until both are on screen
+    const pk = r.kind === 'paksha', pidx = r.ev.shukla ? 14 : 29;
+    let last = Math.max(i0 + 4, r.P);
+    if (pk) for (let j = i0; j < D.length - 1 && j <= i0 + 9; j++) if (D[j].T === pidx) last = Math.max(last, j);
+    last = Math.min(last, D.length - 2);
+    const cell = (o, d, sr) => '<td><div class="ek-cl"><b class="tt">' + fT(d) + '</b><span class="ek-tp' + (pk && sr && o === pidx ? ' ek-tch' : '') + '" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span></div></td>';   // ringed = this sunrise touches the Purnima/Amavasya   // time first, the tithi running at that moment below it
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
     // BEFORE the next sunrise, so it still belongs to this vaar (it is the last 96 min of it).
@@ -1012,18 +1018,18 @@ function findElong(jdS,jdE,target){
     const S = W[1] + W[2] + W[3] + W[4], AP = [0, W[1] / S * 100, (W[1] + W[2]) / S * 100, (W[1] + W[2] + W[3]) / S * 100];
     let h = '<div class="ek-dtw"><table class="ek-dtb"><colgroup>' + W.map(w => '<col style="width:' + w + '%">').join('') + '</colgroup>' +
       '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '</tr>';
-    for (let i = i0; i <= i0 + 4; i++) {
+    for (let i = i0; i <= last; i++) {
       const d = D[i], nx = D[i + 1], cls = i === r.fast ? 'f' : i === r.P ? 'p' : '';
       // Fast / Parana tag sits right under its own vaar name
       const tag = i === r.fast ? '<div><span class="ek-tag f">' + t('ribFast') + '</span></div>' : i === r.P ? '<div><span class="ek-tag p">' + t('paranaLbl') + '</span></div>' : '';
-      h += '<tr class="ek-vr ' + cls + '"><td class="dd">' + vaarName(d) + tag + '</td>' + cell(d.T, d.srD) + cell(d.Ts, d.ssD) +
-        (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD) : '<td>\u2014</td><td>\u2014</td>') +
+      h += '<tr class="ek-vr ' + cls + '"><td class="dd">' + vaarName(d) + tag + '</td>' + cell(d.T, d.srD, true) + cell(d.Ts, d.ssD) +
+        (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD, true) : '<td>\u2014</td><td>\u2014</td>') +
         (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '</tr>';
       if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek, AP) + '</td>' + (maha ? '<td></td>' : '') + '</tr>';
     }
     h += '</table></div>';
     // Dashami-viddha test for an Ekadashi vaar reads the Arunodaya at the END of the previous vaar: say so in words
-    if (V) for (let i = Math.max(i0, 1); i <= i0 + 4; i++) {
+    if (V) for (let i = Math.max(i0, 1); i <= last; i++) {
       if (D[i].T !== ek) continue;
       h += '<div class="ek-vd">' + t('aruChk', vaarName(D[i]), vaarName(D[i - 1]), fT(new Date(+D[i].srD - 96 * 60000)), tn(D[i].A)) + '</div>';
     }

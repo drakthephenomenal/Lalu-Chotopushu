@@ -877,7 +877,8 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb{width:100%;border-collapse:collapse;margin-top:10px}
 #ekadashi-view .ek-dtb th{font-size:10.5px;font-weight:600;color:var(--td,#8089B8);text-align:left;padding:2px 3px}
 #ekadashi-view .ek-dtb td{font-size:12px;padding:6px 3px;border-top:1px solid rgba(184,196,245,.1);vertical-align:middle}
-#ekadashi-view .ek-dtb td.dd{font-weight:700;white-space:nowrap}
+#ekadashi-view .ek-dtb td.dd{font-weight:700;white-space:nowrap;vertical-align:top;padding-top:8px}
+#ekadashi-view .ek-dtb td.dd .ek-tag{display:inline-block;margin-top:6px}
 #ekadashi-view .ek-dtb td.dd small{display:block;font-size:10.5px;font-weight:500;color:var(--td,#8089B8)}
 #ekadashi-view .ek-dtb tr.f td{background:rgba(245,209,122,.10)}
 #ekadashi-view .ek-dtb tr.p td{background:rgba(111,214,160,.10)}
@@ -886,11 +887,11 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtb th,#ekadashi-view .ek-dtb td{padding-left:2px;padding-right:2px}
 #ekadashi-view .ek-dtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #ekadashi-view .ek-dtb{table-layout:fixed;min-width:640px}
-#ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 2px 6px}
+#ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 10px 12px 2px}
 #ekadashi-view .ek-dtb tr.ek-vr td{padding-bottom:3px}
 #ekadashi-view .ek-str{position:relative;height:26px}
 #ekadashi-view .ek-sgm{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
-#ekadashi-view .ek-sgm.hl{bottom:3px;height:5px;opacity:1;box-shadow:0 0 6px var(--c)}
+#ekadashi-view .ek-sgm.hl{bottom:3px;height:5px;opacity:1}
 #ekadashi-view .ek-dot{position:absolute;bottom:1px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 2px rgba(18,20,38,.9)}
 #ekadashi-view .ek-bd{position:absolute;bottom:11px;transform:translateX(-50%);font-size:9.5px;font-weight:600;line-height:1;color:var(--td,#9aa3cf);white-space:nowrap}
 #ekadashi-view .ek-vd{font-size:12.5px;margin-top:6px;color:var(--tl,#ECEEFB)}
@@ -995,15 +996,17 @@ function findElong(jdS,jdE,target){
     const vaarName = d => d.date.toLocaleDateString(LOC[LG], { weekday: 'short' });   // vaar only: no English date number in the table
     // One row = one vaar = sunrise -> next sunrise. Columns run in time order; the Arunodaya column is the dawn
     // BEFORE the next sunrise, so it still belongs to this vaar (it is the last 96 min of it).
-    let h = '<div class="ek-dtw"><table class="ek-dtb"><colgroup><col style="width:10%"><col style="width:18%"><col style="width:18%"><col style="width:18%"><col style="width:18%">' + (maha ? '<col style="width:10%">' : '') + '<col></colgroup>' +
-      '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '<th></th></tr>';
+    const W = maha ? [13, 17, 17, 17, 17, 19] : [16, 21, 21, 21, 21];   // vaar column + 4 equal time columns fill the whole width
+    let h = '<div class="ek-dtw"><table class="ek-dtb"><colgroup>' + W.map(w => '<col style="width:' + w + '%">').join('') + '</colgroup>' +
+      '<tr><th></th><th>' + t('srLbl2') + '</th><th>' + t('ssLbl2') + '</th><th>' + t('tAruN') + '</th><th>' + t('nsrLbl') + '</th>' + (maha ? '<th>' + t('nkLbl') + '</th>' : '') + '</tr>';
     for (let i = i0; i <= i0 + 4; i++) {
       const d = D[i], nx = D[i + 1], cls = i === r.fast ? 'f' : i === r.P ? 'p' : '';
-      const tag = i === r.fast ? '<span class="ek-tag f">' + t('ribFast') + '</span>' : i === r.P ? '<span class="ek-tag p">' + t('paranaLbl') + '</span>' : '';
-      h += '<tr class="ek-vr ' + cls + '"><td class="dd">' + vaarName(d) + '</td>' + cell(d.T, d.srD) + cell(d.Ts, d.ssD) +
+      // Fast / Parana tag sits right under its own vaar name
+      const tag = i === r.fast ? '<div><span class="ek-tag f">' + t('ribFast') + '</span></div>' : i === r.P ? '<div><span class="ek-tag p">' + t('paranaLbl') + '</span></div>' : '';
+      h += '<tr class="ek-vr ' + cls + '"><td class="dd">' + vaarName(d) + tag + '</td>' + cell(d.T, d.srD) + cell(d.Ts, d.ssD) +
         (nx ? cell(nx.A, new Date(+nx.srD - 96 * 60000)) + cell(nx.T, nx.srD) : '<td>\u2014</td><td>\u2014</td>') +
-        (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '<td>' + tag + '</td></tr>';
-      if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek) + '</td><td' + (maha ? ' colspan="2"' : '') + '></td></tr>';
+        (maha ? '<td>' + nakName(d.nk) + '</td>' : '') + '</tr>';
+      if (nx) h += '<tr class="ek-sr ' + cls + '"><td></td><td colspan="4">' + tithiStrip(d, nx, ek) + '</td>' + (maha ? '<td></td>' : '') + '</tr>';
     }
     h += '</table></div>';
     // Dashami-viddha test for an Ekadashi vaar reads the Arunodaya at the END of the previous vaar: say so in words

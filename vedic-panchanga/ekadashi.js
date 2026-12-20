@@ -891,7 +891,7 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-str{position:relative;height:26px}
 #ekadashi-view .ek-sgm{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
 #ekadashi-view .ek-sgm.hl{bottom:3px;height:5px;opacity:1;box-shadow:0 0 6px var(--c)}
-#ekadashi-view .ek-ext{position:absolute;left:75%;right:0;bottom:0;height:12px;background:rgba(18,20,38,.55);pointer-events:none}
+#ekadashi-view .ek-vb{position:absolute;left:75%;bottom:0;height:12px;width:0;border-left:1px dashed rgba(184,196,245,.45)}
 #ekadashi-view .ek-dot{position:absolute;bottom:1px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 2px rgba(18,20,38,.9)}
 #ekadashi-view .ek-bd{position:absolute;bottom:11px;transform:translateX(-50%);font-size:9.5px;font-weight:600;line-height:1;color:var(--td,#9aa3cf);white-space:nowrap}
 #ekadashi-view .ek-vd{font-size:12.5px;margin-top:6px;color:var(--tl,#ECEEFB)}
@@ -967,8 +967,8 @@ function findElong(jdS,jdE,target){
   }
   // One compact table: a row per day; tithi pill + clock time side by side at Arunodaya, Sunrise and Sunset
   // Underline under one vaar row, on the SAME x-axis as the four time columns (column left edges = sunrise, sunset,
-  // next Arunodaya, next sunrise). The line runs on through the "next sunrise" column (faded: that part already
-  // belongs to the next vaar). A red dot bridges two tithis at the moment one ends and the next begins, with its time.
+  // next Arunodaya, next sunrise). The line runs on through the "next sunrise" column in full colour (a dashed tick marks
+  // the next sunrise, where this vaar ends). A red dot bridges two tithis at the moment one ends and the next begins, with its time.
   function tithiStrip(d, nx, ek) {
     const a = [d.sr, d.ss, nx.arun, nx.sr, nx.ss], j0 = d.sr, j1 = nx.sr, jE = nx.ss;
     const X = jd => { let k = 0; while (k < 3 && jd > a[k + 1]) k++; return Math.max(0, Math.min(100, 25 * (k + (jd - a[k]) / (a[k + 1] - a[k])))); };
@@ -984,9 +984,9 @@ function findElong(jdS,jdE,target){
       const l = X(g.x0), w = X(g.x1) - l;
       h += '<div class="ek-sgm' + (g.o === ek ? ' hl' : '') + '" style="--c:' + tCol(g.o, ek) + ';left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></div>';
     });
-    h += '<div class="ek-ext"></div>';
+    h += '<i class="ek-vb"></i>';
     segs.forEach((g, i) => {
-      if (i < segs.length - 1 && g.x1 <= j1 + 1e-6) h += '<span class="ek-dot" style="left:' + X(g.x1).toFixed(2) + '%"></span><span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
+      if (i < segs.length - 1) h += '<span class="ek-dot" style="left:' + X(g.x1).toFixed(2) + '%"></span><span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
     });
     return '<div class="ek-str">' + h + '</div>';
   }

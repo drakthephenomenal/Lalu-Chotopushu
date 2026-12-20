@@ -3412,7 +3412,21 @@
     </div>
     <!-- 28 Names: cycle completion (separate from mala completion) -->
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(189,147,249,0.25)">
-      <div style="font-size:13px;font-weight:700;color:#BD93F9;margin-bottom:6px;">28 Names &ndash; Cycle completion</div>
+      <div style="font-size:13px;font-weight:700;color:#BD93F9;margin-bottom:6px;">28 Names &ndash; Tap &amp; cycle completion</div>
+      <div class="sr">
+        <div><label>Vibrate on each tap</label><div class="sub">Short buzz on every 28 Names tap</div></div>
+        <div class="tg" id="tgVibTap28" onclick="tgs('vibTap28')"></div>
+      </div>
+      <div class="sr" style="align-items:center;margin-top:6px;">
+        <div><label>Tap vibration style</label><div class="sub">Feel of the buzz on each 28 Names tap</div></div>
+        <select id="vibTap28PatSel" onchange="setN28TapVib(this.value)" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(74,144,226,0.35);background:rgba(74,144,226,0.10);color:var(--a2);font-size:12px;font-family:Inter,sans-serif;cursor:pointer;max-width:170px">
+          <option value="classic" selected>Classic tick (50 ms)</option>
+          <option value="ekadashi">Ekadashi short (60 ms)</option>
+          <option value="light">Light tap (40 ms)</option>
+          <option value="firm">Firm tap (100 ms)</option>
+          <option value="double">Double tick</option>
+        </select>
+      </div>
       <div class="sr">
         <div><label>Sound on cycle completion</label><div class="sub">Plays after every 28-name cycle</div></div>
         <div class="tg on" id="tgSnd28" onclick="tgs('sound28')"></div>
@@ -3838,7 +3852,7 @@
     <script src="./dna-text.js?v=3"></script>
     <script src="./dna-padma.js?v=9"></script>
     <script src="./sva-text.js?v=3"></script>
-    <script src="./app.js?v=518"></script>
+    <script src="./app.js?v=519"></script>
   
 <script>
 // ═══ B&C Sub-tab switcher ════════════════════════════════════

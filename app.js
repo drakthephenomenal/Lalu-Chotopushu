@@ -3229,6 +3229,15 @@ const App = {
       this._vibRun(VIB_TAP.pattern);
     }, 0);
   },
+  vibTap28() {
+    const c = this.S.cfg || {};
+    if (!c.vibTap28) return;   // default OFF
+    // deferred one tick, like vibTap(): the tap that completes a cycle starts the cycle pattern first
+    setTimeout(() => {
+      if (this._grandRecent()) return;
+      this._vibRun(n28TapPattern());
+    }, 0);
+  },
   _vibRun(pat, amps) {
     if (navigator.vibrate || _lcIsNative()) {
       try {
@@ -4597,7 +4606,7 @@ const App = {
     window._rjLastCount28 = "touch";
     // Defer persistence + cloud push off the gesture critical path
     this._saveSoon();
-    this.vibTap();
+    this.vibTap28();
     this.start28Timers();
     // Also drive the unified Jap timer so both tabs share the same clock
     this.tapTimer();
@@ -4783,11 +4792,26 @@ function setN28Vib(v) {
   try { lcVibrate(VIB_N28_PRESETS[v]); } catch (_e) { window._lcVibErr = String((_e && _e.message) || _e); }
   setTimeout(() => { if (window._lcVibErr) { try { toast("\u26a0\ufe0f Vibration problem: " + window._lcVibErr); } catch (_e) {} } }, 500);
 }
+function n28TapPattern() {
+  const c = (window.App && App.S && App.S.cfg) || {};
+  return VIB_TAP_PRESETS[c.vibTap28Pat] || VIB_TAP_PRESETS.classic;
+}
+function setN28TapVib(v) {
+  if (!VIB_TAP_PRESETS[v]) return;
+  if (!App.S.cfg) App.S.cfg = {};
+  App.S.cfg.vibTap28Pat = v;
+  try { App.save(); } catch (_e) {}
+  try { fbDebouncedPush(); } catch (_e) {}
+  try { lcVibrate(VIB_TAP_PRESETS[v]); } catch (_e) {}
+}
 function _n28SyncSettingsUI() {
   const c = (window.App && App.S && App.S.cfg) || {};
   const set = (id, on) => { const el = document.getElementById(id); if (el) on ? el.classList.add("on") : el.classList.remove("on"); };
   set("tgSnd28", c.sound28 !== false);
   set("tgVib28", c.vib28 !== false);
+  set("tgVibTap28", !!c.vibTap28);
+  const tp = document.getElementById("vibTap28PatSel");
+  if (tp) tp.value = VIB_TAP_PRESETS[c.vibTap28Pat] ? c.vibTap28Pat : "classic";
   const a = document.getElementById("sound28TypeSel"); if (a) a.value = c.sound28Type === "bell" ? "bell" : "shankya";
   const b = document.getElementById("vib28PatSel"); if (b) b.value = VIB_N28_PRESETS[c.vib28Pat] ? c.vib28Pat : "cycle";
 }
@@ -8468,12 +8492,13 @@ function tgs(k) {
 
   if ((k === "vib28" || k === "sound28") && App.S.cfg[k] === undefined) App.S.cfg[k] = true;
   App.S.cfg[k] = !App.S.cfg[k];
-  const m = { sound: "tgSnd", vib: "tgVib", vibTap: "tgVibTap", sound28: "tgSnd28", vib28: "tgVib28" };
+  const m = { sound: "tgSnd", vib: "tgVib", vibTap: "tgVibTap", sound28: "tgSnd28", vib28: "tgVib28", vibTap28: "tgVibTap28" };
   const el = m[k] ? document.getElementById(m[k]) : null;
   if (el) App.S.cfg[k] ? el.classList.add("on") : el.classList.remove("on");
   // Preview: when a vibration toggle is switched ON, buzz once so the user can feel what it does
   if (App.S.cfg[k] && k === "sound28") { try { playN28Sound(); } catch (_e) {} }
   if (App.S.cfg[k] && k === "vib28") { try { lcVibrate(n28VibPattern()); } catch (_e) {} }
+  if (App.S.cfg[k] && k === "vibTap28") { try { lcVibrate(n28TapPattern()); } catch (_e) {} }
   if (App.S.cfg[k] && (k === "vibTap" || k === "vib")) {
     window._lcVibErr = "";
     const _pv = k === "vib" ? VIB_GRAND : VIB_TAP;
@@ -21821,7 +21846,7 @@ function cycleDone28() {
   } else {
     toast("🌸 Cycle complete! राधे राधे 🙏");
   }
-  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib28 !== false && !window.App._grandRecent()) lcVibrate(n28VibPattern());
+  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib28 !== false && !window.App._grandRecent()) { const _p = n28VibPattern(); App._grandAt = Date.now(); App._grandMs = _p.reduce((x, y) => x + y, 0) + 100; lcVibrate(_p); }
 }
 
 // ── Sankalp ──

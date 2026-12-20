@@ -368,7 +368,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'The five days: Dashami to Chaturdashi',
     daysSub: 'Each day runs from one sunrise to the next. A tithi can begin or end at any hour, so the time of every change is shown.',
     bmLbl: 'Brahma Muhurta', srLbl2: 'Sunrise', ssLbl2: 'Sunset', tAruLbl: 'Tithi at Arunodaya', tSrLbl: 'Tithi at sunrise', nkLbl: 'Nakshatra at sunrise',
-    tagFast: 'FAST DAY', tagParana: 'PARANA DAY',
+    tagFast: 'FAST DAY', tagParana: 'PARANA DAY', ribHead: 'Timeline, coloured by tithi', ribFast: 'Fast', ribPar: 'Parana window', ribHv: 'Hari Vasara', ribSun: 'Sunrise',
     chg: (a, b, tm) => tm + ': ' + a + ' ends, ' + b + ' begins',
     noChg: 'No tithi change during this day.',
     tlHead: 'Tithi timeline (begin and end)', tlTithi: 'Tithi', tlBegin: 'Begins', tlEnd: 'Ends',
@@ -429,7 +429,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'पाँच दिन: दशमी से चतुर्दशी तक',
     daysSub: 'हर दिन एक सूर्योदय से अगले सूर्योदय तक माना जाता है। तिथि किसी भी घंटे बदल सकती है, इसलिए हर बदलाव का समय दिया गया है।',
     bmLbl: 'ब्रह्म मुहूर्त', srLbl2: 'सूर्योदय', ssLbl2: 'सूर्यास्त', tAruLbl: 'अरुणोदय पर तिथि', tSrLbl: 'सूर्योदय पर तिथि', nkLbl: 'सूर्योदय पर नक्षत्र',
-    tagFast: 'उपवास का दिन', tagParana: 'पारण का दिन',
+    tagFast: 'उपवास का दिन', tagParana: 'पारण का दिन', ribHead: 'समय-रेखा, तिथि के रंग में', ribFast: 'उपवास', ribPar: 'पारण का समय', ribHv: 'हरिवासर', ribSun: 'सूर्योदय',
     chg: (a, b, tm) => tm + ': ' + a + ' समाप्त, ' + b + ' आरंभ',
     noChg: 'इस दिन तिथि नहीं बदलती।',
     tlHead: 'तिथि समय-सारणी (आरंभ और समाप्ति)', tlTithi: 'तिथि', tlBegin: 'आरंभ', tlEnd: 'समाप्त',
@@ -490,7 +490,7 @@ function findElong(jdS,jdE,target){
     daysHead: 'পাঁচ দিন: দশমী থেকে চতুর্দশী',
     daysSub: 'প্রতিটি দিন ধরা হয় এক সূর্যোদয় থেকে পরের সূর্যোদয় পর্যন্ত। তিথি যেকোনো ঘণ্টায় বদলাতে পারে, তাই প্রতিটি বদলের সময় দেওয়া হয়েছে।',
     bmLbl: 'ব্রহ্মমুহূর্ত', srLbl2: 'সূর্যোদয়', ssLbl2: 'সূর্যাস্ত', tAruLbl: 'অরুণোদয়ে তিথি', tSrLbl: 'সূর্যোদয়ে তিথি', nkLbl: 'সূর্যোদয়ে নক্ষত্র',
-    tagFast: 'উপবাসের দিন', tagParana: 'পারণের দিন',
+    tagFast: 'উপবাসের দিন', tagParana: 'পারণের দিন', ribHead: 'সময়রেখা, তিথির রঙে', ribFast: 'উপবাস', ribPar: 'পারণের সময়', ribHv: 'হরিবাসর', ribSun: 'সূর্যোদয়',
     chg: (a, b, tm) => tm + ': ' + a + ' শেষ, ' + b + ' শুরু',
     noChg: 'এই দিনে তিথি বদলায়নি।',
     tlHead: 'তিথির সময়সূচি (শুরু ও শেষ)', tlTithi: 'তিথি', tlBegin: 'শুরু', tlEnd: 'শেষ',
@@ -786,34 +786,34 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-fast .ek-val{color:var(--gold,#F5D17A)}
 #ekadashi-view .ek-paran .ek-val{color:#9be7b4}
 #ekadashi-view .ek-rel{font-size:11px;color:#ffbe8a;margin-top:2px}
-#ekadashi-view .ek-wnote{font-size:10.5px;color:var(--td,#8089B8);margin-top:3px;line-height:1.4}
+#ekadashi-view .ek-wnote{font-size:11.5px;color:var(--td,#8089B8);margin-top:3px;line-height:1.4}
 #ekadashi-view details.ek-more{margin-top:9px}
 #ekadashi-view details.ek-more summary{font-size:11px;color:var(--a2,#B8C4F5);cursor:pointer;padding:4px 0;list-style:none}
 #ekadashi-view details.ek-more summary::-webkit-details-marker{display:none}
 #ekadashi-view details.ek-more summary:before{content:'▸ ';}
 #ekadashi-view details.ek-more[open] summary:before{content:'▾ ';}
 #ekadashi-view .ek-tbl{width:100%;border-collapse:collapse;margin-top:4px}
-#ekadashi-view .ek-tbl td{font-size:11.5px;padding:5px 0;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
+#ekadashi-view .ek-tbl td{font-size:12.5px;padding:5px 0;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
 #ekadashi-view .ek-tbl td:first-child{color:var(--td,#8089B8);padding-right:10px;width:42%}
-#ekadashi-view .ek-note{font-size:11px;line-height:1.45;color:#ffd7b0;margin-top:7px;padding-left:9px;border-left:2px solid rgba(255,170,110,.5)}
+#ekadashi-view .ek-note{font-size:13px;line-height:1.65;color:#ffe3c6;margin-top:8px;padding:9px 11px;border-radius:0 10px 10px 0;border-left:4px solid #F5D17A;background:rgba(245,209,122,.10)}
 #ekadashi-view .ek-why{background:rgba(255,170,110,.06);border-radius:12px;padding:2px 9px 8px}
 #ekadashi-view .ek-why summary{color:#ffbe8a;font-weight:700}
-#ekadashi-view .ek-defh{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#ffbe8a;margin-top:9px}
-#ekadashi-view .ek-def{font-size:12px;line-height:1.55;color:var(--tl,#ECEEFB);margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2)}
+#ekadashi-view .ek-defh{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#ffbe8a;margin-top:9px}
+#ekadashi-view .ek-def{font-size:13.5px;line-height:1.7;color:var(--tl,#ECEEFB);margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2)}
 #ekadashi-view .ek-dtbl{width:100%;border-collapse:collapse;margin-top:8px}
 #ekadashi-view .ek-dtbl th{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--td,#8089B8);text-align:left;padding:3px 4px;font-weight:600}
-#ekadashi-view .ek-dtbl td{font-size:11px;line-height:1.35;padding:5px 4px;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
+#ekadashi-view .ek-dtbl td{font-size:12.5px;line-height:1.35;padding:5px 4px;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
 #ekadashi-view .ek-dtbl tr.ek-hl td{background:rgba(245,209,122,.09)}
 #ekadashi-view .ek-wtbl td:nth-child(2){white-space:nowrap;padding-right:8px;width:auto}
 #ekadashi-view .ek-wtbl td:first-child{width:36%}
-#ekadashi-view .ek-legend{font-size:10px;line-height:1.4;color:var(--td,#8089B8);margin-top:5px}
+#ekadashi-view .ek-legend{font-size:11.5px;line-height:1.5;color:var(--td,#8089B8);margin-top:5px}
 #ekadashi-view .ek-foot{font-size:10.5px;line-height:1.5;color:var(--td,#8089B8);text-align:center;margin-top:14px}
 #ekadashi-view .ek-steps p,#ekadashi-view .ek-def p{margin:0 0 6px}
-#ekadashi-view .ek-q{font-size:11.5px;font-weight:700;color:#ffbe8a;margin:10px 0 3px}
-#ekadashi-view .ek-steps p{font-size:12px;line-height:1.55}
-#ekadashi-view .ek-verdict,#ekadashi-view .ek-res{font-size:12.5px;font-weight:700;line-height:1.5;color:var(--gold,#F5D17A);background:rgba(245,209,122,.09);border-radius:10px;padding:8px 10px;margin-top:10px}
+#ekadashi-view .ek-q{font-size:13px;font-weight:700;color:#ffbe8a;margin:10px 0 3px}
+#ekadashi-view .ek-steps p{font-size:13.5px;line-height:1.65}
+#ekadashi-view .ek-verdict,#ekadashi-view .ek-res{font-size:14px;font-weight:700;line-height:1.5;color:var(--gold,#F5D17A);background:rgba(245,209,122,.09);border-radius:10px;padding:8px 10px;margin-top:10px}
 #ekadashi-view .ek-res{color:#9be7b4;background:rgba(155,231,180,.09)}
-#ekadashi-view .ek-day{border:1px solid rgba(184,196,245,.16);border-radius:12px;padding:8px 10px;margin-top:8px;background:rgba(0,0,0,.14)}
+#ekadashi-view .ek-day{border:1px solid rgba(184,196,245,.16);border-radius:12px;padding:7px 9px 8px;margin-top:8px;background:rgba(0,0,0,.14)}
 #ekadashi-view .ek-day.ek-hl{border-color:rgba(245,209,122,.55);background:rgba(245,209,122,.08)}
 #ekadashi-view .ek-day.ek-pd{border-color:rgba(155,231,180,.5);background:rgba(155,231,180,.07)}
 #ekadashi-view .ek-day-h{font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;gap:6px;align-items:center}
@@ -826,8 +826,48 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dt td:last-child{font-weight:600}
 #ekadashi-view .ek-chg{font-size:11px;line-height:1.4;margin-top:4px;color:#ffd7b0;padding-left:8px;border-left:2px solid rgba(255,170,110,.45)}
 #ekadashi-view .ek-chg.ek-dim{color:var(--td,#8089B8);border-left-color:rgba(184,196,245,.2)}
-#ekadashi-view .ek-ul{margin:4px 0 0;padding-left:16px;font-size:11.5px;line-height:1.5}
+#ekadashi-view .ek-ul{margin:4px 0 0;padding-left:16px;font-size:13px;line-height:1.6}
 #ekadashi-view .ek-ul li{margin-bottom:5px}
+#ekadashi-view .ek-leg{display:flex;flex-wrap:wrap;gap:5px 10px;margin:7px 0 2px}
+#ekadashi-view .ek-lg{font-size:11.5px;display:inline-flex;align-items:center;gap:5px;color:var(--tl,#ECEEFB)}
+#ekadashi-view .ek-lg i{width:12px;height:12px;border-radius:4px;display:inline-block}
+#ekadashi-view .ek-rib,#ekadashi-view .ek-bar{position:relative;overflow:hidden;background:#1b1f38;border-radius:9px}
+#ekadashi-view .ek-rib{height:34px;margin-top:8px}
+#ekadashi-view .ek-bar{height:14px;margin-top:6px;border-radius:7px}
+#ekadashi-view .ek-sg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#10131f;white-space:nowrap;overflow:hidden}
+#ekadashi-view .ek-bar .ek-sg{font-size:10px}
+#ekadashi-view .ek-nt{position:absolute;top:0;bottom:0;background:rgba(8,10,28,.55)}
+#ekadashi-view .ek-mk{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;opacity:.95}
+#ekadashi-view .ek-mk.ss{background:#ff9a6b}
+#ekadashi-view .ek-bar2{position:relative;height:4px;margin-top:3px;border-radius:2px;background:rgba(184,196,245,.12)}
+#ekadashi-view .ek-bar2 b{position:absolute;top:0;bottom:0;border-radius:2px;background:#b9a6ff}
+#ekadashi-view .ek-hrs{position:relative;height:11px;margin-top:2px}
+#ekadashi-view .ek-hrs span{position:absolute;transform:translateX(-50%);font-size:9px;color:var(--td,#8089B8)}
+#ekadashi-view .ek-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#ekadashi-view .ek-ch{font-size:11.5px;line-height:1;padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.07);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+#ekadashi-view .ek-ch.bm{background:rgba(185,166,255,.18);color:#d9ceff}
+#ekadashi-view .ek-ch.sr{background:rgba(255,206,120,.16);color:#ffd99a}
+#ekadashi-view .ek-ch.ss{background:rgba(255,154,107,.16);color:#ffb892}
+#ekadashi-view .ek-tc{position:relative;isolation:isolate;border:1px solid var(--c);color:var(--td,#B8C4F5)}
+#ekadashi-view .ek-tc:before,#ekadashi-view .ek-tp:before{content:'';position:absolute;inset:0;background:var(--c);opacity:.2;border-radius:inherit;z-index:-1}
+#ekadashi-view .ek-tc i{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block}
+#ekadashi-view .ek-tc b{color:var(--c);font-weight:800}
+#ekadashi-view .ek-chg2{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:4px;font-size:11.5px}
+#ekadashi-view .ek-chg2.ek-dim{color:var(--td,#8089B8)}
+#ekadashi-view .ek-ct{color:var(--td,#B8C4F5);font-weight:600}
+#ekadashi-view .ek-tp{position:relative;isolation:isolate;border:1px solid var(--c);color:var(--c);font-weight:800;padding:2px 7px;border-radius:7px}
+#ekadashi-view .ek-ar{color:var(--td,#8089B8)}
+#ekadashi-view .ek-dl{display:flex;margin-top:3px}
+#ekadashi-view .ek-dl span{flex:1;text-align:center;font-size:11px;color:var(--td,#B8C4F5)}
+#ekadashi-view .ek-dl span.f{color:#F5D17A;font-weight:800}
+#ekadashi-view .ek-dl span.p{color:#9be7b4;font-weight:800}
+#ekadashi-view .ek-bl{position:relative;height:15px;margin-top:6px;font-size:11px;font-weight:700;white-space:nowrap}
+#ekadashi-view .ek-bl span{position:absolute;top:0}
+#ekadashi-view .ek-track{position:relative;height:9px;border-radius:5px;background:rgba(184,196,245,.1)}
+#ekadashi-view .ek-track b{position:absolute;top:0;bottom:0;border-radius:5px}
+#ekadashi-view .ek-track b.f{background:#F5D17A}
+#ekadashi-view .ek-track b.p{background:#6FD6A0}
+#ekadashi-view .ek-track b.h{background:repeating-linear-gradient(45deg,#E5737F 0 5px,#a94b57 5px 10px)}
 #ekadashi-view .ek-ul.ek-ap{list-style:none;padding-left:0}
 #ekadashi-view .ek-ck{display:inline-block;min-width:18px}
 `;
@@ -881,20 +921,73 @@ function findElong(jdS,jdE,target){
     h += '</div><div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
     return h;
   }
+
+  // ── Colour code: one colour per tithi, identical in every strip ─────
+  const TC = ['#E5737F', '#F5D17A', '#6FD6A0', '#5FB6E8', '#A98BF0', '#E3E6F6'];   // Dashami, Ekadashi, Dvadashi, Trayodashi, Chaturdashi, Purnima/Amavasya
+  function tCol(o, ek) { const k = o - (ek - 1); return (k < 0 || k > 5) ? '#7A83A8' : TC[k]; }
+  function tLegend(ek) { let h = '<div class="ek-leg">'; for (let k = 0; k < 6; k++) h += '<span class="ek-lg"><i style="background:' + TC[k] + '"></i>' + tn(ek - 1 + k) + '</span>'; return h + '</div>'; }
+  function dayMid(d) { return dateToJD(new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate())); }
+  const pct = (x, j0, W) => Math.max(0, Math.min(100, (x - j0) / W * 100));
+  // Coloured tithi blocks between two instants (the selected span is filled with the tithi colour)
+  function segHTML(j0, j1, ev, ek) {
+    const ch = tithiChain(ev), W = j1 - j0;
+    const cuts = [ch[0].s, ev.Es, ev.Ee, ev.De, ch[3].e, ch[4].e].filter(x => x > j0 + 1e-6 && x < j1 - 1e-6);
+    const pts = [j0].concat(cuts, [j1]); let h = '';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], o = tithiOrd((a + b) / 2), w = (b - a) / W * 100;
+      h += '<div class="ek-sg" style="left:' + ((a - j0) / W * 100).toFixed(2) + '%;width:' + w.toFixed(2) + '%;background:' + tCol(o, ek) + '">' + (w >= (W > 2 ? 11 : 24) ? tn(o) : '') + '</div>';
+    }
+    return h;
+  }
+  function dayBar(d, ev, ek) {
+    const j0 = dayMid(d), P = x => pct(x, j0, 1).toFixed(2), bs = d.sr - 96 / 1440, be = d.sr - 48 / 1440;
+    return '<div class="ek-bar">' + segHTML(j0, j0 + 1, ev, ek) +
+      '<div class="ek-nt" style="left:0;width:' + P(d.sr) + '%"></div><div class="ek-nt" style="left:' + P(d.ss) + '%;right:0"></div>' +
+      '<i class="ek-mk" style="left:' + P(d.sr) + '%"></i><i class="ek-mk ss" style="left:' + P(d.ss) + '%"></i></div>' +
+      '<div class="ek-bar2"><b style="left:' + P(bs) + '%;width:' + ((be - bs) * 100).toFixed(2) + '%"></b></div>' +
+      '<div class="ek-hrs"><span style="left:25%">' + nf(6) + '</span><span style="left:50%">' + nf(12) + '</span><span style="left:75%">' + nf(18) + '</span></div>';
+  }
+  // 5-day ribbon: tithi colours + sunrise lines + Fast / Hari Vasara / Parana bands on one time axis
+  function ribbonHTML(r, i0) {
+    const D = r.days, ev = r.ev, ek = ev.shukla ? 10 : 25, N = 5;
+    const j0 = dayMid(D[i0]), j1 = j0 + N, W = N, P = x => pct(x, j0, W);
+    let h = '<div class="ek-defh">' + t('ribHead') + '</div>' + tLegend(ek) + '<div class="ek-rib">' + segHTML(j0, j1, ev, ek);
+    const nights = [[j0, D[i0].sr]]; for (let i = i0; i < i0 + N - 1; i++) nights.push([D[i].ss, D[i + 1].sr]); nights.push([D[i0 + N - 1].ss, j1]);
+    nights.forEach(n => { h += '<div class="ek-nt" style="left:' + P(n[0]).toFixed(2) + '%;width:' + (P(n[1]) - P(n[0])).toFixed(2) + '%"></div>'; });
+    for (let i = i0; i < i0 + N; i++) h += '<i class="ek-mk" style="left:' + P(D[i].sr).toFixed(2) + '%"></i>';
+    h += '</div><div class="ek-dl">';
+    for (let i = i0; i < i0 + N; i++) h += '<span' + (i === r.fast ? ' class="f"' : i === r.P ? ' class="p"' : '') + '>' + D[i].date.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric' }) + '</span>';
+    h += '</div>';
+    const band = (cls, col, a, b, txt) => {
+      a = Math.max(a, j0); b = Math.min(b, j1); const l = P(a), w = P(b) - l, right = l > 55;
+      return '<div class="ek-bl"><span style="color:' + col + ';' + (right ? 'right:' + (100 - P(b)).toFixed(2) + '%' : 'left:' + l.toFixed(2) + '%') + '">' + txt + '</span></div>' +
+        '<div class="ek-track"><b class="' + cls + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></b></div>';
+    };
+    h += band('f', '#F5D17A', D[r.fast].sr, D[r.P].sr, t('ribFast') + ' · ' + fT(D[r.fast].srD) + ' → ' + fT(D[r.P].srD));
+    if (r.hvEnd && r.hvEnd > ev.Ee) h += band('h', '#f0909a', ev.Ee, r.hvEnd, t('ribHv') + ' · ' + fDShort(ev.Ee) + ' → ' + fTjd(r.hvEnd, 'up'));
+    if (r.win && r.win.start !== null && r.win.start !== undefined) {
+      const we = (r.win.end === null || r.win.end === undefined) ? D[r.P].ss : r.win.end;
+      h += band('p', '#9be7b4', r.win.start, we, t('ribPar') + ' · ' + fTjd(r.win.start, 'up') + ' – ' + fTjd(we, 'down'));
+    }
+    return h;
+  }
+  function dayStart(r) { let i0 = 0; r.days.forEach((d, i) => { if (d.sr < r.ev.Es) i0 = i; }); return i0; }
+
   function daysHTML(r) {
     const D = r.days, ev = r.ev, ek = ev.shukla ? 10 : 25, ch = tithiChain(ev);
     let i0 = 0; D.forEach((d, i) => { if (d.sr < ev.Es) i0 = i; });
     const B = [[ch[0].s, ek - 2, ek - 1], [ev.Es, ek - 1, ek], [ev.Ee, ek, ek + 1], [ev.De, ek + 1, ek + 2], [ch[3].e, ek + 2, ek + 3], [ch[4].e, ek + 3, ek + 4]];
-    let h = '<div class="ek-defh">' + t('daysHead') + '</div><div class="ek-legend">' + t('daysSub') + '</div>';
+    let h = '<div class="ek-defh">' + t('daysHead') + '</div><div class="ek-legend">' + t('daysSub') + '</div>' + tLegend(ek);
     for (let i = i0; i <= i0 + 4; i++) {
       const d = D[i], nx = D[i + 1];
       const bmS = new Date(+d.srD - 96 * 60000), bmE = new Date(+d.srD - 48 * 60000);
       const tag = i === r.fast ? '<span class="ek-tag f">' + t('tagFast') + '</span>' : i === r.P ? '<span class="ek-tag p">' + t('tagParana') + '</span>' : '';
-      const rows = [['🌄 ' + t('bmLbl'), fT(bmS) + ' – ' + fT(bmE)], ['🌅 ' + t('srLbl2'), fT(d.srD)], ['🌇 ' + t('ssLbl2'), fT(d.ssD)],
-        [t('tAruLbl') + ' (' + fT(bmS) + ')', tn(d.A)], [t('tSrLbl'), tn(d.T)]];
-      if (r.kind === 'maha') rows.push([t('nkLbl'), nakName(d.nk)]);
-      const chg = B.filter(b => b[0] >= d.sr && b[0] < nx.sr).map(b => '<div class="ek-chg">' + t('chg', tn(b[1]), tn(b[2]), fDShort(b[0])) + '</div>').join('') || '<div class="ek-chg ek-dim">' + t('noChg') + '</div>';
-      h += '<div class="ek-day' + (i === r.fast ? ' ek-hl' : i === r.P ? ' ek-pd' : '') + '"><div class="ek-day-h"><span>' + sdw(d.date) + '</span>' + tag + '</div><table class="ek-dt">' + rows.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') + '</table>' + chg + '</div>';
+      const ch1 = (ic, txt, cls) => '<span class="ek-ch ' + cls + '">' + ic + ' ' + txt + '</span>';
+      const tcp = (lbl, o) => '<span class="ek-ch ek-tc" style="--c:' + tCol(o, ek) + '"><i></i>' + lbl + ' <b>' + tn(o) + '</b></span>';
+      const chips = '<div class="ek-chips">' + ch1('\u{1F304}', fT(bmS) + '\u2013' + fT(bmE), 'bm') + ch1('\u{1F305}', fT(d.srD), 'sr') + ch1('\u{1F307}', fT(d.ssD), 'ss') + '</div>' +
+        '<div class="ek-chips">' + tcp(t('tAru'), d.A) + tcp(t('srLbl2'), d.T) + (r.kind === 'maha' ? ch1('\u2726', nakName(d.nk), '') : '') + '</div>';
+      const chg = B.filter(b => b[0] >= d.sr && b[0] < nx.sr).map(b => '<div class="ek-chg2"><span class="ek-ct">' + fDShort(b[0]) + '</span><span class="ek-tp" style="--c:' + tCol(b[1], ek) + '">' + tn(b[1]) + '</span><span class="ek-ar">\u2192</span><span class="ek-tp" style="--c:' + tCol(b[2], ek) + '">' + tn(b[2]) + '</span></div>').join('') || '<div class="ek-chg2 ek-dim">' + t('noChg') + '</div>';
+      h += '<div class="ek-day' + (i === r.fast ? ' ek-hl' : i === r.P ? ' ek-pd' : '') + '"><div class="ek-day-h"><span>' + sdw(d.date) + '</span>' + tag + '</div>' + dayBar(d, ev, ek) + chips + chg + '</div>';
     }
     return h + '<div class="ek-legend">' + t('bmNote') + '</div>';
   }
@@ -958,7 +1051,7 @@ function findElong(jdS,jdE,target){
     const special = isMDk || isVid;
     // Definition of the special type (if any), then the plain-language selection steps, the 5 days and the tithi timeline
     const defBlock = special ? '<div class="ek-defh">' + t('defTitle', kbText) + '</div><div class="ek-def">' + defText(r.kind, r.md) + '</div>' : '';
-    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + selectionHTML(r, defBlock, notes) + daysHTML(r) + timelineHTML(r) + '</details>';
+    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + ribbonHTML(r, dayStart(r)) + selectionHTML(r, defBlock, notes) + daysHTML(r) + timelineHTML(r) + '</details>';
     const ww = r.winWhy || { summary: wn, rows: [] };
     const wtbl = ww.rows.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>').join('');
     const winBlock = '<details class="ek-more ek-why"><summary>' + t('prHead') + '</summary>' + paranaHTML(r, wtbl, wn) + '</details>';

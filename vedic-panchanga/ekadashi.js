@@ -837,6 +837,7 @@ function findElong(jdS,jdE,target){
   };
   function fD(d) { return d.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
   function fDShort(jd) { const d = jdToDate(jd); return sd(d) + ', ' + fT(d); }   // date + time: only for the data tables
+  function fDV(jd) { const d = jdToDate(jd); return sd(d) + ' (' + vaarOfJD(jd).toLocaleDateString(LOC[LG], { weekday: 'short' }) + '), ' + fT(d); }   // date (vaar at that moment), time: tithi table
   function fVS(jd) { return vn(vaarOfJD(jd)) + ', ' + fT(jdToDate(jd)); }   // vaar + time: used in every explanation
   function dayDiff(a, b) { // whole local days from a to b
     const x = new Date(a.getFullYear(), a.getMonth(), a.getDate()), y = new Date(b.getFullYear(), b.getMonth(), b.getDate());
@@ -902,7 +903,8 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-why summary{color:#ffbe8a;font-weight:700}
 #ekadashi-view .ek-defh{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#ffbe8a;margin-top:9px}
 #ekadashi-view .ek-def{font-size:13.5px;line-height:1.7;color:var(--tl,#ECEEFB);margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2)}
-#ekadashi-view .ek-dtbl{width:100%;border-collapse:collapse;margin-top:8px}
+#ekadashi-view .ek-dtbl{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}
+@media (max-width:600px){#ekadashi-view .ek-dtbl td{font-size:10.5px;padding:4px 2px}#ekadashi-view .ek-dtbl th{padding:3px 2px}#ekadashi-view .ek-dtbl .ek-tp{font-size:10px;padding:1px 4px}}
 #ekadashi-view .ek-dtbl th{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--td,#8089B8);text-align:left;padding:3px 4px;font-weight:600}
 #ekadashi-view .ek-dtbl td{font-size:12.5px;line-height:1.35;padding:5px 4px;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
 #ekadashi-view .ek-dtbl tr.ek-hl td{background:rgba(245,209,122,.09)}
@@ -1279,10 +1281,10 @@ function findElong(jdS,jdE,target){
 
   function timelineHTML(r) {
     const ev = r.ev, ek = ev.shukla ? 10 : 25, ch = tithiChain(ev);
-    let h = '<div class="ek-defh">' + t('tlHead') + '</div><table class="ek-dtbl"><tr><th>' + t('tlTithi') + '</th><th>' + t('tlBegin') + '</th><th>' + t('tlEnd') + '</th></tr>';
+    let h = '<div class="ek-defh">' + t('tlHead') + '</div><table class="ek-dtbl"><colgroup><col style="width:26%"><col style="width:37%"><col style="width:37%"></colgroup><tr><th>' + t('tlTithi') + '</th><th>' + t('tlBegin') + '</th><th>' + t('tlEnd') + '</th></tr>';
     // Purnima / Amavasya (the tithi after Chaturdashi) gets its own row too, so its start and end can be read directly
     const pS = ch[4].e, pE = crossing(pS + 0.3, (((ek + 5) * 12) % 360));
-    ch.concat([{ o: ek + 4, s: pS, e: pE }]).forEach(c => { h += '<tr' + (c.o === ek ? ' class="ek-hl"' : '') + '><td><span class="ek-tp" style="--c:' + tCol(c.o, ek) + '">' + tn(c.o) + '</span></td><td>' + fDShort(c.s) + '</td><td>' + fDShort(c.e) + '</td></tr>'; });
+    ch.concat([{ o: ek + 4, s: pS, e: pE }]).forEach(c => { h += '<tr' + (c.o === ek ? ' class="ek-hl"' : '') + '><td><span class="ek-tp" style="--c:' + tCol(c.o, ek) + '">' + tn(c.o) + '</span></td><td>' + fDV(c.s) + '</td><td>' + fDV(c.e) + '</td></tr>'; });
     return h + '</table>';
   }
   // Which Parana rules actually decided this window: [icon, text]

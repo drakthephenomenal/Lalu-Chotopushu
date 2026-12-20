@@ -655,7 +655,10 @@ function findElong(jdS,jdE,target){
     const p = ev.shukla ? 0 : 1, key = ev.adhika ? MAHA[p] : (MAHK[ev.month] || [])[p];
     const m = D.find(x => x.k === key);
     if (!m) return '';
-    const tx = m[LG] || m.en, L = MAHL[LG] || MAHL.en;      // Hindi text not written yet: shows English with Hindi labels
+    const tx = m[LG] || m.en, L = MAHL[LG] || MAHL.en;
+    const KT = typeof window !== 'undefined' && window.EKADASHI_KATHA, kt = KT && KT[key] && KT[key][LG];
+    if (kt) return '<details class="ek-more ek-why ek-mah"><summary>🪷 ' + L[0] + '</summary>' +
+      kt.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => '<div class="ek-mp">' + x.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>').join('') + '</details>';
     return '<details class="ek-more ek-why ek-mah"><summary>🪷 ' + L[0] + '</summary>' +
       '<div class="ek-mp"><b>' + L[1] + '</b> · ' + tx.story + '</div><div class="ek-mp"><b>' + L[2] + '</b> · ' + tx.fruit + '</div>' +
       (m.source ? '<div class="ek-mp ek-ms">' + m.source + ' Purana</div>' : '') + '</details>';

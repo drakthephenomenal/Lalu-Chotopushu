@@ -533,8 +533,8 @@ function findElong(jdS,jdE,target){
       s += nullWhy ? nullWhy : cap ? t('capBehind', cap.l, fDT(cap.t, 'down')) : t('noLimit');
     } else s += t('closes', fTjd(we, 'down'), eB ? t('erTxt_' + eB.k) : t('limitType'));
     const rows = [];
-    sc.forEach(c => rows.push([c.l, fDT(c.t, 'up'), c.t === ws ? t('efOpen') : (c.t <= ws ? t('efOver') : t('efNA'))]));
-    ec.forEach(c => rows.push([c.l, fDT(c.t, 'down'), (we !== null && c.t === we) ? t('efClose') : (c.t <= ws ? t('efBefore') : t('efLater'))]));
+    sc.forEach(c => rows.push([c.l, fDT(c.t, 'up'), c.t === ws ? t('efOpen') : (c.t <= ws ? t('efOver') : t('efNA')), c.k, c.t === ws]));
+    ec.forEach(c => rows.push([c.l, fDT(c.t, 'down'), (we !== null && c.t === we) ? t('efClose') : (c.t <= ws ? t('efBefore') : t('efLater')), c.k, we !== null && c.t === we]));
     return { summary: s, rows };
   }
 
@@ -804,8 +804,15 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-dtbl th{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--td,#8089B8);text-align:left;padding:3px 4px;font-weight:600}
 #ekadashi-view .ek-dtbl td{font-size:12.5px;line-height:1.35;padding:5px 4px;border-top:1px solid rgba(184,196,245,.1);vertical-align:top}
 #ekadashi-view .ek-dtbl tr.ek-hl td{background:rgba(245,209,122,.09)}
-#ekadashi-view .ek-wtbl td:nth-child(2){white-space:nowrap;padding-right:8px;width:auto}
-#ekadashi-view .ek-wtbl td:first-child{width:36%}
+#ekadashi-view .ek-mtbl td:nth-child(2){white-space:nowrap;padding-right:8px}
+#ekadashi-view .ek-mtbl td:first-child{width:34%}
+#ekadashi-view .ek-mtbl td:nth-child(3){color:var(--td,#8089B8);font-size:11.5px;line-height:1.4}
+#ekadashi-view .ek-mtbl tr.ek-hl td{background:rgba(245,209,122,.09)}
+#ekadashi-view .ek-mtbl tr.ek-hl td:nth-child(3){color:var(--gold,#F5D17A);font-weight:600}
+#ekadashi-view .ek-bt{background:transparent;font-family:inherit;cursor:pointer}
+#ekadashi-view .ek-bt.on{background:rgba(255,170,110,.14)}
+#ekadashi-view .ek-defpop{margin-top:8px;padding:2px 9px 9px;border-radius:12px;background:rgba(255,170,110,.07);border:1px solid rgba(255,170,110,.3)}
+#ekadashi-view .ek-defpop[hidden]{display:none}
 #ekadashi-view .ek-legend{font-size:11.5px;line-height:1.5;color:var(--td,#8089B8);margin-top:5px}
 #ekadashi-view .ek-foot{font-size:10.5px;line-height:1.5;color:var(--td,#8089B8);text-align:center;margin-top:14px}
 #ekadashi-view .ek-steps p,#ekadashi-view .ek-def p{margin:0 0 6px}
@@ -1155,7 +1162,7 @@ function findElong(jdS,jdE,target){
     h += '<div class="ek-defh">' + t('hvH') + '</div><div class="ek-def">' + t('hvT') + '</div>';
     h += '<div class="ek-defh">' + t('prAppH') + '</div><ul class="ek-ul ek-ap">' + paranaLines(r).map(x => '<li><span class="ek-ck">' + x[0] + '</span> ' + x[1] + '</li>').join('') + '</ul>';
     h += '<div class="ek-res">' + t('prFinal', paranaLabel(r)) + '</div>';
-    return h + '<div class="ek-defh">' + t('whyWin') + '</div><table class="ek-tbl ek-wtbl">' + wtbl + '</table><div class="ek-legend">' + wn + '</div>';
+    return h;
   }
 
   function cardHTML(r, now, L, isNext) {
@@ -1166,34 +1173,43 @@ function findElong(jdS,jdE,target){
     let badges = '<span class="ek-b ' + (ev.shukla ? 's' : '') + '">' + pk + '</span>';
     const KB = { maha: 1, vyanjuli: 1, paksha: 1, unmilani: 1, trisparsha: 1, 'unmilani-trisparsha': 1, viddha: 1, two: 1 };
     const kbText = r.kind === 'viddha' ? t('bViddha') : r.kind === 'two' ? t('bTwo') : kindFull(r.kind, r.md);
-    if (KB[r.kind]) badges += '<span class="ek-b ' + (r.kind === 'viddha' ? 'w' : 'm') + '">' + kbText + '</span>';
-    const rel = relText(r, now);
-    const wn = r.win.note;
-    const tbl = [
-      [t('tEk'), fDShort(r.ev.Es) + ' → ' + fDShort(r.ev.Ee)],
-      [t('tDv'), fDShort(r.ev.Ee) + ' → ' + fDShort(r.ev.De)],
-      [t('tHv'), fDShort(r.hvEnd)],
-      [t('tFastSr'), fT(r.fastDay.srD) + ' (' + t('tAru') + ' ' + fT(new Date(+r.fastDay.srD - 96 * 60000)) + ')'],
-      [t('tParSr'), fT(r.paranaDay.srD) + ' / ' + fT(r.paranaDay.ssD)],
-      [r.trad === 'smarta' ? t('tPrat') : t('tThird'), fTjd(r.pratEnd, 'down')]
-    ].map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('');
-    const nt = n => '<div class="ek-note">' + n + '</div>', sc = spanCard(r);
-    const notes = r.notes.map(nt).join('');
     const isMDk = ['maha', 'vyanjuli', 'paksha', 'unmilani', 'trisparsha', 'unmilani-trisparsha'].indexOf(r.kind) >= 0, isVid = r.kind === 'viddha';
     const special = isMDk || isVid;
+    if (KB[r.kind]) {
+      if (special) badges += '<button type="button" class="ek-b ek-bt ' + (isVid ? 'w' : 'm') + '">' + kbText + ' ⓘ</button>';
+      else badges += '<span class="ek-b m">' + kbText + '</span>';
+    }
+    const rel = relText(r, now);
+    const wn = r.win.note;
+    const nt = n => '<div class="ek-note">' + n + '</div>', sc = spanCard(r);
+    const notes = r.notes.map(nt).join('');
     const showN = special && !sc, warn = showN ? '' : r.notes.slice(r.nMain === undefined ? r.notes.length : r.nMain).map(nt).join('');
-    // Definition of the special type (if any), then the plain-language selection steps, the 5 days and the tithi timeline
+    // Definition of the special type (if any): shown first when the badge is tapped (panel right under the card header)
     const defBlock = special ? '<div class="ek-defh">' + t('defTitle', kbText) + '</div><div class="ek-def">' + defText(r.kind, r.md) + '</div>' : '';
-    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + timelineHTML(r) + dayTable(r) + ribbonHTML(r, dayStart(r)) + sc + (showN ? notes : '') + warn + verdictHTML(r) + '<details class="ek-more ek-det"><summary>' + t('detail') + '</summary>' + selectionHTML(r, defBlock, showN ? '' : notes) + daysHTML(r) + '</details>' + '</details>';
+    const defPanel = special ? '<div class="ek-defpop" hidden>' + defBlock + '</div>' : '';
+    const whyBlock = '<details class="ek-more ek-why"' + (special ? ' open' : '') + '><summary>' + t('selTitle') + '</summary>' + timelineHTML(r) + dayTable(r) + ribbonHTML(r, dayStart(r)) + sc + (showN ? notes : '') + warn + verdictHTML(r) + '<details class="ek-more ek-det"><summary>' + t('detail') + '</summary>' + selectionHTML(r, '', showN ? '' : notes) + daysHTML(r) + '</details>' + '</details>';
     const ww = r.winWhy || { summary: wn, rows: [] };
-    const wtbl = ww.rows.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>').join('');
-    const winBlock = '<details class="ek-more ek-why"><summary>' + t('prHead') + '</summary>' + paranaHTML(r, wtbl, wn) + '</details>';
+    const winBlock = '<details class="ek-more ek-why"><summary>' + t('prHead') + '</summary>' + paranaHTML(r, '', wn) + '</details>';
+    // ONE merged table: tithi + sunrise/sunset times and the Parana-window role of each time.
+    // Rows that appeared in both old tables (Hari Vasara end, Parana-day sunrise, Dvadashi end, 1/3 daylight end) are shown once.
+    const wr = k => ww.rows.find(x => x[3] === k);
+    const used = {};
+    const mrow = (label, time, w) => { if (w) used[w[3]] = 1; return '<tr' + (w && w[4] ? ' class="ek-hl"' : '') + '><td>' + label + '</td><td>' + time + '</td><td>' + (w ? w[2] : '') + '</td></tr>'; };
+    const wSr = wr('sr'), wHv = wr('hv'), wDv = wr('dv'), w3 = wr('third') || wr('pratah');
+    let mt = mrow(t('tEk'), fDShort(r.ev.Es) + ' → ' + fDShort(r.ev.Ee), null);
+    mt += mrow(t('tDv'), fDShort(r.ev.Ee) + ' → ' + fDShort(r.ev.De), wDv);
+    mt += mrow(t('tFastSr'), fT(r.fastDay.srD) + ' (' + t('tAru') + ' ' + fT(new Date(+r.fastDay.srD - 96 * 60000)) + ')', null);
+    mt += mrow(wHv ? wHv[0] : t('tHv'), wHv ? wHv[1] : fDShort(r.hvEnd), wHv);
+    mt += mrow(t('tParSr'), (wSr ? wSr[1] : fT(r.paranaDay.srD)) + ' / ' + fT(r.paranaDay.ssD), wSr);
+    if (w3) mt += mrow(w3[0], w3[1], w3);
+    ww.rows.forEach(x => { if (!used[x[3]]) mt += mrow(x[0], x[1], x); });     // any other limit (Trayodashi, Madhyahna, Sunset …)
+    const timeBlock = '<details class="ek-more"><summary>' + t('timing') + ' · ' + t('whyWin') + '</summary><table class="ek-tbl ek-mtbl">' + mt + '</table><div class="ek-legend">' + wn + '</div></details>';
     return '<div class="ek-card' + (isNext ? ' ek-next' : '') + (past ? ' ek-past' : '') + '">' +
-      '<div class="ek-top"><div><div class="ek-name">' + (ev.adhika ? 'Adhika ' : '') + nm.en + ' Ekadashi</div><div class="ek-sub">' + sub + '</div></div><div class="ek-badges">' + badges + '</div></div>' +
+      '<div class="ek-top"><div><div class="ek-name">' + (ev.adhika ? 'Adhika ' : '') + nm.en + ' Ekadashi</div><div class="ek-sub">' + sub + '</div></div><div class="ek-badges">' + badges + '</div></div>' + defPanel +
       '<div class="ek-row ek-fast"><span class="ek-ic">🌅</span><div><div class="ek-lbl">' + t(isMDk ? 'fastMaha' : isVid ? 'fastDv' : 'fastEk') + '</div><div class="ek-val">' + fD(r.fastDay.date) + '</div>' + (rel ? '<div class="ek-rel">' + rel + '</div>' : '') + '</div></div>' +
       '<div class="ek-row ek-paran"><span class="ek-ic">🍚</span><div><div class="ek-lbl">' + t('paranaLbl') + ' · ' + fD(r.paranaDay.date) + '</div><div class="ek-val">' + paranaLabel(r) + '</div><div class="ek-wnote">' + ww.summary + '</div></div></div>' +
       whyBlock + winBlock +
-      '<details class="ek-more"><summary>' + t('timing') + '</summary><table class="ek-tbl">' + tbl + '</table></details>' +
+      timeBlock +
       '</div>';
   }
 
@@ -1221,6 +1237,10 @@ function findElong(jdS,jdE,target){
       cards +
       '<div class="ek-foot">' + t('foot') + '</div>';
     S.lastKey = key();
+    el.querySelectorAll('.ek-bt').forEach(b => b.addEventListener('click', () => {
+      const card = b.closest('.ek-card'), pop = card && card.querySelector('.ek-defpop'); if (!pop) return;
+      pop.hidden = !pop.hidden; b.classList.toggle('on', !pop.hidden);
+    }));
     const tr = el.querySelector('#ek-trad');
     tr.addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; S.trad = b.dataset.t; try { localStorage.setItem(KEY_TRAD, S.trad); } catch (x) {} build(); });
     el.querySelector('#ek-range').addEventListener('click', e => {

@@ -194,7 +194,12 @@ function findElong(jdS,jdE,target){
     if (kind === 'unmilani-trisparsha') return k.unmilani + '-' + k.trisparsha + ' ' + M;
     return (k[kind] || kind) + ' ' + M;
   }
-  function fDT(jd, mode) { return vn(vaarOfJD(jd)) + ', ' + fTjd(jd, mode); }
+  const NEXTDAWN = { en: 'next dawn', hi: 'अगली भोर', bn: 'পরদিন ভোর' };
+  function vaarTag(jd, ms) {   // "Tuesday" or, for 5:13 AM of the next calendar day, "Tuesday (next dawn)"
+    const v = vaarOfJD(jd), c = new Date(ms === undefined ? (jd - 2440587.5) * 86400000 : ms);
+    return vn(v) + (c.toDateString() !== v.toDateString() ? ' (' + (NEXTDAWN[LG] || NEXTDAWN.en) + ')' : '');
+  }
+  function fDT(jd, mode) { return vaarTag(jd) + ', ' + fTjd(jd, mode); }
 
   const I = {
     en: {
@@ -838,7 +843,7 @@ function findElong(jdS,jdE,target){
   function fD(d) { return d.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
   function fDShort(jd) { const d = jdToDate(jd); return sd(d) + ', ' + fT(d); }   // date + time: only for the data tables
   function fDV(jd) { const d = jdToDate(jd); return sd(d) + ' (' + vaarOfJD(jd).toLocaleDateString(LOC[LG], { weekday: 'short' }) + '), ' + fT(d); }   // date (vaar at that moment), time: tithi table
-  function fVS(jd) { return vn(vaarOfJD(jd)) + ', ' + fT(jdToDate(jd)); }   // vaar + time: used in every explanation
+  function fVS(jd) { return vaarTag(jd) + ', ' + fT(jdToDate(jd)); }   // vaar + time: used in every explanation
   function dayDiff(a, b) { // whole local days from a to b
     const x = new Date(a.getFullYear(), a.getMonth(), a.getDate()), y = new Date(b.getFullYear(), b.getMonth(), b.getDate());
     return Math.round((y - x) / 86400000);

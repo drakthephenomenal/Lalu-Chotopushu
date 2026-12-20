@@ -3410,6 +3410,36 @@
         <option value="long">Extra long (1.2 s)</option>
       </select>
     </div>
+    <!-- 28 Names: cycle completion (separate from mala completion) -->
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(189,147,249,0.25)">
+      <div style="font-size:13px;font-weight:700;color:#BD93F9;margin-bottom:6px;">28 Names &ndash; Cycle completion</div>
+      <div class="sr">
+        <div><label>Sound on cycle completion</label><div class="sub">Plays after every 28-name cycle</div></div>
+        <div class="tg on" id="tgSnd28" onclick="tgs('sound28')"></div>
+      </div>
+      <div class="sr" style="align-items:center;margin-top:6px;">
+        <div><label>Cycle sound</label><div class="sub">Panchojanno Shankya or bell chime</div></div>
+        <select id="sound28TypeSel" onchange="setN28Sound(this.value)" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(74,144,226,0.35);background:rgba(74,144,226,0.10);color:var(--a2);font-size:12px;font-family:Inter,sans-serif;cursor:pointer;max-width:170px">
+          <option value="shankya" selected>Panchojanno Shankya</option>
+          <option value="bell">Bell chime</option>
+        </select>
+      </div>
+      <div class="sr" style="margin-top:6px;">
+        <div><label>Vibrate on cycle completion</label><div class="sub">Buzz when a 28-name cycle completes</div></div>
+        <div class="tg on" id="tgVib28" onclick="tgs('vib28')"></div>
+      </div>
+      <div class="sr" style="align-items:center;margin-top:6px;">
+        <div><label>Cycle vibration style</label><div class="sub">Feel of the buzz when a cycle completes</div></div>
+        <select id="vib28PatSel" onchange="setN28Vib(this.value)" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(74,144,226,0.35);background:rgba(74,144,226,0.10);color:var(--a2);font-size:12px;font-family:Inter,sans-serif;cursor:pointer;max-width:170px">
+          <option value="cycle" selected>Short pulses (default)</option>
+          <option value="rising">Rising pulses + strike</option>
+          <option value="ekadashi">Ekadashi long buzz (800 ms)</option>
+          <option value="triple">Triple long</option>
+          <option value="heartbeat">Heartbeat</option>
+          <option value="long">Extra long (1.2 s)</option>
+        </select>
+      </div>
+    </div>
     <!-- Mahamantra Language toggle moved to its own card below Gaudiya -->
     <span id="hkLangLabel" style="display:none">Hindi</span>
     <button onclick="testSound()" style="padding:7px 14px;border-radius:20px;border:1px solid rgba(74,144,226,0.3);background:rgba(74,144,226,0.12);color:var(--a2);font-size:12px;cursor:pointer;font-family:Inter,sans-serif;margin-top:6px">🔔 Test Sound</button>
@@ -3808,7 +3838,7 @@
     <script src="./dna-text.js?v=3"></script>
     <script src="./dna-padma.js?v=9"></script>
     <script src="./sva-text.js?v=3"></script>
-    <script src="./app.js?v=516"></script>
+    <script src="./app.js?v=517"></script>
   
 <script>
 // ═══ B&C Sub-tab switcher ════════════════════════════════════

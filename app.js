@@ -4755,6 +4755,43 @@ function playMalaSound() {
   else playSynthBell();
 }
 
+// ---- 28 Names cycle completion: its own sound + vibration settings (separate from mala completion) ----
+const VIB_N28_PRESETS = Object.assign({ cycle: [80, 40, 80, 40, 200] }, VIB_MALA_PRESETS);
+function n28VibPattern() {
+  const c = (window.App && App.S && App.S.cfg) || {};
+  return VIB_N28_PRESETS[c.vib28Pat] || VIB_N28_PRESETS.cycle;
+}
+function playN28Sound() {
+  const c = (window.App && App.S && App.S.cfg) || {};
+  if (c.sound28 === false) return;
+  if (c.sound28Type === "bell") playSynthBell(); else playShankya();
+}
+function setN28Sound(v) {
+  if (!App.S.cfg) App.S.cfg = {};
+  App.S.cfg.sound28Type = v === "bell" ? "bell" : "shankya";
+  try { App.save(); } catch (_e) {}
+  try { fbDebouncedPush(); } catch (_e) {}
+  const prev = App.S.cfg.sound28; App.S.cfg.sound28 = true; try { playN28Sound(); } finally { App.S.cfg.sound28 = prev; }
+}
+function setN28Vib(v) {
+  if (!VIB_N28_PRESETS[v]) return;
+  if (!App.S.cfg) App.S.cfg = {};
+  App.S.cfg.vib28Pat = v;
+  try { App.save(); } catch (_e) {}
+  try { fbDebouncedPush(); } catch (_e) {}
+  window._lcVibErr = "";
+  try { lcVibrate(VIB_N28_PRESETS[v]); } catch (_e) { window._lcVibErr = String((_e && _e.message) || _e); }
+  setTimeout(() => { if (window._lcVibErr) { try { toast("\u26a0\ufe0f Vibration problem: " + window._lcVibErr); } catch (_e) {} } }, 500);
+}
+function _n28SyncSettingsUI() {
+  const c = (window.App && App.S && App.S.cfg) || {};
+  const set = (id, on) => { const el = document.getElementById(id); if (el) on ? el.classList.add("on") : el.classList.remove("on"); };
+  set("tgSnd28", c.sound28 !== false);
+  set("tgVib28", c.vib28 !== false);
+  const a = document.getElementById("sound28TypeSel"); if (a) a.value = c.sound28Type === "bell" ? "bell" : "shankya";
+  const b = document.getElementById("vib28PatSel"); if (b) b.value = VIB_N28_PRESETS[c.vib28Pat] ? c.vib28Pat : "cycle";
+}
+
 // Test Sound button
 function testSound() {
   playMalaSound();
@@ -7602,6 +7639,7 @@ function populateSettingsUI() {
   if (vtSel) vtSel.value = (App.S.cfg && VIB_TAP_PRESETS[App.S.cfg.vibTapPat] && App.S.cfg.vibTapPat) || "classic";
   const vmSel = document.getElementById("vibMalaPatSel");
   if (vmSel) vmSel.value = (App.S.cfg && VIB_MALA_PRESETS[App.S.cfg.vibMalaPat] && App.S.cfg.vibMalaPat) || "rising";
+  _n28SyncSettingsUI();
   // App link display (if visible)
   try {
     const linkEl = document.getElementById("appLinkDisplay");
@@ -8428,11 +8466,14 @@ function tgs(k) {
     return;
   }
 
+  if ((k === "vib28" || k === "sound28") && App.S.cfg[k] === undefined) App.S.cfg[k] = true;
   App.S.cfg[k] = !App.S.cfg[k];
-  const m = { sound: "tgSnd", vib: "tgVib", vibTap: "tgVibTap" };
+  const m = { sound: "tgSnd", vib: "tgVib", vibTap: "tgVibTap", sound28: "tgSnd28", vib28: "tgVib28" };
   const el = m[k] ? document.getElementById(m[k]) : null;
   if (el) App.S.cfg[k] ? el.classList.add("on") : el.classList.remove("on");
   // Preview: when a vibration toggle is switched ON, buzz once so the user can feel what it does
+  if (App.S.cfg[k] && k === "sound28") { try { playN28Sound(); } catch (_e) {} }
+  if (App.S.cfg[k] && k === "vib28") { try { lcVibrate(n28VibPattern()); } catch (_e) {} }
   if (App.S.cfg[k] && (k === "vibTap" || k === "vib")) {
     window._lcVibErr = "";
     const _pv = k === "vib" ? VIB_GRAND : VIB_TAP;
@@ -21691,7 +21732,7 @@ function cycleDone28() {
   }
 
   // ── Cycle completion: Panchajanya Shankha MP3 ──
-  try { playShankya(); } catch(e) {}
+  try { playN28Sound(); } catch(e) {}
 
   // Show Radha Vallabh / Sri Harivangsa animation
   const mf28 = document.getElementById("mf28");
@@ -21780,7 +21821,7 @@ function cycleDone28() {
   } else {
     toast("🌸 Cycle complete! राधे राधे 🙏");
   }
-  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib && !window.App._grandRecent()) lcVibrate([80, 40, 80, 40, 200]);
+  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib28 !== false && !window.App._grandRecent()) lcVibrate(n28VibPattern());
 }
 
 // ── Sankalp ──
@@ -30591,6 +30632,7 @@ window.addEventListener("load", async () => {
   if (tgVibEl) { App.S.cfg.vib ? tgVibEl.classList.add("on") : tgVibEl.classList.remove("on"); }
   const tgVibTapEl = document.getElementById("tgVibTap");
   if (tgVibTapEl) { App.S.cfg.vibTap ? tgVibTapEl.classList.add("on") : tgVibTapEl.classList.remove("on"); }
+  _n28SyncSettingsUI();
 
   // GPS Location toggle — persist across refreshes via localStorage flag.
   // Never auto-request geolocation permission on app load (the user enables it

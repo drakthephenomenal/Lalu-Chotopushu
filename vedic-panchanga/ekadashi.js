@@ -158,6 +158,14 @@ function findElong(jdS,jdE,target){
   const LOC = { en: 'en-IN', hi: 'hi-IN', bn: 'bn-BD' };
   const nf = n => Number(n).toLocaleString(LOC[LG]);
   const sd = d => d.toLocaleDateString(LOC[LG], { day: 'numeric', month: 'short' });
+  const vn = d => d.toLocaleDateString(LOC[LG], { weekday: 'long' });   // vaar name (explanations use this instead of dates)
+  let curLocKey = '';
+  // The vaar an instant belongs to = the vaar whose sunrise is the latest one at or before it (sunrise -> next sunrise)
+  function vaarOfJD(jd) {
+    let best = null;
+    dayCache.forEach((o, k) => { if (k.endsWith(curLocKey) && o.sr <= jd + 1e-9 && jd - o.sr < 1.6 && (!best || o.sr > best.sr)) best = o; });
+    return best ? best.date : jdToDate(jd);
+  }
   const sdw = d => d.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric', month: 'short' });
   const TNL = {
     en: ['Pratipada', 'Dvitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami', 'Ashtami', 'Navami', 'Dashami', 'Ekadashi', 'Dvadashi', 'Trayodashi', 'Chaturdashi', 'Purnima', 'Amavasya'],
@@ -186,7 +194,7 @@ function findElong(jdS,jdE,target){
     if (kind === 'unmilani-trisparsha') return k.unmilani + '-' + k.trisparsha + ' ' + M;
     return (k[kind] || kind) + ' ' + M;
   }
-  function fDT(jd, mode) { const d = jdToDate(jd); return sd(d) + ', ' + fTjd(jd, mode); }
+  function fDT(jd, mode) { return vn(vaarOfJD(jd)) + ', ' + fTjd(jd, mode); }
 
   const I = {
     en: {
@@ -356,7 +364,7 @@ function findElong(jdS,jdE,target){
     chk3: 'Step 3. Is there any special situation?',
     chk3none: 'No. Only one sunrise has Ekadashi, it is clean, and Dvadashi follows. This is an ordinary pure (Suddha) Ekadashi.',
     chk3sm: 'Smarta mode keeps it simple: no further tests.',
-    verdict: (d, why) => 'Result: keep the fast on ' + d + '. ' + why,
+    verdict: (v, why, d) => 'Result: keep the fast on ' + v + '. ' + why + ' This ' + v + ' falls on ' + d + ', so that is the date of the fast.',
     why_normal: 'This is the sunrise on which a clean Ekadashi is running.',
     why_smarta: 'Ekadashi is running at this sunrise (or it falls within this day).',
     why_two: 'Ekadashi touches two sunrises, and the Smarta rule takes the first day.',
@@ -417,7 +425,7 @@ function findElong(jdS,jdE,target){
     chk3: 'चरण 3. क्या कोई विशेष स्थिति है?',
     chk3none: 'नहीं। केवल एक सूर्योदय पर एकादशी है, वह शुद्ध है और उसके बाद द्वादशी आती है। यह सामान्य शुद्ध एकादशी है।',
     chk3sm: 'स्मार्त विधि में आगे कोई जाँच नहीं।',
-    verdict: (d, why) => 'परिणाम: उपवास ' + d + ' को रखें। ' + why,
+    verdict: (v, why, d) => 'परिणाम: उपवास ' + v + ' को रखें। ' + why + ' यह ' + v + ' ' + d + ' को पड़ रहा है, इसलिए उपवास इसी तारीख को है।',
     why_normal: 'यही वह सूर्योदय है जिस पर शुद्ध एकादशी चल रही है।',
     why_smarta: 'इस सूर्योदय पर एकादशी चल रही है (या वह इसी दिन के भीतर पड़ती है)।',
     why_two: 'एकादशी दो सूर्योदय को छूती है, और स्मार्त नियम में पहला दिन लिया जाता है।',
@@ -478,7 +486,7 @@ function findElong(jdS,jdE,target){
     chk3: 'ধাপ ৩. কোনো বিশেষ পরিস্থিতি আছে কি?',
     chk3none: 'না। মাত্র এক সূর্যোদয়ে একাদশী আছে, তা শুদ্ধ, এবং এরপর দ্বাদশী আসে। এটি সাধারণ শুদ্ধা একাদশী।',
     chk3sm: 'স্মার্ত পদ্ধতিতে আর কোনো পরীক্ষা নেই।',
-    verdict: (d, why) => 'ফলাফল: ' + d + ' উপবাস করুন। ' + why,
+    verdict: (v, why, d) => 'ফলাফল: ' + v + ' উপবাস করুন। ' + why + ' এই ' + v + ' পড়েছে ' + d + ' তারিখে, তাই ওই তারিখেই উপবাস।',
     why_normal: 'এই সূর্যোদয়েই শুদ্ধ একাদশী চলছে।',
     why_smarta: 'এই সূর্যোদয়ে একাদশী চলছে (অথবা একাদশী এই দিনের মধ্যেই পড়েছে)।',
     why_two: 'একাদশী দুই সূর্যোদয় স্পর্শ করেছে, স্মার্ত নিয়মে প্রথম দিনটি নেওয়া হয়।',
@@ -579,7 +587,7 @@ function findElong(jdS,jdE,target){
     chk3none: 'না। মাত্র একটি সূর্যোদয়ে একাদশী আছে, তা নির্মল, আর তার পরেই দ্বাদশী। এটি সাধারণ শুদ্ধা একাদশী।',
     chk3special: 'হ্যাঁ, এবার একটি বিশেষ অবস্থা আছে। সেটি তিথির সময়-সারণির ঠিক নিচেই সহজ ভাষায় লেখা আছে।',
     chk3sm: 'স্মার্ত পদ্ধতিতে আর কোনো পরীক্ষা নেই।',
-    verdict: (d, why) => 'ফলাফল: ' + d + ' তারিখে উপবাস করুন। ' + why,
+    verdict: (v, why, d) => 'ফলাফল: ' + v + ' উপবাস করুন। ' + why + ' এই ' + v + ' পড়েছে ' + d + ' তারিখে, তাই ওই তারিখেই উপবাস।',
     why_normal: 'এই সূর্যোদয়েই নির্মল একাদশী চলছে।',
     why_smarta: 'এই সূর্যোদয়ে একাদশী চলছে (অথবা একাদশী এই দিনের মধ্যেই পড়েছে)।',
     why_two: 'একাদশী দুই সূর্যোদয় ছুঁয়েছে। স্মার্ত নিয়মে প্রথম দিনটি ধরা হয়।',
@@ -644,7 +652,7 @@ function findElong(jdS,jdE,target){
   // Smarta mode is a simplified rule: the day on which Ekadashi is present at sunrise.
   function buildDays(ev, lat, lng) {
     const base = jdToDate(ev.Es); base.setHours(12, 0, 0, 0);
-    const days = [];
+    const days = []; curLocKey = '|' + lat.toFixed(3) + '|' + lng.toFixed(3);
     for (let k = -3; k <= 7; k++) { const dt = new Date(base); dt.setDate(base.getDate() + k); days.push(dayInfo(dt, lat, lng)); }
     return days;
   }
@@ -706,32 +714,32 @@ function findElong(jdS,jdE,target){
     if (isMD(md[fast]) && !mdinfo) { mdinfo = md[fast]; kind = md[fast].kind; }
 
     skipped.forEach(s => {
-      const dd = D[s.i], d = fD(dd.date);
+      const dd = D[s.i], d = vn(dd.date);
       if (s.why === 'viddha') {
         const ov = Math.max(1, Math.round((ev.Es - dd.arun) * 1440));
         notes.push(t('viddhaSkip', d, fTjd(dd.arun), tn(dd.A), fTjd(ev.Es), nf(ov), fT(dd.srD)));
       } else if (s.why === 'unmilani') {
-        notes.push(t('unmilaniSkip', d, fT(dd.srD), fT(D[s.i + 1].srD), fDShort(ev.Es), fDShort(ev.Ee)));
+        notes.push(t('unmilaniSkip', d, fT(dd.srD), fT(D[s.i + 1].srD), fVS(ev.Es), fVS(ev.Ee)));
       } else {
         const m = md[s.i + 1];
-        notes.push(t('mahaSkip', d, fD(D[s.i + 1].date), kindFull(m.kind, m)));
+        notes.push(t('mahaSkip', d, vn(D[s.i + 1].date), kindFull(m.kind, m)));
       }
     });
     {
       const dF = D[fast], dN = D[fast + 1], dP = D[fast - 1];
-      if (kind === 'unmilani' || kind === 'unmilani-trisparsha') notes.push(t('kUnmilani', fD(dP.date), fT(dP.srD), tn(dP.A), fD(dF.date), fT(dF.srD), fDShort(ev.Es), fDShort(ev.Ee)));
-      if (kind === 'trisparsha' || kind === 'unmilani-trisparsha') notes.push(t('kTrisparsha', fT(dF.srD), sd(dF.date), tn(dF.T), fT(dN.srD), sd(dN.date), tn(dN.T), fDShort(ev.Ee), fDShort(ev.De)));
-      if (kind === 'vyanjuli') notes.push(t('kVyanjuli', fD(dF.date), fT(dF.srD), fD(dN.date), fT(dN.srD), fDShort(ev.Ee), fDShort(ev.De), tn(dP.A), tn(dP.T)));
-      if (kind === 'paksha' && pvData) notes.push(t('kPaksha', tn(ev.shukla ? 14 : 29), fDShort(pvData.Ps), fDShort(pvData.Pe), pvData.srs.map(x => t('srOn', fT(x), sd(x))).join(t('and')), fD(dF.date), fT(dF.srD)));
+      if (kind === 'unmilani' || kind === 'unmilani-trisparsha') notes.push(t('kUnmilani', vn(dP.date), fT(dP.srD), tn(dP.A), vn(dF.date), fT(dF.srD), fVS(ev.Es), fVS(ev.Ee)));
+      if (kind === 'trisparsha' || kind === 'unmilani-trisparsha') notes.push(t('kTrisparsha', fT(dF.srD), vn(dF.date), tn(dF.T), fT(dN.srD), vn(dN.date), tn(dN.T), fVS(ev.Ee), fVS(ev.De)));
+      if (kind === 'vyanjuli') notes.push(t('kVyanjuli', vn(dF.date), fT(dF.srD), vn(dN.date), fT(dN.srD), fVS(ev.Ee), fVS(ev.De), tn(dP.A), tn(dP.T)));
+      if (kind === 'paksha' && pvData) notes.push(t('kPaksha', tn(ev.shukla ? 14 : 29), fVS(pvData.Ps), fVS(pvData.Pe), pvData.srs.map(x => t('srOn', fT(x), vn(x))).join(t('and')), vn(dF.date), fT(dF.srD)));
       if (kind === 'maha') {
         const ne = nakEnd(dF.sr), nk = nakName(mdinfo.ni);
-        notes.push(t('kMaha', kindFull('maha', mdinfo), fD(dF.date), fT(dF.srD), nk, fT(dN.srD), fDShort(ne)) + (mdinfo.name === 'Vijaya' ? '' : t('kMahaSS', tn(dF.Ts))) + t('kMahaEnd'));
+        notes.push(t('kMaha', kindFull('maha', mdinfo), vn(dF.date), fT(dF.srD), nk, fT(dN.srD), fVS(ne)) + (mdinfo.name === 'Vijaya' ? '' : t('kMahaSS', tn(dF.Ts))) + t('kMahaEnd'));
       }
       if (kind === 'viddha' && skipped.length === 0) {
         const dY = dP;  // the day whose sunrise/Arunodaya was still Dashami
-        notes.push(t('kViddhaNoSkip', fDShort(ev.Es), fDShort(ev.Ee), fD(dY.date), fTjd(dY.arun), fT(dY.srD), tn(dY.A)));
+        notes.push(t('kViddhaNoSkip', fVS(ev.Es), fVS(ev.Ee), vn(dY.date), fTjd(dY.arun), fT(dY.srD), tn(dY.A)));
       }
-      if (kind === 'viddha') notes.push(t('kViddhaFast', fD(dF.date), fT(dF.srD), tn(dF.T)));
+      if (kind === 'viddha') notes.push(t('kViddhaFast', vn(dF.date), fT(dF.srD), tn(dF.T)));
     }
 
     // Parana (GCAL 1.4.1)
@@ -800,9 +808,9 @@ function findElong(jdS,jdE,target){
   function borderline(ev, days) {
     const out = [], m = j => Math.abs(j) * 1440;
     days.forEach(d => {
-      if (d.T === (ev.shukla ? 10 : 25)) { const x = m(ev.Es - d.arun); if (x < 6) out.push(t('b1', nf(Math.max(1, Math.round(x))), fD(d.date))); }
+      if (d.T === (ev.shukla ? 10 : 25)) { const x = m(ev.Es - d.arun); if (x < 6) out.push(t('b1', nf(Math.max(1, Math.round(x))), vn(d.date))); }
     });
-    days.forEach(d => { const a = m(ev.Ee - d.sr), b = m(ev.Es - d.sr); if (a < 6 || b < 6) out.push(t('b2', fD(d.date))); });
+    days.forEach(d => { const a = m(ev.Ee - d.sr), b = m(ev.Es - d.sr); if (a < 6 || b < 6) out.push(t('b2', vn(d.date))); });
     return out.slice(0, 2);
   }
 
@@ -828,7 +836,8 @@ function findElong(jdS,jdE,target){
     return fT(new Date(ms));
   };
   function fD(d) { return d.toLocaleDateString(LOC[LG], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
-  function fDShort(jd) { const d = jdToDate(jd); return sd(d) + ', ' + fT(d); }
+  function fDShort(jd) { const d = jdToDate(jd); return sd(d) + ', ' + fT(d); }   // date + time: only for the data tables
+  function fVS(jd) { return vn(vaarOfJD(jd)) + ', ' + fT(jdToDate(jd)); }   // vaar + time: used in every explanation
   function dayDiff(a, b) { // whole local days from a to b
     const x = new Date(a.getFullYear(), a.getMonth(), a.getDate()), y = new Date(b.getFullYear(), b.getMonth(), b.getDate());
     return Math.round((y - x) / 86400000);
@@ -1081,8 +1090,8 @@ function findElong(jdS,jdE,target){
     let h = '<div class="ek-defh">' + t(V ? 'ruleHeadV' : 'ruleHeadS') + '</div><div class="ek-def">' + (V ? p(t('ruleV1')) + p(t('ruleV2')) + p(t('ruleV3')) : p(t('ruleS1'))) + '</div>';
     h += '<div class="ek-defh">' + t('chkHead') + '</div><div class="ek-steps">';
     const ekd = []; D.forEach((d, i) => { if (d.T === ek) ekd.push(i); });
-    h += q(t('chk1')) + p(ekd.length ? t('chk1yes', ekd.map(i => sdw(D[i].date) + ' (' + fT(D[i].srD) + ')').join(', ')) : t('chk1none'));
-    if (V) h += q(t('chk2')) + (ekd.length ? ekd.map(i => p(t('chk2row', sdw(D[i].date), fTjd(D[i].arun), tn(D[i].A), D[i].A === ek))).join('') : p(t('chk2na')));
+    h += q(t('chk1')) + p(ekd.length ? t('chk1yes', ekd.map(i => vn(D[i].date) + ' (' + fT(D[i].srD) + ')').join(', ')) : t('chk1none'));
+    if (V) h += q(t('chk2')) + (ekd.length ? ekd.map(i => p(t('chk2row', vn(D[i].date), fTjd(D[i].arun), tn(D[i].A), D[i].A === ek))).join('') : p(t('chk2na')));
     h += q(t('chk3'));
     if (SPECIAL_KINDS.indexOf(r.kind) >= 0) h += p(t('chk3special')) + defBlock + (notes ? '<div class="ek-defh">' + t('dataTitle') + '</div>' + notes : '');
     else h += p(t(V ? 'chk3none' : 'chk3sm')) + notes;
@@ -1091,7 +1100,7 @@ function findElong(jdS,jdE,target){
   function verdictHTML(r) {
     const V = r.trad !== 'smarta';
     const wk = !V ? (r.kind === 'two' ? 'why_two' : 'why_smarta') : (['vyanjuli', 'paksha', 'maha'].indexOf(r.kind) >= 0 ? 'why_md' : 'why_' + r.kind);
-    return '<div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
+    return '<div class="ek-verdict">' + t('verdict', vn(r.fastDay.date), t(wk), fD(r.fastDay.date)) + '</div>';
   }
   // One compact table: a row per day; tithi pill + clock time side by side at Arunodaya, Sunrise and Sunset
   // Underline under one vaar row, laid out on the same x-axis as the four time columns. Every column shows ONE instant
@@ -1252,7 +1261,7 @@ function findElong(jdS,jdE,target){
     if (r.kind !== 'trisparsha' && r.kind !== 'unmilani-trisparsha') return '';
     const D = r.days, ev = r.ev, ek = ev.shukla ? 10 : 25, a = D[r.fast].sr, b = D[r.fast + 1].sr, ch = tithiChain(ev);
     const pill = o => '<span class="ek-tp" style="--c:' + tCol(o, ek) + '">' + tn(o) + '</span>';
-    const tm = jd => fDShort(jd);
+    const tm = jd => fVS(jd);
     const oE = tithiOrd(a + 1e-5), oT = tithiOrd(b - 1e-5);
     let rows = '';
     ch.forEach(c => {

@@ -835,7 +835,7 @@
     <button type="button" class="ms-toggle-btn" data-l="" onclick="setSecLang('bc',null)" title="Follow Settings language" aria-label="Follow Settings language" style="display:none">↺</button>
   </div>
 
-  <!-- B&C Sub-tabs: Calendar | Panchanga -->
+  <!-- B&C Sub-tabs: Calendar | Panchanga | Ekadashi | Vaishnava -->
   <div id="vp-subtab-bar" style="display:flex;gap:6px;padding:0 12px 12px;justify-content:center">
     <button id="vpTabBnC" onclick="vpSwitchTab('bnc')"
       style="flex:1 1 0;min-width:0;padding:8px 4px;border-radius:20px;background:transparent;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;line-height:1.25;min-height:38px;border:1px solid rgba(245,209,122,0.4);background:rgba(245,209,122,0.12);color:var(--gold)">
@@ -848,6 +848,10 @@
     <button id="vpTabEka" onclick="vpSwitchTab('eka')"
       style="flex:1 1 0;min-width:0;padding:8px 4px;border-radius:20px;background:transparent;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;line-height:1.25;min-height:38px;border:1px solid rgba(255,170,110,0.3);color:var(--td)">
       🪷 Ekadashi
+    </button>
+    <button id="vpTabVai" onclick="vpSwitchTab('vai')"
+      style="flex:1 1 0;min-width:0;padding:8px 4px;border-radius:20px;background:transparent;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;line-height:1.25;min-height:38px;border:1px solid rgba(255,166,191,0.3);color:var(--td)">
+      🪔 Vaishnava
     </button>
   </div>
 
@@ -1041,6 +1045,8 @@
   <div id="vpanchanga-mount"></div>
   <!-- Ekadashi Engine (vedic-panchanga/ekadashi.js builds #ekadashi-view here) -->
   <div id="ekadashi-mount"></div>
+  <!-- Vaishnava Calendar (vedic-panchanga/vaishnava-calendar.js builds #vaishnava-view here) -->
+  <div id="vaishnava-mount"></div>
 </div>
 
 <!-- MILESTONES VIEW — dedicated tab -->
@@ -3811,7 +3817,8 @@ function vpSwitchTab(tab) {
   const THEME = {
     bnc: { id: 'vpTabBnC', bg: 'rgba(245,209,122,0.12)', bd: 'rgba(245,209,122,0.4)',  c: 'var(--gold)', ibd: 'rgba(245,209,122,0.3)' },
     pan: { id: 'vpTabPan', bg: 'rgba(184,196,245,0.12)', bd: 'rgba(184,196,245,0.4)',  c: 'var(--a2)',   ibd: 'rgba(184,196,245,0.3)' },
-    eka: { id: 'vpTabEka', bg: 'rgba(255,170,110,0.12)', bd: 'rgba(255,170,110,0.5)',  c: '#ffbe8a',     ibd: 'rgba(255,170,110,0.3)' }
+    eka: { id: 'vpTabEka', bg: 'rgba(255,170,110,0.12)', bd: 'rgba(255,170,110,0.5)',  c: '#ffbe8a',     ibd: 'rgba(255,170,110,0.3)' },
+    vai: { id: 'vpTabVai', bg: 'rgba(255,166,191,0.12)', bd: 'rgba(255,166,191,0.5)',  c: '#ffa6bf',     ibd: 'rgba(255,166,191,0.3)' }
   };
   Object.keys(THEME).forEach(k => {
     const t = THEME[k], b = document.getElementById(t.id);
@@ -3830,6 +3837,7 @@ function vpSwitchTab(tab) {
     window.vpStopRefresh && window.vpStopRefresh();
   }
   if (tab !== 'eka') window.ekDeactivate && window.ekDeactivate();
+  if (tab !== 'vai') window.vcDeactivate && window.vcDeactivate();
   bnc.style.display = (tab === 'bnc') ? '' : 'none';
 
   if (tab === 'eka') {
@@ -3838,6 +3846,17 @@ function vpSwitchTab(tab) {
       let tries = 0;
       const iv = setInterval(() => {
         if (window.ekActivate) { clearInterval(iv); window.ekActivate(); }
+        else if (++tries > 50) clearInterval(iv);
+      }, 200);
+    }
+    return;
+  }
+  if (tab === 'vai') {
+    if (window.vcActivate) window.vcActivate();
+    else {
+      let tries = 0;
+      const iv = setInterval(() => {
+        if (window.vcActivate) { clearInterval(iv); window.vcActivate(); }
         else if (++tries > 50) clearInterval(iv);
       }, 200);
     }
@@ -3894,5 +3913,7 @@ function vpSwitchTab(tab) {
 <!-- Ekadashi Engine (B&C › Ekadashi tab) -->
 <script defer src="./vedic-panchanga/ekadashi-mahatmya.js?v=1"></script>
 <script defer src="./vedic-panchanga/ekadashi.js?v=10"></script>
+<!-- Vaishnava Calendar (B&C › Vaishnava tab) -->
+<script defer src="./vedic-panchanga/vaishnava-calendar.js?v=1"></script>
 </body>
 </html>

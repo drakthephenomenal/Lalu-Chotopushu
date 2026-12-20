@@ -266,6 +266,7 @@
   }
 
   // ── Month data ──
+  let LAST = null;
   const PAD = 2;
   function monthData(lat, lng, y, m) {
     const nDays = new Date(y, m + 1, 0).getDate();
@@ -428,6 +429,7 @@
     const el = document.getElementById('vaishnava-view'); if (!el) return;
     const now = new Date();
     const data = monthData(c.lat, c.lng, S.y, S.m);
+    LAST = { data, c };
     if (!S.sel || S.sel.y !== S.y || S.sel.m !== S.m) {
       S.sel = { y: S.y, m: S.m, day: (now.getFullYear() === S.y && now.getMonth() === S.m) ? now.getDate() : 1 };
     }
@@ -479,13 +481,97 @@
     S.lastKey = key();
     const pick = day => { S.sel.day = day; build(); };
     el.querySelectorAll('.vc-cell[data-d],.vc-li[data-d]').forEach(n => n.addEventListener('click', () => {
-      pick(+n.dataset.d);
-      if (n.classList.contains('vc-li')) { try { el.querySelector('.vc-grid').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
+      const dd = +n.dataset.d; pick(dd); vcOpenDay(dd - 1);
     }));
     el.querySelector('#vc-prev').addEventListener('click', () => { S.m--; if (S.m < 0) { S.m = 11; S.y--; } build(); });
     el.querySelector('#vc-next').addEventListener('click', () => { S.m++; if (S.m > 11) { S.m = 0; S.y++; } build(); });
     el.querySelector('#vc-today').addEventListener('click', () => { const n = new Date(); S.y = n.getFullYear(); S.m = n.getMonth(); S.sel = null; build(); });
   }
+  // ---- Day details: opens when a date is tapped (festival photo + fasting + Ekadashi fasting duration) ----
+  const DV = {
+    hi: { close: 'बंद करें', ek: 'एकादशी व्रत', fastBegins: 'उपवास आरंभ (सूर्योदय)', parana: 'पारण का समय', dur: 'उपवास की अवधि', durNote: 'सूर्योदय से पारण आरंभ तक', h: 'घंटे', m: 'मिनट', parDay: 'पारण का दिन', none: 'आज कोई विशेष उत्सव नहीं', prev: 'पिछला दिन', next: 'अगला दिन' },
+    bn: { close: 'বন্ধ করুন', ek: 'একাদশী ব্রত', fastBegins: 'উপবাস শুরু (সূর্যোদয়)', parana: 'পারণের সময়', dur: 'উপবাসের সময়কাল', durNote: 'সূর্যোদয় থেকে পারণ শুরু পর্যন্ত', h: 'ঘণ্টা', m: 'মিনিট', parDay: 'পারণের দিন', none: 'আজ কোনো বিশেষ উৎসব নেই', prev: 'আগের দিন', next: 'পরের দিন' }
+  };
+  const DV_CSS = `
+#vc-dv{display:block!important;position:fixed;inset:0;z-index:99999;background:#0a0f24;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 28px)}
+#vc-dv .dv-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+#vc-dv .dv-top button{flex:0 0 auto;min-width:40px;padding:9px 10px;border-radius:12px;border:1px solid rgba(184,196,245,.3);background:transparent;color:var(--tl,#ECEEFB);font-size:14px;font-weight:600;cursor:pointer}
+#vc-dv .dv-top .dv-x{border-color:rgba(255,166,191,.6);color:#ffa6bf;font-size:12px}
+#vc-dv .dv-date{flex:1;text-align:center;font-size:14px;font-weight:700;line-height:1.3}
+#vc-dv .dv-hero{text-align:center;padding:14px 8px 16px;margin-bottom:12px;border-radius:18px;border:1px solid rgba(245,209,122,.35);background:rgba(245,209,122,.06)}
+#vc-dv .dv-ekc{border-color:rgba(255,157,92,.5);background:rgba(255,157,92,.08)}
+#vc-dv .dv-parc{border-color:rgba(94,208,194,.45);background:rgba(94,208,194,.07)}
+#vc-dv .dv-img{display:block;width:min(62vw,240px);height:min(62vw,240px);margin:0 auto 10px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,166,191,.75);box-shadow:0 0 28px rgba(255,166,191,.25)}
+#vc-dv .dv-name{font-size:17px;font-weight:700;line-height:1.35;color:#f5d17a}
+#vc-dv .dv-ekc .dv-name{color:#ffbe8a}
+#vc-dv .dv-parc .dv-name{color:#7fe0d3}
+#vc-dv .dv-fast small{display:block;margin-top:6px;font-size:13px;color:#ffbe8a;line-height:1.4}
+#vc-dv .dv-rows{margin-top:10px;text-align:left}
+#vc-dv .dv-big{font-size:20px;font-weight:700;color:#ffd7ad;margin:2px 0}
+#vc-dv .dv-note{font-size:11px;color:var(--td,#8089B8);margin-top:2px}
+#vc-dv .dv-none{text-align:center;color:var(--td,#8089B8);font-size:12.5px;padding:8px 0 14px}
+#vc-dv .vc-card>h4,#vc-dv .vc-ev{display:none}
+`;
+  function vcCloseDay() {
+    const el = document.getElementById('vc-dv'); if (el) el.remove();
+    try { document.body.style.overflow = ''; } catch (e) {}
+    document.removeEventListener('keydown', vcDvKey);
+  }
+  function vcDvKey(e) { if (e.key === 'Escape') vcCloseDay(); }
+  function vcOpenDay(idx) {
+    if (!LAST) return;
+    idx = Math.max(0, Math.min(LAST.data.length - 1, idx));
+    const o = LAST.data[idx], c = LAST.c, D = DV[LG] || DV.bn, M = window.VC_IMAGES || {};
+    if (!document.getElementById('vc-dv-style')) {
+      const st = document.createElement('style'); st.id = 'vc-dv-style';
+      st.textContent = CSS.split('#vaishnava-view').join('#vc-dv') + DV_CSS;
+      document.head.appendChild(st);
+    }
+    let el = document.getElementById('vc-dv');
+    if (!el) { el = document.createElement('div'); el.id = 'vc-dv'; document.body.appendChild(el); document.addEventListener('keydown', vcDvKey); }
+    try { document.body.style.overflow = 'hidden'; } catch (e) {}
+    const date = o.d.date;
+    const head = date.toLocaleDateString(LOC[LG], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    let body = '';
+    o.fests.forEach(f => {
+      const im = M[f.k];
+      const fs = (typeof fastSub === 'function') ? fastSub(f, o, c) : '';
+      body += '<div class="dv-hero">' + (im ? '<img class="dv-img" src="' + im + '" alt="" ' + IMG_ERR + '>' : '') +
+        '<div class="dv-name">' + (f.n[LG] || f.n.en) + '</div>' + (fs ? '<div class="dv-fast">' + fs + '</div>' : '') + '</div>';
+    });
+    if (o.ek) {
+      const r = o.ek, start = r.fastDay.srD, w = r.win;
+      const pS = (w && w.start) ? jdToDate(w.start) : r.paranaDay.srD;
+      const pE = (w && w.end) ? jdToDate(w.end) : null;
+      const mins = Math.max(0, Math.round((pS - start) / 60000));
+      const durTxt = nf(Math.floor(mins / 60)) + ' ' + D.h + ' ' + nf(mins % 60) + ' ' + D.m;
+      const eim = window.VC_EK_ICON || '';
+      body += '<div class="dv-hero dv-ekc">' + (eim ? '<img class="dv-img" src="' + eim + '" alt="" ' + IMG_ERR + '>' : '') +
+        '<div class="dv-name">' + (r.names[LG] || r.names.en) + '</div>' +
+        '<div class="dv-rows">' +
+        '<div class="vc-row"><span>' + D.fastBegins + '</span><span>' + sd(start) + ', ' + fT(start) + '</span></div>' +
+        '<div class="vc-row"><span>' + D.parana + '</span><span>' + sd(pS) + ', ' + fT(pS) + (pE ? ' – ' + fT(pE) : '') + '</span></div>' +
+        '<div class="vc-row"><span>' + D.dur + '</span><span class="dv-big">' + durTxt + '</span></div>' +
+        '<div class="dv-note">' + D.durNote + '</div></div></div>';
+    }
+    if (o.par) {
+      const w = o.par.win;
+      let when = tx('pAfter');
+      if (w && w.start) when = w.end ? fTjd(w.start) + ' – ' + fTjd(w.end) : tx('pFrom') + ' ' + fTjd(w.start);
+      body += '<div class="dv-hero dv-parc"><div class="dv-name">' + D.parDay + '</div><div class="dv-rows"><div class="vc-row"><span>' + D.parana + '</span><span>' + when + '</span></div></div></div>';
+    }
+    if (!o.fests.length && !o.ek && !o.par) body += '<div class="dv-none">' + D.none + '</div>';
+    el.innerHTML =
+      '<div class="dv-top"><button class="dv-x" id="dv-x">✕ ' + D.close + '</button>' +
+      '<div class="dv-date">' + head + '</div>' +
+      '<button id="dv-p" aria-label="' + D.prev + '">‹</button><button id="dv-n" aria-label="' + D.next + '">›</button></div>' +
+      body + detailHTML(o, c);
+    el.scrollTop = 0;
+    el.querySelector('#dv-x').addEventListener('click', vcCloseDay);
+    el.querySelector('#dv-p').addEventListener('click', () => vcOpenDay(idx - 1));
+    el.querySelector('#dv-n').addEventListener('click', () => vcOpenDay(idx + 1));
+  }
+
   function key() { const c = coords(), n = new Date(); return [n.getFullYear(), n.getMonth(), n.getDate(), c.lat.toFixed(3), c.lng.toFixed(3), S.y, S.m, lang()].join('|'); }
 
   // ── Mount / lifecycle ──

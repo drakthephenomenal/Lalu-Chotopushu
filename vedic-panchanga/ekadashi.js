@@ -875,24 +875,25 @@ function findElong(jdS,jdE,target){
 #ekadashi-view .ek-tr span.tm{color:var(--tl,#ECEEFB);font-weight:600}
 #ekadashi-view details.ek-det summary{font-size:12px;color:var(--td,#B8C4F5);padding:6px 0 2px}
 #ekadashi-view .ek-dtb{width:100%;border-collapse:collapse;margin-top:10px}
-#ekadashi-view .ek-dtb th{font-size:11px;font-weight:600;color:var(--td,#8089B8);text-align:left;padding:2px 3px}
-#ekadashi-view .ek-dtb td{font-size:13px;padding:6px 3px;border-top:1px solid rgba(184,196,245,.1);vertical-align:middle}
+#ekadashi-view .ek-dtb th{font-size:10.5px;font-weight:600;color:var(--td,#8089B8);text-align:left;padding:2px 3px}
+#ekadashi-view .ek-dtb td{font-size:12px;padding:6px 3px;border-top:1px solid rgba(184,196,245,.1);vertical-align:middle}
 #ekadashi-view .ek-dtb td.dd{font-weight:700;white-space:nowrap}
 #ekadashi-view .ek-dtb td.dd small{display:block;font-size:10.5px;font-weight:500;color:var(--td,#8089B8)}
 #ekadashi-view .ek-dtb tr.f td{background:rgba(245,209,122,.10)}
 #ekadashi-view .ek-dtb tr.p td{background:rgba(111,214,160,.10)}
-#ekadashi-view .ek-dtb .ek-tp{font-size:12.5px;white-space:nowrap}
+#ekadashi-view .ek-dtb .ek-tp{font-size:11.5px;white-space:nowrap}
+#ekadashi-view .ek-dtb .ek-cl .tt{font-size:11.5px}
 #ekadashi-view .ek-dtb th,#ekadashi-view .ek-dtb td{padding-left:2px;padding-right:2px}
 #ekadashi-view .ek-dtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #ekadashi-view .ek-dtb{table-layout:fixed;min-width:640px}
-#ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 2px 9px}
+#ekadashi-view .ek-dtb tr.ek-sr td{border-top:none;padding:0 2px 6px}
 #ekadashi-view .ek-dtb tr.ek-vr td{padding-bottom:3px}
-#ekadashi-view .ek-str{position:relative;height:36px}
-#ekadashi-view .ek-sgm{position:absolute;bottom:0;height:5px;border-radius:3px;background:var(--c);opacity:.55}
-#ekadashi-view .ek-sgm.hl{top:0;height:auto;opacity:1;background:transparent;border-bottom:4px solid var(--c);border-radius:4px 4px 0 0}
-#ekadashi-view .ek-sgm.hl::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.22;border-radius:4px 4px 0 0}
-#ekadashi-view .ek-lp{position:absolute;left:6px;bottom:7px;font-size:11.5px;font-weight:700;color:var(--c);white-space:nowrap}
-#ekadashi-view .ek-bd{position:absolute;top:0;transform:translateX(-50%);font-size:10.5px;font-weight:600;color:var(--tl,#ECEEFB);white-space:nowrap;padding:0 2px;background:rgba(20,22,40,.65);border-radius:4px}
+#ekadashi-view .ek-str{position:relative;height:26px}
+#ekadashi-view .ek-sgm{position:absolute;bottom:4px;height:3px;border-radius:2px;background:var(--c);opacity:.5}
+#ekadashi-view .ek-sgm.hl{bottom:3px;height:5px;opacity:1;box-shadow:0 0 6px var(--c)}
+#ekadashi-view .ek-ext{position:absolute;left:75%;right:0;bottom:0;height:12px;background:rgba(18,20,38,.55);pointer-events:none}
+#ekadashi-view .ek-dot{position:absolute;bottom:1px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 2px rgba(18,20,38,.9)}
+#ekadashi-view .ek-bd{position:absolute;bottom:11px;transform:translateX(-50%);font-size:9.5px;font-weight:600;line-height:1;color:var(--td,#9aa3cf);white-space:nowrap}
 #ekadashi-view .ek-vd{font-size:12.5px;margin-top:6px;color:var(--tl,#ECEEFB)}
 #ekadashi-view .ek-vd b{font-weight:700}
 #ekadashi-view .ek-dbx{position:relative;height:26px;margin-top:9px}
@@ -965,31 +966,27 @@ function findElong(jdS,jdE,target){
     return '<div class="ek-verdict">' + t('verdict', fD(r.fastDay.date), t(wk)) + '</div>';
   }
   // One compact table: a row per day; tithi pill + clock time side by side at Arunodaya, Sunrise and Sunset
-  // Underline strip under one vaar row: the vaar (sunrise -> next sunrise) is laid out on the SAME x-axis as the four
-  // time columns (column left edges = sunrise, sunset, next Arunodaya, next sunrise), so every tithi change sits right
-  // under the clock time it belongs to. The Ekadashi stretch is highlighted and shows its full time-lapse.
+  // Underline under one vaar row, on the SAME x-axis as the four time columns (column left edges = sunrise, sunset,
+  // next Arunodaya, next sunrise). The line runs on through the "next sunrise" column (faded: that part already
+  // belongs to the next vaar). A red dot bridges two tithis at the moment one ends and the next begins, with its time.
   function tithiStrip(d, nx, ek) {
-    const a = [d.sr, d.ss, nx.arun, nx.sr], j0 = d.sr, j1 = nx.sr;
-    const X = jd => { for (let k = 0; k < 3; k++) if (jd <= a[k + 1] || k === 2) return Math.max(0, Math.min(75, 25 * (k + (jd - a[k]) / (a[k + 1] - a[k])))); return 75; };
-    const DU = { en: ['h', 'm'], hi: ['\u0918\u0902', '\u092e\u093f'], bn: ['\u0998', '\u09ae\u09bf'] }[LG] || ['h', 'm'];
-    const lapse = (x, y) => { const m = Math.round((y - x) * 1440); return nf(Math.floor(m / 60)) + DU[0] + ' ' + nf(m % 60) + DU[1]; };
-    const tg = o => ((o * 12) % 360);
-    let cur = d.T, t0 = j0, h = '', segs = [];
-    for (let n = 0; n < 4; n++) {
-      const fs = n === 0 ? crossing(j0 - 1.6, tg(cur)) : t0, fe = crossing(Math.max(t0, j0), tg(cur + 1));
-      segs.push({ o: cur, x0: Math.max(t0, j0), x1: Math.min(fe, j1), fs, fe });
-      if (fe >= j1 - 1e-6) break;
+    const a = [d.sr, d.ss, nx.arun, nx.sr, nx.ss], j0 = d.sr, j1 = nx.sr, jE = nx.ss;
+    const X = jd => { let k = 0; while (k < 3 && jd > a[k + 1]) k++; return Math.max(0, Math.min(100, 25 * (k + (jd - a[k]) / (a[k + 1] - a[k])))); };
+    let cur = d.T, t0 = j0; const segs = [];
+    for (let n = 0; n < 5; n++) {
+      const fe = crossing(t0, ((cur + 1) * 12) % 360);
+      segs.push({ o: cur, x0: t0, x1: Math.min(fe, jE) });
+      if (fe >= jE - 1e-6) break;
       t0 = fe; cur = (cur + 1) % 30;
     }
+    let h = '';
     segs.forEach((g, i) => {
-      const l = X(g.x0), w = X(g.x1) - l, hl = g.o === ek, c = tCol(g.o, ek);
-      let inner = '';
-      if (hl) {
-        const cl = (g.fs < j0 - 1e-6 ? '\u25c2 ' : '') + fTjd(g.fs, 'down') + ' \u2192 ' + fTjd(g.fe, 'down') + (g.fe > j1 + 1e-6 ? ' \u25b8' : '') + ' \u00b7 ' + lapse(g.fs, g.fe);
-        inner = w >= 17 ? '<span class="ek-lp">' + cl + '</span>' : '';
-      }
-      h += '<div class="ek-sgm' + (hl ? ' hl' : '') + '" style="--c:' + c + ';left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%">' + inner + '</div>';
-      if (i < segs.length - 1) h += '<span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
+      const l = X(g.x0), w = X(g.x1) - l;
+      h += '<div class="ek-sgm' + (g.o === ek ? ' hl' : '') + '" style="--c:' + tCol(g.o, ek) + ';left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></div>';
+    });
+    h += '<div class="ek-ext"></div>';
+    segs.forEach((g, i) => {
+      if (i < segs.length - 1 && g.x1 <= j1 + 1e-6) h += '<span class="ek-dot" style="left:' + X(g.x1).toFixed(2) + '%"></span><span class="ek-bd" style="left:' + X(g.x1).toFixed(2) + '%">' + fTjd(g.x1, 'down') + '</span>';
     });
     return '<div class="ek-str">' + h + '</div>';
   }

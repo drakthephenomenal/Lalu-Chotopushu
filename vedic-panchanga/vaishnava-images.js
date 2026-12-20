@@ -36,6 +36,9 @@ window.VC_IMAGES = {
   shivaratri: './vedic-panchanga/vaishnava-img/shivaratri.png',
   gaura: './vedic-panchanga/vaishnava-img/gaura.png',
   kartika_purnima: './vedic-panchanga/vaishnava-img/kartika_purnima.png',
+  bhaktivinoda_app: './vedic-panchanga/vaishnava-img/bhaktivinoda_app.png',
+  bhaktivinoda_dis: './vedic-panchanga/vaishnava-img/bhaktivinoda_dis.png',
+  gaurakisora_dis: './vedic-panchanga/vaishnava-img/gaurakisora_dis.png',
 };
 
 window.VC_EK_ICON = './vedic-panchanga/vaishnava-img/ekadashi.png';

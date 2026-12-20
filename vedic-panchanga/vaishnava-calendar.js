@@ -156,19 +156,22 @@
   // w: moment of the day the tithi is checked: sr = sunrise, noon, apar = afternoon, ss = sunset, mid = midnight.
   // follow: observed the day after another festival.
   const FEST = [
-    { k: 'ramanavami', m: 0, o: 8, w: 'noon', n: { en: 'Sri Rama Navami', hi: 'श्री रामनवमी', bn: 'শ্রীরামনবমী' } },
+    { k: 'bhaktivinoda_app', f: 'noon', m: 5, o: 12, w: 'sr', n: { en: 'Srila Bhaktivinoda Thakura Appearance', hi: 'श्रील भक्तिविनोद ठाकुर आविर्भाव', bn: 'শ্রীল ভক্তিবিনোদ ঠাকুরের আবির্ভাব' } },
+    { k: 'bhaktivinoda_dis', f: 'noon', m: 2, o: 29, w: 'sr', n: { en: 'Srila Bhaktivinoda Thakura Disappearance', hi: 'श्रील भक्तिविनोद ठाकुर तिरोभाव', bn: 'শ্রীল ভক্তিবিনোদ ঠাকুরের তিরোভাব' } },
+    { k: 'gaurakisora_dis', f: 'noon', m: 7, o: 10, w: 'sr', n: { en: 'Srila Gaura Kishora Dasa Babaji Disappearance', hi: 'श्रील गौर किशोर दास बाबाजी तिरोभाव', bn: 'শ্রীল গৌরকিশোর দাস বাবাজীর তিরোভাব' } },
+    { k: 'ramanavami', f: 'sunset', m: 0, o: 8, w: 'noon', n: { en: 'Sri Rama Navami', hi: 'श्री रामनवमी', bn: 'শ্রীরামনবমী' } },
     { k: 'akshaya', m: 1, o: 2, w: 'sr', n: { en: 'Akshaya Tritiya', hi: 'अक्षय तृतीया', bn: 'অক্ষয় তৃতীয়া' } },
-    { k: 'nrisimha', m: 1, o: 13, w: 'ss', n: { en: 'Sri Nrisimha Chaturdashi', hi: 'श्री नृसिंह चतुर्दशी', bn: 'শ্রীনৃসিংহ চতুর্দশী' } },
+    { k: 'nrisimha', f: 'dusk', m: 1, o: 13, w: 'ss', n: { en: 'Sri Nrisimha Chaturdashi', hi: 'श्री नृसिंह चतुर्दशी', bn: 'শ্রীনৃসিংহ চতুর্দশী' } },
     { k: 'panihati', m: 2, o: 12, w: 'sr', n: { en: 'Panihati Cida-Dahi Utsava', hi: 'पानीहाटी चिड़ा-दही महोत्सव', bn: 'পানিহাটি চিড়া-দই মহোৎসব' } },
     { k: 'snana', m: 2, o: 14, w: 'sr', n: { en: 'Snana Yatra', hi: 'स्नान यात्रा', bn: 'স্নানযাত্রা' } },
     { k: 'ratha', m: 3, o: 1, w: 'sr', n: { en: 'Ratha Yatra', hi: 'रथ यात्रा', bn: 'রথযাত্রা' } },
     { k: 'guru', m: 3, o: 14, w: 'sr', n: { en: 'Guru (Vyasa) Purnima', hi: 'गुरु (व्यास) पूर्णिमा', bn: 'গুরু (ব্যাস) পূর্ণিমা' } },
     { k: 'jhulan1', m: 4, o: 10, w: 'sr', n: { en: 'Jhulan Yatra begins', hi: 'झूलन यात्रा आरंभ', bn: 'ঝুলন যাত্রা শুরু' } },
-    { k: 'jhulan2', m: 4, o: 14, w: 'sr', n: { en: 'Jhulan Yatra ends · Balarama Purnima', hi: 'झूलन यात्रा समाप्त · बलराम पूर्णिमा', bn: 'ঝুলন যাত্রা সমাপ্ত · বলরাম পূর্ণিমা' } },
-    { k: 'janma', m: 4, o: 22, w: 'mid', n: { en: 'Sri Krishna Janmashtami', hi: 'श्री कृष्ण जन्माष्टमी', bn: 'শ্রীকৃষ্ণ জন্মাষ্টমী' } },
+    { k: 'jhulan2', f: 'noon', m: 4, o: 14, w: 'sr', n: { en: 'Jhulan Yatra ends · Balarama Purnima', hi: 'झूलन यात्रा समाप्त · बलराम पूर्णिमा', bn: 'ঝুলন যাত্রা সমাপ্ত · বলরাম পূর্ণিমা' } },
+    { k: 'janma', f: 'midnight', m: 4, o: 22, w: 'mid', n: { en: 'Sri Krishna Janmashtami', hi: 'श्री कृष्ण जन्माष्टमी', bn: 'শ্রীকৃষ্ণ জন্মাষ্টমী' } },
     { k: 'nanda', follow: 'janma', n: { en: 'Nandotsava', hi: 'नन्दोत्सव', bn: 'নন্দোৎসব' } },
-    { k: 'radha', m: 5, o: 7, w: 'sr', n: { en: 'Sri Radhashtami', hi: 'श्री राधाष्टमी', bn: 'শ্রীরাধাষ্টমী' } },
-    { k: 'vamana', m: 5, o: 11, w: 'sr', n: { en: 'Vamana Dvadashi', hi: 'वामन द्वादशी', bn: 'বামন দ্বাদশী' } },
+    { k: 'radha', f: 'noon', m: 5, o: 7, w: 'sr', n: { en: 'Sri Radhashtami', hi: 'श्री राधाष्टमी', bn: 'শ্রীরাধাষ্টমী' } },
+    { k: 'vamana', f: 'prev', m: 5, o: 11, w: 'sr', n: { en: 'Vamana Dvadashi', hi: 'वामन द्वादशी', bn: 'বামন দ্বাদশী' } },
     { k: 'vijaya', m: 6, o: 9, w: 'apar', n: { en: 'Vijaya Dashami', hi: 'विजया दशमी', bn: 'বিজয়া দশমী' } },
     { k: 'sharad', m: 6, o: 14, w: 'sr', n: { en: 'Sharad (Rasa) Purnima', hi: 'शरद (रास) पूर्णिमा', bn: 'শারদ (রাস) পূর্ণিমা' } },
     { k: 'dipavali', m: 6, o: 29, w: 'ss', n: { en: 'Dipavali', hi: 'दीपावली', bn: 'দীপাবলী' } },
@@ -177,23 +180,23 @@
     { k: 'kurma', m: 9, o: 11, w: 'sr', n: { en: 'Kurma Dvadashi', hi: 'कूर्म द्वादशी', bn: 'কূর্ম দ্বাদশী' } },
     { k: 'pusya', m: 9, o: 14, w: 'sr', n: { en: 'Krishna Pusya Abhisheka', hi: 'कृष्ण पुष्य अभिषेक', bn: 'কৃষ্ণ পুষ্যাভিষেক' } },
     { k: 'vasanta', m: 10, o: 4, w: 'sr', n: { en: 'Vasanta Panchami', hi: 'वसन्त पंचमी', bn: 'বসন্ত পঞ্চমী' } },
-    { k: 'advaita', m: 10, o: 6, w: 'sr', n: { en: 'Sri Advaita Acarya Appearance', hi: 'श्री अद्वैत आचार्य आविर्भाव', bn: 'শ্রীঅদ্বৈত আচার্যের আবির্ভাব' } },
-    { k: 'varaha', m: 10, o: 11, w: 'sr', n: { en: 'Varaha Dvadashi', hi: 'वराह द्वादशी', bn: 'বরাহ দ্বাদশী' } },
-    { k: 'nityananda', m: 10, o: 12, w: 'sr', n: { en: 'Sri Nityananda Trayodashi', hi: 'श्री नित्यानन्द त्रयोदशी', bn: 'শ্রীনিত্যানন্দ ত্রয়োদশী' } },
+    { k: 'advaita', f: 'noon', m: 10, o: 6, w: 'sr', n: { en: 'Sri Advaita Acarya Appearance', hi: 'श्री अद्वैत आचार्य आविर्भाव', bn: 'শ্রীঅদ্বৈত আচার্যের আবির্ভাব' } },
+    { k: 'varaha', f: 'prev', m: 10, o: 11, w: 'sr', n: { en: 'Varaha Dvadashi', hi: 'वराह द्वादशी', bn: 'বরাহ দ্বাদশী' } },
+    { k: 'nityananda', f: 'noon', m: 10, o: 12, w: 'sr', n: { en: 'Sri Nityananda Trayodashi', hi: 'श्री नित्यानन्द त्रयोदशी', bn: 'শ্রীনিত্যানন্দ ত্রয়োদশী' } },
     { k: 'shivaratri', m: 10, o: 28, w: 'mid', n: { en: 'Maha Shivaratri', hi: 'महाशिवरात्रि', bn: 'মহাশিবরাত্রি' } },
-    { k: 'gaura', m: 11, o: 14, w: 'sr', n: { en: 'Sri Gaura Purnima', hi: 'श्री गौर पूर्णिमा', bn: 'শ্রীগৌর পূর্ণিমা' } },
+    { k: 'gaura', f: 'moonrise', m: 11, o: 14, w: 'sr', n: { en: 'Sri Gaura Purnima', hi: 'श्री गौर पूर्णिमा', bn: 'শ্রীগৌর পূর্ণিমা' } },
     { k: 'hera', m: 3, o: 4, w: 'sr', n: { en: 'Hera Panchami', hi: 'हेरा पंचमी', bn: 'হেরা পঞ্চমী' } },
     { k: 'returnratha', m: 3, o: 9, w: 'sr', n: { en: 'Return Ratha Yatra', hi: 'उल्टा रथ यात्रा', bn: 'উল্টো রথযাত্রা' } },
     { k: 'madhva', m: 6, o: 9, w: 'apar', n: { en: 'Sri Madhvacarya Appearance', hi: 'श्री मध्वाचार्य आविर्भाव', bn: 'শ্রীমধ্বাচার্যের আবির্ভাব' } },
     { k: 'radhakunda', m: 6, o: 22, w: 'sr', n: { en: 'Radha Kunda Snana (Bahulashtami)', hi: 'राधा कुण्ड स्नान (बहुलाष्टमी)', bn: 'রাধাকুণ্ড স্নান (বহুলাষ্টমী)' } },
-    { k: 'prabhupada_dis', m: 6, o: 28, w: 'sr', n: { en: 'Srila Prabhupada Disappearance', hi: 'श्रील प्रभुपाद तिरोभाव', bn: 'শ্রীল প্রভুপাদের তিরোভাব' } },
+    { k: 'prabhupada_dis', f: 'noon', m: 7, o: 3, w: 'sr', n: { en: 'Srila Prabhupada Disappearance', hi: 'श्रील प्रभुपाद तिरोभाव', bn: 'শ্রীল প্রভুপাদের তিরোভাব' } },
     { k: 'kartika_purnima', m: 7, o: 14, w: 'sr', n: { en: 'Kartika Purnima (Damodara masa ends)', hi: 'कार्तिक पूर्णिमा (दामोदर मास समाप्त)', bn: 'কার্তিক পূর্ণিমা (দামোদর মাস সমাপ্ত)' } },
     { k: 'narahari', m: 7, o: 25, w: 'sr', n: { en: 'Sri Narahari Sarakara Thakura Disappearance', hi: 'श्री नरहरि सरकार ठाकुर तिरोभाव', bn: 'শ্রীনরহরি সরকার ঠাকুরের তিরোভাব' } },
-    { k: 'bsst_dis', m: 8, o: 17, w: 'sr', n: { en: 'Srila Bhaktisiddhanta Sarasvati Thakura Disappearance', hi: 'श्रील भक्तिसिद्धान्त सरस्वती ठाकुर तिरोभाव', bn: 'শ্রীল ভক্তিসিদ্ধান্ত সরস্বতী ঠাকুরের তিরোভাব' } },
-    { k: 'bsst_app', m: 9, o: 19, w: 'sr', n: { en: 'Srila Bhaktisiddhanta Sarasvati Thakura Appearance', hi: 'श्रील भक्तिसिद्धान्त सरस्वती ठाकुर आविर्भाव', bn: 'শ্রীল ভক্তিসিদ্ধান্ত সরস্বতী ঠাকুরের আবির্ভাব' } },
+    { k: 'bsst_dis', f: 'noon', m: 8, o: 18, w: 'sr', n: { en: 'Srila Bhaktisiddhanta Sarasvati Thakura Disappearance', hi: 'श्रील भक्तिसिद्धान्त सरस्वती ठाकुर तिरोभाव', bn: 'শ্রীল ভক্তিসিদ্ধান্ত সরস্বতী ঠাকুরের তিরোভাব' } },
+    { k: 'bsst_app', f: 'noon', m: 10, o: 19, w: 'sr', n: { en: 'Srila Bhaktisiddhanta Sarasvati Thakura Appearance', hi: 'श्रील भक्तिसिद्धान्त सरस्वती ठाकुर आविर्भाव', bn: 'শ্রীল ভক্তিসিদ্ধান্ত সরস্বতী ঠাকুরের আবির্ভাব' } },
     { k: 'gadadhara_app', m: 1, o: 29, w: 'sr', n: { en: 'Sri Gadadhara Pandita Appearance', hi: 'श्री गदाधर पण्डित आविर्भाव', bn: 'শ্রীগদাধর পণ্ডিতের আবির্ভাব' } },
     { k: 'gadadhara_dis', m: 2, o: 29, w: 'sr', n: { en: 'Sri Gadadhara Pandita Disappearance', hi: 'श्री गदाधर पण्डित तिरोभाव', bn: 'শ্রীগদাধর পণ্ডিতের তিরোভাব' } },
-    { k: 'prabhupada_app', follow: 'janma', n: { en: 'Srila Prabhupada Appearance', hi: 'श्रील प्रभुपाद आविर्भाव', bn: 'শ্রীল প্রভুপাদের আবির্ভাব' } }
+    { k: 'prabhupada_app', f: 'noon', follow: 'janma', n: { en: 'Srila Prabhupada Appearance', hi: 'श्रील प्रभुपाद आविर्भाव', bn: 'শ্রীল প্রভুপাদের আবির্ভাব' } }
   ];
 
   // Gaudiya masas run Purnima→Purnima (purnimanta): after Purnima (Krishna paksha) the next masa has begun.
@@ -272,7 +275,7 @@
     for (let day = 1; day <= nDays; day++) {
       const i = day - 1 + PAD, d = days[i];
       const fests = FEST.filter(f => festHit(days, i, f));
-      out.push({ day, d, fests, ek: null, par: null });
+      out.push({ day, d, fests, ek: null, par: null, pv: days[i - 1], nx: days[i + 1] });
     }
     // Ekadashi fast / parana from the Ekadashi engine (Vaishnava rules)
     try {
@@ -349,9 +352,34 @@
   const IMG_ERR = 'onerror="this.style.display=\'none\'"';
 
   // ── Render ──
-  function evLines(o) {
+  // Fasting rule shown with a festival (f: noon | dusk | sunset | midnight | moonrise | prev = previous day till noon)
+  const FASTT = {
+    en: { noon: 'Fasting till noon', dusk: 'Fasting till dusk', sunset: 'Fasting till sunset', midnight: 'Fasting till midnight', moonrise: 'Fasting till moonrise', prev: 'Fasting observed the previous day till noon', ek: ', in addition to regular Ekadashi fasting' },
+    hi: { noon: 'दोपहर तक उपवास', dusk: 'सायंकाल (सूर्यास्त) तक उपवास', sunset: 'सूर्यास्त तक उपवास', midnight: 'मध्यरात्रि तक उपवास', moonrise: 'चन्द्रोदय तक उपवास', prev: 'व्रत पिछले दिन दोपहर तक रखा जाता है', ek: ', नियमित एकादशी व्रत के अतिरिक्त' },
+    bn: { noon: 'মধ্যাহ্ন পর্যন্ত উপবাস', dusk: 'সন্ধ্যা (সূর্যাস্ত) পর্যন্ত উপবাস', sunset: 'সূর্যাস্ত পর্যন্ত উপবাস', midnight: 'মধ্যরাত্রি পর্যন্ত উপবাস', moonrise: 'চন্দ্রোদয় পর্যন্ত উপবাস', prev: 'আগের দিন মধ্যাহ্ন পর্যন্ত উপবাস পালন', ek: ', নিয়মিত একাদশী ব্রতের অতিরিক্ত' }
+  };
+  function fastSub(f, o, c) {
+    if (!f.f) return '';
+    const T = FASTT[LG] || FASTT.en;
+    let t = T[f.f] || FASTT.en[f.f], tm = '';
+    try {
+      if (f.f === 'noon') tm = fT(new Date((+o.d.srD + +o.d.ssD) / 2));
+      else if (f.f === 'dusk' || f.f === 'sunset') tm = fT(o.d.ssD);
+      else if (f.f === 'midnight' && o.nx) tm = fTjd((o.d.ss + o.nx.sr) / 2);
+      else if (f.f === 'prev' && o.pv) tm = fT(new Date((+o.pv.srD + +o.pv.ssD) / 2));
+      else if (f.f === 'moonrise' && c) {
+        const dt = o.d.date, m = SunCalc.getMoonTimes(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12), c.lat, c.lng);
+        if (m && m.rise) tm = fT(m.rise);
+      }
+    } catch (e) {}
+    if (tm) t += ' (' + tm + ')';
+    if (o.ek && f.f === 'noon') t += T.ek;
+    return '<small>' + t + '</small>';
+  }
+
+  function evLines(o, c) {
     const lines = [];
-    o.fests.forEach(f => lines.push({ c: 'f', t: f.n[LG] || f.n.en }));
+    o.fests.forEach(f => lines.push({ c: 'f', t: (f.n[LG] || f.n.en) + fastSub(f, o, c) }));
     if (o.ek) {
       const nm = o.ek.names[LG] || o.ek.names.en;
       lines.push({ c: 'e', t: nm + ' — ' + tx('ekFast') });
@@ -379,7 +407,7 @@
       const end = jdToDate(crossing(d.sr, ((d.T + 1) * 12) % 360));
       endTxt = ' · ' + tx('till') + ' ' + (sameDay(end, date) ? '' : sd(end) + ', ') + fT(end);
     } catch (e) {}
-    const lines = evLines(o);
+    const lines = evLines(o, c);
     const head = date.toLocaleDateString(LOC[LG], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     return '<div class="vc-card"><h4>' + head + '</h4>' +
       '<div class="vc-row"><span>' + tx('tithi') + '</span><span>' + pk(d.T) + ' ' + tn(d.T) + endTxt + '</span></div>' +
@@ -433,7 +461,7 @@
     const selObj = data[S.sel.day - 1];
     const listItems = data.filter(o => o.fests.length || o.ek || o.par);
     const list = listItems.length ? listItems.map(o => {
-      const lines = evLines(o);
+      const lines = evLines(o, c);
       const im = imgOf(o);
       return '<div class="vc-li" data-d="' + o.day + '">' + (im ? '<img class="vc-limg" src="' + im + '" loading="lazy" alt="" ' + IMG_ERR + '>' : '') + '<div class="vc-ld">' + nf(o.day) + '<small>' + o.d.date.toLocaleDateString(LOC[LG], { weekday: 'short' }) + '</small></div><div class="vc-ev" style="margin:0;padding:0;border:none">' +
         lines.map(l => '<div class="' + l.c + '">' + l.t + '</div>').join('') + '</div></div>';

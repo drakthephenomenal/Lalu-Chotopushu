@@ -45631,19 +45631,47 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
 
 // ── Home-screen widget (Android app only) ──
 (function () {
-  let last = "";
-  function push() {
+  let last = "", busy = false;
+  const FIELD = { rv: "historyRV", kh: "historyRV", hk: "historyHK", kv: "historyKV", kaam: "historyKaam",
+    ss: "historySS", yg: "historyYg", vl: "historyVl", main: "history" };
+  const LETTER = { rv: "RV", kh: "KH", hk: "HK", kv: "KV", kaam: "K", ss: "SS", yg: "YG", vl: "VL", main: "R" };
+  function mode() {
+    const m = App.S.japMode;
+    if (m === "rv") return isHaridashiActive() ? "kh" : "rv";
+    return isRamFam(m) ? "ram:" + m : FIELD[m] ? m : "main";
+  }
+  async function push() {
+    const W = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RjWidget;
+    if (busy || !W || !App.S || !App.S.tk) return;
+    if (!App._cloudHydrated && typeof fbUser !== "undefined" && fbUser) return;
+    if (typeof isGhostMode === "function" && isGhostMode()) return;
+    busy = true;
     try {
-      const W = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RjWidget;
-      if (!W || !App.S || !App._cloudHydrated && typeof fbUser !== "undefined" && fbUser) return;
-      if (typeof isGhostMode === "function" && isGhostMode()) return;
-      const d = new Date();
-      const data = { today: String(App.gTodCombined()), total: String(App.gTot()),
-        date: d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() };
-      const key = JSON.stringify(data);
-      if (key === last) return;
-      W.update(data).then(() => { last = key; }).catch(() => {});
-    } catch (_e) {}
+      // 1) add taps made on the widget to the history of the day and mode they were made in
+      const pending = JSON.parse((await W.take()).pending || "{}"), ack = {};
+      Object.keys(pending).forEach(key => {
+        const [day, md] = key.split("|"), n = pending[key];
+        const f = md.startsWith("ram:") ? ramK(md.slice(4)).h : FIELD[md];
+        // RV and KH share a field: wait until that sampraday is the active one
+        if (!f || (md === "rv" && isHaridashiActive()) || (md === "kh" && !isHaridashiActive())) return;
+        if (!App.S[f]) App.S[f] = {};
+        App.S[f][day] = (App.S[f][day] || 0) + n;
+        ack[key] = n;
+      });
+      if (Object.keys(ack).length) {
+        App.save(); try { fbDebouncedPush(); } catch (_e) {}
+        try { App.render(); } catch (_e) {}
+      }
+      // 2) send fresh numbers; acknowledged taps are removed in the same write
+      const md = mode(), t = _calDayTarget(App.S.tk);
+      const data = { today: App.gTodCombined(), total: App.gTot(), target: t.target || 0, date: App.S.tk,
+        mode: md, letter: md.startsWith("ram:") ? "RAM" : LETTER[md] };
+      const json = JSON.stringify(data);
+      if (json !== last || Object.keys(ack).length) {
+        await W.update({ data: json, ack: JSON.stringify(ack) }); last = json;
+      }
+    } catch (_e) { console.warn("widget", _e); }
+    finally { busy = false; }
   }
   setInterval(push, 3000);
   document.addEventListener("visibilitychange", push);

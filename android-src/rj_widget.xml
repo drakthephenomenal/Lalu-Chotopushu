@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/rj_root" android:layout_width="match_parent" android:layout_height="match_parent"
-  android:orientation="vertical" android:gravity="center" android:background="#070B1A">
-  <TextView android:id="@+id/rj_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:textSize="13sp" android:textColor="#FFFFFF" android:text="Today\'s Jap"/>
-  <TextView android:id="@+id/rj_today" android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:textSize="30sp" android:textColor="#FFD700" android:text="0"/>
-  <TextView android:id="@+id/rj_total" android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:textSize="13sp" android:textColor="#FFFFFF" android:text="Lifetime: 0"/>
-</LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/rj_root" android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/rj_art" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitCenter" android:contentDescription="Jap counter"/>
+  <TextView android:id="@+id/rj_tap" android:layout_width="120dp" android:layout_height="120dp"
+    android:layout_gravity="center" android:background="@android:color/transparent"/>
+</FrameLayout>

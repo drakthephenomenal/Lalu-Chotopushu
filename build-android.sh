@@ -367,6 +367,16 @@ echo "  installed PowerPermissionsPlugin.java"
 # Vibration plugin: vibrates with "alarm" usage so Xiaomi/Redmi/Samsung (Android 13+) don't block it.
 cp "android-src/LcVibratePlugin.java" "$MAIN_ACTIVITY_DIR/LcVibratePlugin.java"
 echo "  installed LcVibratePlugin.java"
+
+# -- Home-screen widget --
+cp android-src/RjWidgetPlugin.java android-src/RjWidgetProvider.java "$MAIN_ACTIVITY_DIR/"
+mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml
+cp android-src/rj_widget.xml android/app/src/main/res/layout/
+cp android-src/rj_widget_info.xml android/app/src/main/res/xml/
+if ! grep -q "RjWidgetProvider" android/app/src/main/AndroidManifest.xml; then
+  sed -i 's#</application>#    <receiver android:name=".RjWidgetProvider" android:exported="false">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/rj_widget_info" />\n        </receiver>\n    </application>#' android/app/src/main/AndroidManifest.xml
+fi
+echo "  installed home-screen widget"
 # Make sure the VIBRATE permission is in the manifest (the Haptics plugin normally adds it; this is a safety net).
 if ! grep -q 'android.permission.VIBRATE' android/app/src/main/AndroidManifest.xml; then
   sed -i 's|<application|<uses-permission android:name="android.permission.VIBRATE" />\n    <application|' android/app/src/main/AndroidManifest.xml
@@ -412,6 +422,7 @@ public class MainActivity extends BridgeActivity {
         // Plugins must be registered before super.onCreate().
         registerPlugin(PowerPermissionsPlugin.class);
         registerPlugin(LcVibratePlugin.class);
+        registerPlugin(RjWidgetPlugin.class);
         registerPlugin(MediaKeepAlivePlugin.class);
         registerPlugin(DriveQueuePlugin.class);
         registerPlugin(BackupPickerPlugin.class);

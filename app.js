@@ -4767,11 +4767,11 @@ function playMalaSound() {
 // ---- 28 Names cycle completion: its own sound + vibration settings (separate from mala completion) ----
 const VIB_N28_PRESETS = Object.assign({ cycle: [80, 40, 80, 40, 200] }, VIB_MALA_PRESETS);
 function n28VibPattern() {
-  const c = (window.App && App.S && App.S.cfg) || {};
+  const c = (App && App.S && App.S.cfg) || {};
   return VIB_N28_PRESETS[c.vib28Pat] || VIB_N28_PRESETS.cycle;
 }
 function playN28Sound() {
-  const c = (window.App && App.S && App.S.cfg) || {};
+  const c = (App && App.S && App.S.cfg) || {};
   if (c.sound28 === false) return;
   if (c.sound28Type === "bell") playSynthBell(); else playShankya();
 }
@@ -4793,7 +4793,7 @@ function setN28Vib(v) {
   setTimeout(() => { if (window._lcVibErr) { try { toast("\u26a0\ufe0f Vibration problem: " + window._lcVibErr); } catch (_e) {} } }, 500);
 }
 function n28TapPattern() {
-  const c = (window.App && App.S && App.S.cfg) || {};
+  const c = (App && App.S && App.S.cfg) || {};
   return VIB_TAP_PRESETS[c.vibTap28Pat] || VIB_TAP_PRESETS.classic;
 }
 function setN28TapVib(v) {
@@ -4805,7 +4805,7 @@ function setN28TapVib(v) {
   try { lcVibrate(VIB_TAP_PRESETS[v]); } catch (_e) {}
 }
 function _n28SyncSettingsUI() {
-  const c = (window.App && App.S && App.S.cfg) || {};
+  const c = (App && App.S && App.S.cfg) || {};
   const set = (id, on) => { const el = document.getElementById(id); if (el) on ? el.classList.add("on") : el.classList.remove("on"); };
   set("tgSnd28", c.sound28 !== false);
   set("tgVib28", c.vib28 !== false);
@@ -13339,7 +13339,7 @@ function spawnDivineCelebration() {
   }
 
   // Sacred vibration pattern for milestone (only if vibration enabled)
-  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib && !window.App._grandRecent()) {
+  if (App && App.S && App.S.cfg && App.S.cfg.vib && !App._grandRecent()) {
     try {
       lcVibrate([100, 50, 100, 50, 200, 100, 300]);
     } catch (e) {}
@@ -21846,7 +21846,7 @@ function cycleDone28() {
   } else {
     toast("🌸 Cycle complete! राधे राधे 🙏");
   }
-  if (window.App && window.App.S && window.App.S.cfg && window.App.S.cfg.vib28 !== false && !window.App._grandRecent()) { const _p = n28VibPattern(); App._grandAt = Date.now(); App._grandMs = _p.reduce((x, y) => x + y, 0) + 100; lcVibrate(_p); }
+  if (App && App.S && App.S.cfg && App.S.cfg.vib28 !== false && !App._grandRecent()) { const _p = n28VibPattern(); App._grandAt = Date.now(); App._grandMs = _p.reduce((x, y) => x + y, 0) + 100; lcVibrate(_p); }
 }
 
 // ── Sankalp ──
@@ -40075,7 +40075,7 @@ window.triggerMalaGlowFlash = function() {
     els.forEach(el => el.classList.remove('mala-glow-sustained'));
   }
   const _a = (typeof _shankyaAudio !== 'undefined') ? _shankyaAudio : null;
-  const _cfg = (window.App && App.S && App.S.cfg) || {};
+  const _cfg = (App && App.S && App.S.cfg) || {};
   const shankyaPlaying = !!(_cfg.sound !== false && _cfg.soundType !== 'bell' && _a && !_a.paused && !_a.ended);
   if (shankyaPlaying) {
     const handler = function() { try { _a.removeEventListener('ended', handler); } catch (e) {} removeSustainedGlow(); };
@@ -45618,4 +45618,24 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showZohoForPwa);
   else showZohoForPwa();
+})();
+
+// ── Home-screen widget (Android app only) ──
+(function () {
+  let last = "";
+  function push() {
+    try {
+      const W = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RjWidget;
+      if (!W || !App.S || !App._cloudHydrated && typeof fbUser !== "undefined" && fbUser) return;
+      if (typeof isGhostMode === "function" && isGhostMode()) return;
+      const d = new Date();
+      const data = { today: String(App.gTodCombined()), total: String(App.gTot()),
+        date: d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() };
+      const key = JSON.stringify(data);
+      if (key === last) return;
+      W.update(data).then(() => { last = key; }).catch(() => {});
+    } catch (_e) {}
+  }
+  setInterval(push, 3000);
+  document.addEventListener("visibilitychange", push);
 })();

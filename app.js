@@ -247,6 +247,9 @@ const VIB_GRAND = { get pattern() { return lcVibPattern("mala"); } };
 
 function lcVibrate(pattern, amps) {
   const arr = Array.isArray(pattern) ? pattern : [pattern];
+  const len = arr.reduce((a, b) => a + b, 0), now = Date.now();
+  if (now < (window._lcVibUntil || 0) && len < window._lcVibLen) return;
+  window._lcVibUntil = now + len; window._lcVibLen = len;
   if (_lcIsNative() && window.Capacitor.Plugins) {
     // 1st choice: our own native plugin (LcVibratePlugin.java). It vibrates with "alarm" usage so
     // Xiaomi/Redmi/Samsung phones (Android 13+) don't silently drop it, and it plays the real
@@ -3963,6 +3966,8 @@ const App = {
       } else {
         showVlMalaComplete("श्री कृष्णः शरणं मम","जय श्री कृष्ण");
       }
+    } else if ((this.S.sampraday === "harivangshi" || isHaridashiActive()) && this.S.japMode !== "ss" && this.S.cfg.rvNames === false) {
+      // names display switched off in Settings
     } else if ((this.S.sampraday === "harivangshi" || isHaridashiActive()) && this.S.japMode !== "ss") {
       // Radha Vallabh Sampraday (Radha / Radha Vallabh / Krishnay Vasudevay / Kaam Vijay jap):
       // 5-second glowing name display, jap taps locked meanwhile.
@@ -3973,6 +3978,7 @@ const App = {
     }
     // Completion sound (bell chime or Panchojanno Shankya)
     if (this.S.cfg.sound) playMalaSound();
+    if (this.S.cfg.malaFlash) rjFlashScreen();
     // Triple long vibration synced with bell (only if vibration enabled in settings)
     this.vib([200, 80, 200, 80, 300]);
     // ── ARIA live region: announce mala completion to screen readers ──
@@ -4689,7 +4695,8 @@ const App = {
 // Bell sound — synthesized 3-tone chime
 function playSynthBell() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = window._rjBellCtx || (window._rjBellCtx = new (window.AudioContext || window.webkitAudioContext)());
+    if (ctx.state === "suspended") ctx.resume();
     [
       [523, 0],
       [659, 0.3],
@@ -4746,9 +4753,11 @@ function playShankya() {
       return;
     }
     _shankyaAudio.currentTime = 0;
+    _shankyaAudio.muted = false;
     const p = _shankyaAudio.play();
-    if (p && typeof p.catch === "function") p.catch(function(err) {
-      // Autoplay blocked or decode error — reset and try once more
+    // blocked or failed: still give this completion a sound, and rebuild for the next one
+    if (p && typeof p.catch === "function") p.catch(function () {
+      playSynthBell();
       _shankyaAudio = null;
       _buildShankyaAudio();
     });
@@ -4789,7 +4798,7 @@ function setN28Vib(v) {
   try { App.save(); } catch (_e) {}
   try { fbDebouncedPush(); } catch (_e) {}
   window._lcVibErr = "";
-  try { lcVibrate(VIB_N28_PRESETS[v]); } catch (_e) { window._lcVibErr = String((_e && _e.message) || _e); }
+  window._lcVibUntil = 0; try { lcVibrate(VIB_N28_PRESETS[v]); } catch (_e) { window._lcVibErr = String((_e && _e.message) || _e); }
   setTimeout(() => { if (window._lcVibErr) { try { toast("\u26a0\ufe0f Vibration problem: " + window._lcVibErr); } catch (_e) {} } }, 500);
 }
 function n28TapPattern() {
@@ -4802,7 +4811,7 @@ function setN28TapVib(v) {
   App.S.cfg.vibTap28Pat = v;
   try { App.save(); } catch (_e) {}
   try { fbDebouncedPush(); } catch (_e) {}
-  try { lcVibrate(VIB_TAP_PRESETS[v]); } catch (_e) {}
+  window._lcVibUntil = 0; try { lcVibrate(VIB_TAP_PRESETS[v]); } catch (_e) {}
 }
 function _n28SyncSettingsUI() {
   const c = (App && App.S && App.S.cfg) || {};
@@ -4840,7 +4849,7 @@ function setVibPattern(kind, v) {
   try { App.save(); } catch (_e) {}
   try { fbDebouncedPush(); } catch (_e) {}
   window._lcVibErr = "";
-  try { lcVibrate(presets[v]); } catch (_e) { window._lcVibErr = String((_e && _e.message) || _e); }
+  window._lcVibUntil = 0; try { lcVibrate(presets[v]); } catch (_e) { window._lcVibErr = String((_e && _e.message) || _e); }
   setTimeout(() => { if (window._lcVibErr) { try { toast("\u26a0\ufe0f Vibration problem: " + window._lcVibErr); } catch (_e) {} } }, 500);
 }
 
@@ -13341,7 +13350,7 @@ function spawnDivineCelebration() {
   // Sacred vibration pattern for milestone (only if vibration enabled)
   if (App && App.S && App.S.cfg && App.S.cfg.vib && !App._grandRecent()) {
     try {
-      lcVibrate([100, 50, 100, 50, 200, 100, 300]);
+      lcVibrate(VIB_GRAND.pattern);
     } catch (e) {}
   }
 }
@@ -45638,4 +45647,107 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
   }
   setInterval(push, 3000);
   document.addEventListener("visibilitychange", push);
+})();
+
+// ── Unlock completion sound on a real touch ──
+document.addEventListener("pointerup", function () {
+  try {
+    if (!App.S || !App.S.cfg || !App.S.cfg.sound) return;
+    if (window._rjBellCtx && window._rjBellCtx.state === "suspended") window._rjBellCtx.resume();
+    if (!_shankyaAudio) _buildShankyaAudio();
+    const a = _shankyaAudio;
+    if (!a || a._rjPrimed || !a.paused) return;
+    a.muted = true;
+    const p = a.play();
+    if (p) p.then(function () {
+      a._rjPrimed = true;
+      if (a.muted) { a.pause(); a.currentTime = 0; a.muted = false; }
+    }).catch(function () { a.muted = false; });
+  } catch (_e) {}
+}, true);
+
+// ── Flash screen on mala completion ──
+function rjFlashScreen() {
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;background:#fff;z-index:2147483647;pointer-events:none;opacity:0";
+  document.body.appendChild(d);
+  if (!d.animate) { d.remove(); return; }
+  d.animate([{ opacity: 0 }, { opacity: 0.85 }, { opacity: 0 }, { opacity: 0.85 }, { opacity: 0 }],
+    { duration: 900 }).onfinish = () => d.remove();
+}
+
+// ── Ekadashi reminders (dates from the app's own calendar) ──
+const RJ_EK_BASE = 918000; // notification ids
+async function rjArmEkadashi() {
+  try {
+    const c = (App.S && App.S.cfg) || {};
+    const LN = _lcIsNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    const now = Date.now();
+    const days = Object.keys(RKK_OCCASIONS).sort()
+      .filter(k => /एकादशी/.test(RKK_OCCASIONS[k].hi) && new Date(k + "T23:59:00").getTime() > now).slice(0, 8);
+    const list = [];
+    days.forEach((k, i) => {
+      const day = new Date(k + "T00:00:00");
+      const eve = new Date(day); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0);
+      if (c.ekEve) list.push({ id: RJ_EK_BASE + i * 2, at: eve, title: "🙏 Ekadashi tomorrow", body: "Prepare for tomorrow's Ekadashi fast." });
+      const bm = c.ekDay && _getBrahmaMuhurtStart(day);
+      if (bm) list.push({ id: RJ_EK_BASE + i * 2 + 1, at: bm, title: "🌙 Ekadashi today", body: "Brahma Muhurta has begun. Jai Shri Radhe." });
+    });
+    if (LN) {
+      await LN.cancel({ notifications: Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + i })) }).catch(() => {});
+      const exact = await _rjapExactOk();
+      const items = list.filter(x => x.at.getTime() > now).map(x => ({ id: x.id, title: x.title, body: x.body,
+        isExactNotification: exact, schedule: { at: x.at, allowWhileIdle: true }, channelId: RJAP_NOTIF_CHANNEL_ID,
+        smallIcon: "ic_notify_color", largeIcon: "ic_large_notify" }));
+      if (items.length) await LN.schedule({ notifications: items });
+    } else {
+      // browser/PWA: can only remind while the app is open (up to 2 h late)
+      list.forEach(x => {
+        const key = "rj_ek_" + x.id + "_" + x.at.toDateString();
+        if (now >= x.at.getTime() && now - x.at.getTime() < 7200000 && !localStorage.getItem(key)) {
+          localStorage.setItem(key, "1");
+          if (window.Notification && Notification.permission === "granted") {
+            navigator.serviceWorker.ready.then(r => r.showNotification(x.title, { body: x.body }));
+          } else if (typeof toast === "function") toast(x.title);
+        }
+      });
+    }
+  } catch (_e) {}
+}
+setTimeout(rjArmEkadashi, 5000);
+setInterval(() => { if (!_lcIsNative()) rjArmEkadashi(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) rjArmEkadashi(); });
+
+// ── Settings switches (placed under Daily Reminder) ──
+(function rjAddSwitches() {
+  const ref = document.getElementById("tgDailyReminder");
+  if (!ref || !App.S || !App.S.cfg) return setTimeout(rjAddSwitches, 1000);
+  let after = ref.parentElement;
+  [["ekEve", "Ekadashi: day before", "Reminder at 7 PM the evening before", false],
+   ["ekDay", "Ekadashi: fasting day", "Reminder at Brahma Muhurta", false],
+   ["malaFlash", "Flash screen on mala", "Screen flashes when a mala completes", false],
+   ["rvNames", "Sampraday names on mala", "Shri Harivansh, Vrindavan, Vanchand display", true]
+  ].forEach(([k, label, sub, def]) => {
+    const row = document.createElement("div");
+    row.className = after.className;
+    row.innerHTML = "<div><label></label><div class='sub'></div></div><div class='tg'></div>";
+    row.querySelector("label").textContent = label;
+    row.querySelector(".sub").textContent = sub;
+    const tg = row.querySelector(".tg");
+    const on = () => App.S.cfg[k] === undefined ? def : App.S.cfg[k];
+    const paint = () => tg.classList.toggle("on", !!on());
+    paint(); setInterval(paint, 2000); // settings may arrive later from sync
+    tg.onclick = () => {
+      App.S.cfg[k] = !on(); paint();
+      App.save(); try { fbDebouncedPush(); } catch (_e) {}
+      if (k.startsWith("ek")) {
+        if (App.S.cfg[k]) {
+          const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+          if (LN) LN.requestPermissions().then(rjArmEkadashi);
+          else if (window.Notification) Notification.requestPermission().then(rjArmEkadashi);
+        } else rjArmEkadashi();
+      }
+    };
+    after.insertAdjacentElement("afterend", row); after = row;
+  });
 })();

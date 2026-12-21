@@ -45683,18 +45683,58 @@ async function rjArmEkadashi() {
     const c = (App.S && App.S.cfg) || {};
     const LN = _lcIsNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
     const now = Date.now();
-    const days = Object.keys(RKK_OCCASIONS).sort()
-      .filter(k => /एकादशी/.test(RKK_OCCASIONS[k].hi) && new Date(k + "T23:59:00").getTime() > now).slice(0, 8);
     const list = [];
-    days.forEach((k, i) => {
-      const day = new Date(k + "T00:00:00");
+    const bnv = App.S.naamLang === "bn", lg = bnv ? "bn" : "hi";
+    const lat = App.S.lastLat || 23.8103, lng = App.S.lastLng || 90.4125;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    // one day-before and/or same-day reminder for a date
+    const add = (id, date, eveOn, dayOn, eveTitle, dayTitle, body) => {
+      const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
       const eve = new Date(day); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0);
-      if (c.ekEve) list.push({ id: RJ_EK_BASE + i * 2, at: eve, title: "🙏 Ekadashi tomorrow", body: "Prepare for tomorrow's Ekadashi fast." });
-      const bm = c.ekDay && _getBrahmaMuhurtStart(day);
-      if (bm) list.push({ id: RJ_EK_BASE + i * 2 + 1, at: bm, title: "🌙 Ekadashi today", body: "Brahma Muhurta has begun. Jai Shri Radhe." });
-    });
+      if (eveOn) list.push({ id: id, at: eve, title: eveTitle, body: body });
+      const bm = dayOn && _getBrahmaMuhurtStart(day);
+      if (bm) list.push({ id: id + 1, at: bm, title: dayTitle, body: body });
+    };
+    // Ekadashi: same engine and Vaishnava/Smarta choice as the B&C Ekadashi tab
+    if ((c.ekEve || c.ekDay) && window._ekEngine) {
+      const trad = localStorage.getItem("rjap_ek_tradition") === "smarta" ? "smarta" : "vaishnava";
+      const to = new Date(today); to.setDate(to.getDate() + 130);
+      window._ekEngine.run(lat, lng, today, to, trad, lg)
+        .filter(r => r.fastDay.date >= today).slice(0, 8)
+        .forEach((r, i) => add(RJ_EK_BASE + i * 2, r.fastDay.date, c.ekEve, c.ekDay,
+          "🙏 Ekadashi fasting tomorrow", "🌙 Ekadashi fasting today", r.names[lg] || r.names.en));
+    }
+    // Vaishnava Calendar events (Gaudiya sampraday only)
+    if ((c.vcEve || c.vcDay) && App.S.gaudiyaMode && window._vcEngine) {
+      const found = [];
+      for (let m = 0; m < 3; m++) {
+        const first = new Date(today.getFullYear(), today.getMonth() + m, 1);
+        window._vcEngine.month(lat, lng, first.getFullYear(), first.getMonth(), lg).forEach(o => {
+          const date = new Date(first.getFullYear(), first.getMonth(), o.day);
+          const names = o.fests.slice();
+          // skip Ekadashi here if the Ekadashi switches already remind about it
+          if (o.ekFast && !c.ekEve && !c.ekDay) names.push(o.ekFast);
+          if (names.length && date >= today) found.push({ date: date, body: names.join(", ") });
+        });
+      }
+      found.slice(0, 8).forEach((x, i) => add(RJ_EK_BASE + 200 + i * 2, x.date, c.vcEve, c.vcDay,
+        "🪷 Vaishnava event tomorrow", "🪷 Vaishnava event today", x.body));
+    }
+    // Keli Kunj events, including its own Ekadashis (plain Purnima / Amavasya left out)
+    const bn = App.S.naamLang === "bn";
+    Object.keys(RKK_OCCASIONS).sort()
+      .filter(k => !/^(पूर्णिमा|अमावस्या)$/.test(RKK_OCCASIONS[k].hi) && new Date(k + "T23:59:00").getTime() > now)
+      .slice(0, 8).forEach((k, i) => {
+        const day = new Date(k + "T00:00:00");
+        const eve = new Date(day); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0);
+        const name = bn ? RKK_OCCASIONS[k].bn : RKK_OCCASIONS[k].hi;
+        if (c.kkEve) list.push({ id: RJ_EK_BASE + 100 + i * 2, at: eve, title: "🌸 Tomorrow at Keli Kunj", body: name });
+        const bm = c.kkDay && _getBrahmaMuhurtStart(day);
+        if (bm) list.push({ id: RJ_EK_BASE + 101 + i * 2, at: bm, title: "🌸 Keli Kunj today", body: name });
+      });
     if (LN) {
-      await LN.cancel({ notifications: Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + i })) }).catch(() => {});
+      await LN.cancel({ notifications: Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + i }))
+        .concat(Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + 100 + i })), Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + 200 + i }))) }).catch(() => {});
       const exact = await _rjapExactOk();
       const items = list.filter(x => x.at.getTime() > now).map(x => ({ id: x.id, title: x.title, body: x.body,
         isExactNotification: exact, schedule: { at: x.at, allowWhileIdle: true }, channelId: RJAP_NOTIF_CHANNEL_ID,
@@ -45723,10 +45763,14 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rjAr
   const ref = document.getElementById("tgDailyReminder");
   if (!ref || !App.S || !App.S.cfg) return setTimeout(rjAddSwitches, 1000);
   let after = ref.parentElement;
-  [["ekEve", "Ekadashi: day before", "Reminder at 7 PM the evening before", false],
-   ["ekDay", "Ekadashi: fasting day", "Reminder at Brahma Muhurta", false],
+  [["ekEve", "Ekadashi: day before", "B&C fasting date, 7 PM the evening before", false],
+   ["ekDay", "Ekadashi: fasting day", "B&C fasting date, at Brahma Muhurta", false],
    ["malaFlash", "Flash screen on mala", "Screen flashes when a mala completes", false],
-   ["rvNames", "Sampraday names on mala", "Shri Harivansh, Vrindavan, Vanchand display", true]
+   ["rvNames", "Sampraday names on mala", "Shri Harivansh, Vrindavan, Vanchand display", true],
+   ["kkEve", "Keli Kunj event: day before", "Reminder at 7 PM the evening before", false],
+   ["kkDay", "Keli Kunj event: same day", "Reminder at Brahma Muhurta", false],
+   ["vcEve", "Vaishnava events: day before", "Reminder at 7 PM the evening before", false],
+   ["vcDay", "Vaishnava events: same day", "Reminder at Brahma Muhurta", false]
   ].forEach(([k, label, sub, def]) => {
     const row = document.createElement("div");
     row.className = after.className;
@@ -45740,7 +45784,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rjAr
     tg.onclick = () => {
       App.S.cfg[k] = !on(); paint();
       App.save(); try { fbDebouncedPush(); } catch (_e) {}
-      if (k.startsWith("ek")) {
+      if (/^(ek|kk|vc)/.test(k)) {
         if (App.S.cfg[k]) {
           const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
           if (LN) LN.requestPermissions().then(rjArmEkadashi);
@@ -45748,6 +45792,17 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rjAr
         } else rjArmEkadashi();
       }
     };
-    after.insertAdjacentElement("afterend", row); after = row;
+    if (k === "kkEve") {
+      const h = document.createElement("div");
+      h.textContent = "🌸 Radha Keli Kunj Events";
+      h.style.cssText = "margin:16px 0 4px;font-weight:700;color:#FFD700";
+      after.insertAdjacentElement("afterend", h);
+      h.insertAdjacentElement("afterend", row);
+    } else after.insertAdjacentElement("afterend", row);
+    after = row;
+    if (k.startsWith("vc")) { // only for the Gaudiya sampraday
+      const show = () => { row.style.display = App.S.gaudiyaMode ? "" : "none"; };
+      show(); setInterval(show, 1000);
+    }
   });
 })();

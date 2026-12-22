@@ -37,7 +37,6 @@ public class RjPlayerWidget extends AppWidgetProvider {
         String k = a.substring(5);
         if (k.startsWith("book")) p(c).edit().putInt("book",
                 Math.floorMod(p(c).getInt("book", 0) + (k.equals("book_up") ? -1 : 1), LIST.length)).apply();
-        else if (k.equals("jump")) step(c, 10);
         else if (k.equals("step_next")) step(c, 1);
         else if (k.equals("step_prev")) step(c, -1);
         else p(c).edit().putBoolean(k, !on(c, k)).apply();   // loop, cont, alt
@@ -84,7 +83,9 @@ public class RjPlayerWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.p_voice, self(c, "alt"));
         v.setOnClickPendingIntent(R.id.p_loop, self(c, "loop"));
         v.setOnClickPendingIntent(R.id.p_cont, self(c, "cont"));
-        v.setOnClickPendingIntent(R.id.p_num, self(c, "jump"));
+        v.setOnClickPendingIntent(R.id.p_num, PendingIntent.getActivity(c, 3,
+                new Intent(c, RjPadInput.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, RjPlayerWidget.class), v);
     }
 

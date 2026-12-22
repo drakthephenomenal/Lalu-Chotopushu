@@ -171,14 +171,14 @@ public class RjWidgetProvider extends AppWidgetProvider {
         p.setStyle(Paint.Style.FILL);
         p.setTextSize(size);
         p.setColor(color);
-        p.setShadowLayer(4, 0, 2, 0xAA000000);
+        p.setShadowLayer(5, 0, 2, 0xDD000000);
         g.drawText(s, x, y, p);
         p.clearShadowLayer();
     }
 
     static void box(Canvas g, Paint p, float l, float t, float r, float b, float rad) {
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0x2D0B1330);
+        p.setColor(Color.TRANSPARENT);
         g.drawRoundRect(new RectF(l, t, r, b), rad, rad, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.5f);
@@ -210,7 +210,7 @@ public class RjWidgetProvider extends AppWidgetProvider {
         p.setTypeface(Typeface.SERIF);
         RectF panel = new RectF(3, 36, 897, 558);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0x1E0B1330);
+        p.setColor(Color.TRANSPARENT);
         g.drawRoundRect(panel, 60, 60, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.5f);
@@ -223,7 +223,7 @@ public class RjWidgetProvider extends AppWidgetProvider {
         // outer ring: daily target
         float cx = 450, cy = 300;
         RectF ring = new RectF(cx - 231, cy - 231, cx + 231, cy + 231);
-        oval(g, p, cx, cy, 222, 222, 0x55101A3C);
+        oval(g, p, cx, cy, 222, 222, Color.TRANSPARENT);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(6);
         p.setColor(0x46FFFFFF);

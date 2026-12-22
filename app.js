@@ -45655,7 +45655,7 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
         if (!x) return;
         App.S.japMode = x[1];
         const md = mode();
-        out.push({ mode: md, letter: letterOf(md), bead: App.gTodTouch() });
+        out.push({ mode: md, letter: letterOf(md), bead: App.gTodTouch(), day: App.gTod(), dt: App.getCurDt() || 0 });
       });
     } finally { App.S.japMode = real; }
     return out;
@@ -45694,7 +45694,9 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
         bead: App.gTodTouch(), ms: App.S.ms || 108,
         tapPat: c.vibTap ? VIB_TAP.pattern : [],
         malaPat: c.vib ? VIB_GRAND.pattern : [], sound: !!c.sound, soundType: c.soundType || "shankya",
-        mode: md, letter: letterOf(md), modes: modes() };
+        mode: md, letter: letterOf(md), modes: modes(), day: App.gTod(), dt: App.getCurDt() || 0,
+        // lifetime % as in the app: R/RV/KV family uses its combined total, other sampradays their own
+        life: /^(main|rv|kh|kv|kaam)$/.test(md) ? App.getLifetimeTargetTotal() : App.gTot(), lt: App.getCurLt() || 0 };
       const json = JSON.stringify(data);
       if (json !== last || Object.keys(ack).length) {
         await W.update({ data: json, ack: JSON.stringify(ack) }); last = json;

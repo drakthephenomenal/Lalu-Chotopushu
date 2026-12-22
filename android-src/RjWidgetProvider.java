@@ -147,8 +147,7 @@ public class RjWidgetProvider extends AppWidgetProvider {
         for (int id : m.getAppWidgetIds(new ComponentName(c, RjWidgetProvider.class))) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.rj_widget);
             Intent t = new Intent(c, RjWidgetProvider.class).setAction(TAP);
-            v.setOnClickPendingIntent(R.id.rj_root, PendingIntent.getBroadcast(c, 1, t, flags));
-            v.setOnClickPendingIntent(R.id.rj_tap, PendingIntent.getBroadcast(c, 1, t, flags));
+            PendingIntent count = PendingIntent.getBroadcast(c, 1, t, flags);
             Intent md = new Intent(c, RjWidgetProvider.class).setAction(MODE);
             v.setOnClickPendingIntent(R.id.rj_mode, PendingIntent.getBroadcast(c, 2, md, flags));
             // put the invisible mode button exactly over the letter, whatever the widget size
@@ -164,6 +163,14 @@ public class RjWidgetProvider extends AppWidgetProvider {
             float k = Math.min(w / 900f, h / tall), x = (w - 900 * k) / 2, y = (h - tall * k) / 2 + dy * k;
             v.setViewPadding(R.id.rj_modebox, Math.round((x + 700 * k) * den), Math.round((y + 162 * k) * den),
                     Math.round((w - x - 884 * k) * den), Math.round((h - y - 258 * k) * den));
+            // only the round mala circle counts: three stacked rectangles that together fill it
+            int[][] tap = {{R.id.rj_tapbox1, R.id.rj_tap1, 215, 85}, {R.id.rj_tapbox2, R.id.rj_tap2, 163, 163},
+                    {R.id.rj_tapbox3, R.id.rj_tap3, 85, 215}};
+            for (int[] r : tap) {
+                v.setViewPadding(r[0], Math.round((x + (450 - r[2]) * k) * den), Math.round((y + (300 - r[3]) * k) * den),
+                        Math.round((w - x - (450 + r[2]) * k) * den), Math.round((h - y - (300 + r[3]) * k) * den));
+                v.setOnClickPendingIntent(r[1], count);
+            }
             m.updateAppWidget(id, v);
         }
     }

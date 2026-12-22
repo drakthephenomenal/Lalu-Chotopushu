@@ -3,8 +3,18 @@
   android:id="@+id/rj_root" android:layout_width="match_parent" android:layout_height="match_parent">
   <ImageView android:id="@+id/rj_art" android:layout_width="match_parent" android:layout_height="match_parent"
     android:scaleType="fitCenter" android:contentDescription="Jap counter"/>
-  <TextView android:id="@+id/rj_tap" android:layout_width="120dp" android:layout_height="120dp"
-    android:layout_gravity="center" android:background="@android:color/transparent"/>
+  <FrameLayout android:id="@+id/rj_tapbox1" android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:id="@+id/rj_tap1" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:background="@android:color/transparent"/>
+  </FrameLayout>
+  <FrameLayout android:id="@+id/rj_tapbox2" android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:id="@+id/rj_tap2" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:background="@android:color/transparent"/>
+  </FrameLayout>
+  <FrameLayout android:id="@+id/rj_tapbox3" android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:id="@+id/rj_tap3" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:background="@android:color/transparent"/>
+  </FrameLayout>
   <FrameLayout android:id="@+id/rj_modebox" android:layout_width="match_parent" android:layout_height="match_parent">
     <TextView android:id="@+id/rj_mode" android:layout_width="match_parent" android:layout_height="match_parent"
       android:background="@android:color/transparent" android:contentDescription="Change jap mode"/>

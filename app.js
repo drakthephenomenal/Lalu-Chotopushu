@@ -3966,8 +3966,8 @@ const App = {
       } else {
         showVlMalaComplete("श्री कृष्णः शरणं मम","जय श्री कृष्ण");
       }
-    } else if ((this.S.sampraday === "harivangshi" || isHaridashiActive()) && this.S.japMode !== "ss" && this.S.cfg.rvNames === false) {
-      // names display switched off in Settings
+    } else if (this.S.cfg.rvNames === false) {
+      // names / message display switched off in Settings
     } else if ((this.S.sampraday === "harivangshi" || isHaridashiActive()) && this.S.japMode !== "ss") {
       // Radha Vallabh Sampraday (Radha / Radha Vallabh / Krishnay Vasudevay / Kaam Vijay jap):
       // 5-second glowing name display, jap taps locked meanwhile.
@@ -3978,7 +3978,6 @@ const App = {
     }
     // Completion sound (bell chime or Panchojanno Shankya)
     if (this.S.cfg.sound) playMalaSound();
-    if (this.S.cfg.malaFlash) rjFlashScreen();
     // Triple long vibration synced with bell (only if vibration enabled in settings)
     this.vib([200, 80, 200, 80, 300]);
     // ── ARIA live region: announce mala completion to screen readers ──
@@ -4178,7 +4177,7 @@ const App = {
     // Animate mala duration on timer display
     this.flashMalaDuration(malaDuration);
     // ✨ MALA GLOW FLASH: briefly reveal all deity images fully with intense glow
-    if (typeof triggerMalaGlowFlash === 'function') triggerMalaGlowFlash();
+    if (typeof triggerMalaGlowFlash === 'function' && this.S.cfg.malaFlash !== false) triggerMalaGlowFlash();
   },
 
   flashMalaDuration(sec) {
@@ -45705,16 +45704,6 @@ document.addEventListener("pointerup", function () {
   } catch (_e) {}
 }, true);
 
-// ── Flash screen on mala completion ──
-function rjFlashScreen() {
-  const d = document.createElement("div");
-  d.style.cssText = "position:fixed;inset:0;background:#fff;z-index:2147483647;pointer-events:none;opacity:0";
-  document.body.appendChild(d);
-  if (!d.animate) { d.remove(); return; }
-  d.animate([{ opacity: 0 }, { opacity: 0.85 }, { opacity: 0 }, { opacity: 0.85 }, { opacity: 0 }],
-    { duration: 900 }).onfinish = () => d.remove();
-}
-
 // ── Ekadashi reminders (dates from the app's own calendar) ──
 const RJ_EK_BASE = 918000; // notification ids
 async function rjArmEkadashi() {
@@ -45804,8 +45793,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rjAr
   let after = ref.parentElement;
   [["ekEve", "Ekadashi: day before", "B&C fasting date, 7 PM the evening before", false],
    ["ekDay", "Ekadashi: fasting day", "B&C fasting date, at Brahma Muhurta", false],
-   ["malaFlash", "Flash screen on mala", "Screen flashes when a mala completes", false],
-   ["rvNames", "Sampraday names on mala", "Shri Harivansh, Vrindavan, Vanchand display", true],
+   ["malaFlash", "Flash on mala completion", "Deity images flash and glow when a mala completes", true],
+   ["rvNames", "Names on mala completion", "Show the names or message when a mala completes", true],
    ["kkEve", "Keli Kunj event: day before", "Reminder at 7 PM the evening before", false],
    ["kkDay", "Keli Kunj event: same day", "Reminder at Brahma Muhurta", false],
    ["vcEve", "Vaishnava events: day before", "Reminder at 7 PM the evening before", false],

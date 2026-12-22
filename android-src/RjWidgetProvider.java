@@ -205,6 +205,9 @@ public class RjWidgetProvider extends AppWidgetProvider {
         box(g, p, 746, 150, 838, 222, 36);
         text(g, p, d.optString("letter", "R"), 792, 199, 36, Color.WHITE);
 
+        Bitmap kk = BitmapFactory.decodeResource(c.getResources(), R.drawable.rj_kk_icon);
+        if (kk != null) g.drawBitmap(kk, null, new RectF(738, 244, 846, 352), p);
+
         box(g, p, 252, 530, 648, 588, 29);
         text(g, p, "Lifetime: " + total, cx, 571, 36, Color.WHITE);
         return bmp;

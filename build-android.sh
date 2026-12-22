@@ -388,6 +388,10 @@ cp android-src/rj_player_preview.png android/app/src/main/res/drawable-nodpi/
 if ! grep -q "RjPlayerWidget" android/app/src/main/AndroidManifest.xml; then
   sed -i 's#</application>#    <receiver android:name=".RjPlayerWidget" android:exported="false">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/rj_player_info" />\n        </receiver>\n    </application>#' android/app/src/main/AndroidManifest.xml
 fi
+cp android-src/RjPadInput.java "$MAIN_ACTIVITY_DIR/"
+if ! grep -q "RjPadInput" android/app/src/main/AndroidManifest.xml; then
+  sed -i 's#</application>#    <activity android:name=".RjPadInput" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+fi
 echo "  installed home-screen widget + player widget"
 # Make sure the VIBRATE permission is in the manifest (the Haptics plugin normally adds it; this is a safety net).
 if ! grep -q 'android.permission.VIBRATE' android/app/src/main/AndroidManifest.xml; then

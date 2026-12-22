@@ -61,7 +61,7 @@ public class RjPadInput extends Activity {
     }
 
     private void play() {
-        Intent i = new Intent(this, MediaKeepAliveService.class).setAction("rj.w.play");
+        Intent i = new Intent(this, MediaKeepAliveService.class).setAction("rj.w.switch");
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     }
 }

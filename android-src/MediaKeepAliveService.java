@@ -88,7 +88,7 @@ public class MediaKeepAliveService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         publish();   // must call startForeground quickly after every start
         String a = intent != null ? intent.getAction() : null;
-        if (a != null && a.startsWith("rj.w.") && fromApp) {   // widget controls the app's player
+        if (a != null && a.startsWith("rj.w.") && !a.equals("rj.w.switch") && fromApp) {   // widget controls the app's player
             String w = a.substring(5);
             if (w.equals("back") || w.equals("fwd")) MediaKeepAlivePlugin.emit("seek", now() + (w.equals("fwd") ? 10000 : -10000));
             else MediaKeepAlivePlugin.emit(w, 0);
@@ -96,7 +96,7 @@ public class MediaKeepAliveService extends Service {
         }
         if (a != null && a.startsWith("rj.w.")) {
             String w = a.substring(5);
-            if (w.equals("play")) natPlay();
+            if (w.equals("play") || w.equals("switch")) natPlay();
             else if (nat && w.equals("pause")) natPause();
             else if (nat && (w.equals("next") || w.equals("prev"))) natGo(w.equals("next") ? 1 : -1);
             else if (nat && (w.equals("back") || w.equals("fwd"))) natSeek((int) position + (w.equals("fwd") ? 10000 : -10000));

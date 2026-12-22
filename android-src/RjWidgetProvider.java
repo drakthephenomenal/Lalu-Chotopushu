@@ -96,7 +96,9 @@ public class RjWidgetProvider extends AppWidgetProvider {
         boolean mala = beadNow(c) % ms == 0;
         Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
         long[] pt = pat(d, mala ? "malaPat" : "tapPat");
-        if (v != null && pt != null) v.vibrate(pt, -1);
+        if (v != null && pt != null) v.vibrate(pt, -1, new android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
         if (mala && d.optBoolean("sound")) sound(c, d.optString("soundType"));
         refresh(c);
     }
@@ -141,12 +143,11 @@ public class RjWidgetProvider extends AppWidgetProvider {
     static void refresh(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         float den = c.getResources().getDisplayMetrics().density;
         for (int id : m.getAppWidgetIds(new ComponentName(c, RjWidgetProvider.class))) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.rj_widget);
-            v.setOnClickPendingIntent(R.id.rj_root, PendingIntent.getActivity(c, 0, open, flags));
             Intent t = new Intent(c, RjWidgetProvider.class).setAction(TAP);
+            v.setOnClickPendingIntent(R.id.rj_root, PendingIntent.getBroadcast(c, 1, t, flags));
             v.setOnClickPendingIntent(R.id.rj_tap, PendingIntent.getBroadcast(c, 1, t, flags));
             Intent md = new Intent(c, RjWidgetProvider.class).setAction(MODE);
             v.setOnClickPendingIntent(R.id.rj_mode, PendingIntent.getBroadcast(c, 2, md, flags));

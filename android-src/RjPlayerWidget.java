@@ -136,6 +136,7 @@ public class RjPlayerWidget extends AppWidgetProvider {
         String a = i.getAction();
         if (a == null || !a.startsWith("rj.p.")) { super.onReceive(c, i); return; }
         String k = a.substring(5);
+        boolean was = MediaKeepAliveService.playing;
         if (k.startsWith("book")) turn(c, k.equals("book_up") ? -1 : 1);
         else if (k.equals("step_next")) step(c, 1);
         else if (k.equals("step_prev")) step(c, -1);
@@ -147,6 +148,10 @@ public class RjPlayerWidget extends AppWidgetProvider {
             e.apply();
         }
         refresh(c);
+        if (was && (k.equals("alt") || k.startsWith("book"))) {
+            Intent s = new Intent(c, MediaKeepAliveService.class).setAction("rj.w.switch");
+            if (android.os.Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s);
+        }
     }
 
     private static PendingIntent self(Context c, String k) {
@@ -172,7 +177,8 @@ public class RjPlayerWidget extends AppWidgetProvider {
         v.setProgressBar(R.id.p_bar, 1000, dur > 0 ? (int) (pos * 1000 / dur) : 0, false);
         v.setTextViewText(R.id.p_title, app ? MediaKeepAliveService.title : label(c));
         v.setTextViewText(R.id.p_book, code(c));
-        v.setTextViewText(R.id.p_voice, "Voice");
+        String voice = book(c).optString("key").replaceFirst("^[^:]*:", "");
+        v.setTextViewText(R.id.p_voice, voice.isEmpty() ? "O" : voice.equals("alt") ? "2" : voice.substring(0, 1).toUpperCase(java.util.Locale.US));
         v.setTextViewText(R.id.p_num, String.valueOf(pad(c)));
         v.setTextViewText(R.id.p_count, "/" + lastPad(c));
         lit(v, R.id.p_play, (nat || app) && MediaKeepAliveService.playing);

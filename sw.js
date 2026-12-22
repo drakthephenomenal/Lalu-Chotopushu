@@ -1,4 +1,4 @@
-// v662: B&C › Ekadashi: nakshatra boxes + coloured nakshatra line, vaar-based explanations, phone-fit tables, Pratipada row, mahatmya of all 26 Ekadashis.
+// v662: B&C › Ekadashi: nakshatra boxes + coloured nakshatras line, vaar-based explanations, phone-fit tables, Pratipada row, mahatmya of all 26 Ekadashis.
 // v649: B&C › new Ekadashi tab (Ekadashi engine: fast date + parana window, Vaishnava/GCAL and Smarta rules).
 // v648: Photo edit: tapping a photo's ✅ hides its outline; tapping the stats/target/clock area ends edit mode.
 // v647: Jaya Radha-Madhava video is pre-loaded like Gopi Geet so it autoplays on open (iOS).

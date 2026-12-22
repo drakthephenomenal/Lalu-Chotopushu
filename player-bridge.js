@@ -78,20 +78,38 @@
     P.start(state).catch(() => { sent = ""; });
   }
 
-  // All packaged S&V audio, grouped per stotram and voice, for the home-screen widget.
+  // Packaged S&V audio for the home-screen widget: one entry per stotram and voice, listed in the
+  // app's own order and titled by the app's own stName(), so it follows the selected language.
+  let sentCat = "";
+  const VOICE = { maharaj: "Maharaj Ji", ankit: "Ankit", shuvam: "Shuvam", harindu: "Harindu", alt: "Voice 2" };
   function catalog() {
+    if (!window.App || !App.S || typeof STLIST === "undefined") return;
+    const byPrefix = { "4veda/4veda": "ved4" };
+    Object.keys(_AUDIO_STOTRAMS).forEach((id) => { const p = _AUDIO_STOTRAMS[id].prefix; if (p) byPrefix[p] = id; });
     const map = {};
     Object.keys(window.RJ_AUDIO || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach((k) => {
-      const id = window.rjAudioId(k), group = k.replace(/_(\d+|c)\.mp3$/, "").replace(/\.mp3$/, "");
-      const st = safe(() => STLIST.find((s) => s.id === id), null);
-      const tail = group.split("/").pop(), voice = /alt|ankit|shuvam/i.exec(tail);
-      const name = (st && (App.S.naamLang === "bn" ? st.name : st.nameHi || st.name)) || tail;
-      (map[group] = map[group] || { id: id, title: name + (voice ? " (" + voice[0] + ")" : ""), files: [] }).files.push(k);
+      const raw = window.rjAudioId(k), id = byPrefix[raw] || raw;
+      const m = /_(ankit|shuvam|harindu|alt)(?=[_.])/.exec(k);
+      const voice = /^audio\/(Hit caturashi ji|SMRSNJ)\//.test(k) ? "maharaj" : m ? m[1] : "";
+      ((map[id] = map[id] || {})[voice] = map[id][voice] || []).push(k);
     });
-    const list = Object.values(map);
-    if (list.length) P.catalog({ json: JSON.stringify(list) }).catch(() => {});
+    const head = secLang("sv") === "bn" ? "স্তোত্র" : "स्तोत्र";
+    const list = [];
+    STLIST.forEach((st) => {   // anything that is not a stotram in the app (chant loops etc.) is left out
+      Object.keys(map[st.id] || {}).sort().forEach((voice) => {
+        const name = safe(() => stName(st), st.name);
+        list.push({ id: st.id, key: st.id + ":" + voice, name: name, head: head,
+          title: name + (voice ? " (" + VOICE[voice] + ")" : ""), files: map[st.id][voice] });
+      });
+    });
+    const json = JSON.stringify(list);
+    if (list.length && json !== sentCat) {
+      sentCat = json;
+      P.catalog({ json: json }).catch(() => { sentCat = ""; });
+    }
   }
   setTimeout(catalog, 4000);
+  setInterval(() => safe(catalog), 5000);   // picks up a language change
   // path of the clip being played, so the widget can carry on if the app is closed
   const fileOf = (u) => decodeURIComponent(String(u || "").split("?")[0])
     .replace(/^.*\/offline\//, "").replace(/^https?:\/\/[^/]+\//, "");

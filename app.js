@@ -34484,31 +34484,6 @@ function _hcjSharedEl(path) {
 }
 // ── Native keep-alive (Android foreground service) — keeps audio going with the screen off ──
 var _rjKAOn = false, _rjKAWatch = 0, _rjKAStopT = 0;
-// Native Android MediaStyle buttons call the same Media Session handlers used by
-// the browser/lock-screen controls, so all existing audio players stay in sync.
-var _rjNativeMediaActions = Object.create(null), _rjNativeMediaBridgeReady = false;
-function _rjInstallNativeMediaBridge() {
-  try {
-    if ("mediaSession" in navigator && navigator.mediaSession && !navigator.mediaSession._rjWrapped) {
-      var ms = navigator.mediaSession, original = ms.setActionHandler.bind(ms);
-      ms.setActionHandler = function (name, handler) {
-        if (handler) _rjNativeMediaActions[name] = handler;
-        else delete _rjNativeMediaActions[name];
-        return original(name, handler);
-      };
-      ms._rjWrapped = true;
-    }
-    var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaKeepAlive;
-    if (P && !_rjNativeMediaBridgeReady && P.addListener) {
-      _rjNativeMediaBridgeReady = true;
-      P.addListener("mediaAction", function (event) {
-        var fn = _rjNativeMediaActions[event && event.action];
-        if (typeof fn === "function") { try { fn(); } catch (_e) {} }
-      });
-    }
-  } catch (_e) {}
-}
-_rjInstallNativeMediaBridge();
 function _rjAnyMediaPlaying() {
   try {
     if (typeof _hcjPlaying !== "undefined" && _hcjPlaying) return true;
@@ -34524,14 +34499,10 @@ function _rjKeepAlive(on) {
     if (!P) return;                                   // web / PWA: nothing to do
     clearTimeout(_rjKAStopT);
     if (on) {
-      _rjInstallNativeMediaBridge();
-      var t = document.getElementById("lmTitle");
-      var mediaTitle = window._rjKATitle || (t && t.textContent) || "RadhaNaam SudhaRasam";
       if (!_rjKAOn) {
         _rjKAOn = true;
-        P.start({ title: mediaTitle }).catch(function () { _rjKAOn = false; });
-      } else if (P.update) {
-        P.update({ title: mediaTitle }).catch(function () {});
+        var t = document.getElementById("lmTitle");
+        P.start({ title: window._rjKATitle || (t && t.textContent) || "RadhaNaam SudhaRasam" }).catch(function () { _rjKAOn = false; });
       }
       if (!_rjKAWatch) {
         _rjKAWatch = setInterval(function () {        // stop by itself once nothing is playing any more

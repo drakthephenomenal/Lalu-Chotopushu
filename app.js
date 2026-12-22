@@ -45895,9 +45895,24 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rjAr
 // for good. (The app cannot check whether a review was actually posted.)
 const RJ_RATE_MS = 3 * 24 * 60 * 60 * 1000;
 
-function rjRateOnPlayStore() {
+// Google's own star sheet, shown inside the app. Google may silently skip it
+// (quota), so the Settings card then offers a Play Store link as a fallback.
+async function rjRateOnPlayStore() {
   localStorage.setItem("rj_rate_done", "1");
-  window.location.href = RJAP_PLAY_URL; // Android hands this to the Play Store app
+  const alt = document.getElementById("rateUsAlt");
+  if (alt) alt.style.display = "";
+  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InAppReview;
+  try {
+    if (!P) throw new Error("review plugin missing");
+    await P.requestReview();
+  } catch (e) {
+    console.warn("In-app review failed:", e);
+    rjOpenPlayPage();
+  }
+}
+
+function rjOpenPlayPage() {
+  window.location.href = RJAP_PLAY_URL;
 }
 
 function rjShowRatePopup() {

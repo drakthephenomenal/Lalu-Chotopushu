@@ -22432,12 +22432,12 @@ function prev28Cycles(val) {
 }
 
 function adj28Cycles(sign) {
-  const n = parseInt(document.getElementById("sp28CycleVal").value) || 0;
-  if (n < 1) {
+  const n = +(Math.round((parseFloat(document.getElementById("sp28CycleVal").value) || 0) * 28) / 28).toFixed(2), names = Math.round((parseFloat(document.getElementById("sp28CycleVal").value) || 0) * 28);
+  if (names < 1) {
     toast("Enter number of cycles");
     return;
   }
-  const taps = n * 28;
+  const taps = names;
   const tk = App.S.tk;
 
   // ── Freeze ALL active wishes before touching h28 ──
@@ -22539,12 +22539,12 @@ function prev28CyclesDed(val) {
 }
 
 function deduct28CyclesToday() {
-  const n = parseInt(document.getElementById("sp28CycleDedVal").value) || 0;
-  if (n < 1) {
+  const n = +(Math.round((parseFloat(document.getElementById("sp28CycleDedVal").value) || 0) * 28) / 28).toFixed(2), names = Math.round((parseFloat(document.getElementById("sp28CycleDedVal").value) || 0) * 28);
+  if (names < 1) {
     toast("Enter number of cycles");
     return;
   }
-  const taps = n * 28;
+  const taps = names;
   const tk = App.S.tk;
   const cur = App.S.h28[tk] || 0;
   if (taps > cur) {
@@ -22605,16 +22605,16 @@ function addOtherDayJap28() {
   const dateEl = document.getElementById("addJapOther28Date");
   const inEl = document.getElementById("addJapOther28In");
   const date = dateEl ? dateEl.value : "";
-  const n = parseInt(inEl ? inEl.value : 0) || 0;
+  const n = +(Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28) / 28).toFixed(2), names = Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28);
   if (!date) {
     toast("Pick a date first");
     return;
   }
-  if (n < 1) {
+  if (names < 1) {
     toast("Enter number of cycles");
     return;
   }
-  const taps = n * 28;
+  const taps = names;
   if (!App.S.h28) App.S.h28 = {};
 
   (App.S.sankalpas || [])
@@ -22678,16 +22678,16 @@ function deductOtherJap28() {
   const dateEl = document.getElementById("deductOther28Date");
   const inEl = document.getElementById("deductOther28In");
   const date = dateEl ? dateEl.value : "";
-  const n = parseInt(inEl ? inEl.value : 0) || 0;
+  const n = +(Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28) / 28).toFixed(2), names = Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28);
   if (!date) {
     toast("Pick a date first");
     return;
   }
-  if (n < 1) {
+  if (names < 1) {
     toast("Enter number of cycles");
     return;
   }
-  const taps = n * 28;
+  const taps = names;
   const cur = (App.S.h28 || {})[date] || 0;
   if (taps > cur) {
     toast("Cannot deduct more than that day's count");
@@ -22753,12 +22753,12 @@ function deductOtherJap28() {
 // ── Before This App (Lifetime) — cycles chanted before installing the app ──
 function addPrevJap28() {
   const inEl = document.getElementById("prevJap28In");
-  const n = parseInt(inEl ? inEl.value : 0) || 0;
-  if (n < 1) {
+  const n = +(Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28) / 28).toFixed(2), names = Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28);
+  if (names < 1) {
     toast("Enter number of cycles");
     return;
   }
-  const taps = n * 28;
+  const taps = names;
   if (!App.S.h28) App.S.h28 = {};
 
   (App.S.sankalpas || [])
@@ -22795,12 +22795,12 @@ function addPrevJap28() {
 // ── Name Jap — Lifetime deduction (bookkeeping offset, doesn't touch h28 or wishes) ──
 function addNameJapDeduct28() {
   const inEl = document.getElementById("nameJapDeduct28In");
-  const n = parseInt(inEl ? inEl.value : 0) || 0;
-  if (n < 1) {
+  const n = +(Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28) / 28).toFixed(2), names = Math.round((parseFloat(inEl ? inEl.value : 0) || 0) * 28);
+  if (names < 1) {
     toast("Enter number of cycles");
     return;
   }
-  App.S.nameJapDeduct28 = (App.S.nameJapDeduct28 || 0) + n * 28;
+  App.S.nameJapDeduct28 = (App.S.nameJapDeduct28 || 0) + names;
   if (inEl) inEl.value = "";
   const pr = document.getElementById("nameJapDeduct28Preview");
   if (pr) pr.textContent = "—";
@@ -43138,7 +43138,7 @@ const AudioAdj = (function () {
     if (!(n > 0)) { toast("Please enter a number > 0"); return false; }
     if (!tk) { toast("Please select a date"); return false; }
     if (audioBusy()) { toast("Please turn off the audio chant first 🙏"); return false; }
-    const amt = n * c.mul, T = c.total(S), A = c.audio(S);
+    const amt = Math.round(n * c.mul), T = c.total(S), A = c.audio(S);
     const curA = A[tk] || 0;
     if (sign === "deduct" && amt > curA) {
       toast("Cannot deduct more than that day's audio count (" + (c.mul === 28 ? Math.floor(curA / 28) + " cycles" : curA) + ")");
@@ -43179,7 +43179,7 @@ const AudioAdj = (function () {
     if (!c) return false;
     if (!(n > 0)) { toast("Please enter a number > 0"); return false; }
     if (audioBusy()) { toast("Please turn off the audio chant first 🙏"); return false; }
-    const amt = n * c.mul, T = c.total(S), A = c.audio(S);
+    const amt = Math.round(n * c.mul), T = c.total(S), A = c.audio(S);
     if (sign === "deduct") {
       const have = lifeAudio(key);
       if (amt > have) { toast("Cannot deduct more than the before-this-app audio (" + (c.mul === 28 ? Math.floor(have / 28) + " cycles" : have) + ")"); return false; }
@@ -43288,24 +43288,24 @@ const AudioAdj = (function () {
     lifeAudio: lifeAudio,
     goT: function (key, idp, sign) {
       const nEl = $(idp + "TIn");
-      if (apply(key, sign, parseInt(nEl && nEl.value) || 0, today())) { if (nEl) nEl.value = ""; api.pv(key, idp); }
+      if (apply(key, sign, parseFloat(nEl && nEl.value) || 0, today())) { if (nEl) nEl.value = ""; api.pv(key, idp); }
     },
     goL: function (key, idp, sign) {
       const nEl = $(idp + "LIn");
-      if (applyLife(key, sign, parseInt(nEl && nEl.value) || 0)) { if (nEl) nEl.value = ""; api.pv(key, idp); }
+      if (applyLife(key, sign, parseFloat(nEl && nEl.value) || 0)) { if (nEl) nEl.value = ""; api.pv(key, idp); }
     },
     pv: function (key, idp) {
       api.preview(key, idp);
       const c = CFG[key], S = App.S;
       if (!c) return;
       const show = function (v) { return c.mul === 28 ? Math.floor(v / 28) + " cycles (" + fmt(v) + " names)" : fmt(v); };
-      const tCur = $(idp + "TCur"), tPv = $(idp + "TPrev"), tn = (parseInt(($(idp + "TIn") || {}).value) || 0) * c.mul;
+      const tCur = $(idp + "TCur"), tPv = $(idp + "TPrev"), tn = (parseFloat(($(idp + "TIn") || {}).value) || 0) * c.mul;
       if (tCur && tPv) {
         const cur = c.audio(S)[today()] || 0;
         tCur.textContent = "Today's audio: " + show(cur) + " · time " + fmtT(dayTime(key, today()));
         tPv.textContent = tn > 0 ? ("+ " + show(cur + tn) + "  /  − " + (tn > cur ? "not possible" : show(cur - tn)) + "  ·  time ±" + fmtT(secsOf(c, tn))) : "—";
       }
-      const lCur = $(idp + "LCur"), lPv = $(idp + "LPrev"), ln = (parseInt(($(idp + "LIn") || {}).value) || 0) * c.mul;
+      const lCur = $(idp + "LCur"), lPv = $(idp + "LPrev"), ln = (parseFloat(($(idp + "LIn") || {}).value) || 0) * c.mul;
       if (lCur && lPv) {
         const lc = lifeAudio(key);
         lCur.textContent = show(lc);
@@ -43314,7 +43314,7 @@ const AudioAdj = (function () {
     },
     go: function (key, idp, sign) {
       const dEl = $(idp + "Date"), nEl = $(idp + "In");
-      const n = parseInt(nEl && nEl.value) || 0;
+      const n = parseFloat(nEl && nEl.value) || 0;
       if (apply(key, sign, n, dEl && dEl.value)) { if (nEl) nEl.value = ""; api.preview(key, idp); }
     },
     preview: function (key, idp) {
@@ -43323,7 +43323,7 @@ const AudioAdj = (function () {
       const curEl = $(idp + "Cur"), pvEl = $(idp + "Prev");
       if (!c || !curEl || !pvEl) return;
       const tk = (dEl && dEl.value) || today();
-      const cur = c.audio(S)[tk] || 0, n = (parseInt(nEl && nEl.value) || 0) * c.mul;
+      const cur = c.audio(S)[tk] || 0, n = (parseFloat(nEl && nEl.value) || 0) * c.mul;
       const show = function (v) { return c.mul === 28 ? Math.floor(v / 28) + " cycles (" + fmt(v) + " names)" : fmt(v); };
       curEl.textContent = "Audio count that day: " + show(cur) + " · time " + fmtT(dayTime(key, tk));
       const tm = n > 0 ? "  ·  time ±" + fmtT(secsOf(c, n)) : "";
@@ -45976,4 +45976,47 @@ function rjMaybeAskReview() {
   if (card && _lcIsNative()) card.style.display = "";
   setTimeout(rjMaybeAskReview, 8000);
   setInterval(rjMaybeAskReview, 5000);
+})();
+
+// ── Add / Deduct: a second box to enter malas (jap) or names (28 Names) ──
+(function () {
+  const JAP = ["manualJapIn", "addJapOtherIn", "prevJapIn", "deductTodayIn", "deductOtherIn", "nameJapDeductIn"];
+  const N28 = ["sp28CycleVal", "addJapOther28In", "prevJap28In", "sp28CycleDedVal", "deductOther28In", "nameJapDeduct28In"];
+  function attach(main, is28) {
+    const row = main.closest(".fr");
+    if (main.dataset.alt || !row) return;
+    main.dataset.alt = "1";
+    const per = () => (is28 ? 1 / 28 : (App.S.ms || 108));   // main units in one alt unit
+    const box = document.createElement("div"), alt = document.createElement("input"), unit = document.createElement("span");
+    box.className = "fr"; alt.className = "fi"; alt.type = "number"; alt.min = "0";
+    alt.placeholder = is28 ? "or number of names" : "or number of malas";
+    unit.className = "fu"; unit.textContent = is28 ? "names" : "mala";
+    box.append(alt, unit);
+    row.after(box);
+    let own = false;
+    alt.addEventListener("input", () => {
+      const v = parseFloat(alt.value);
+      main.value = v > 0 ? (is28 ? v / 28 : Math.round(v * per())) : "";
+      own = true; main.dispatchEvent(new Event("input", { bubbles: true })); own = false;
+    });
+    const back = () => {
+      if (own) return;
+      const v = parseFloat(main.value);
+      alt.value = v > 0 ? +(v / per()).toFixed(2) : "";
+    };
+    main.addEventListener("input", back);
+    // the app empties the main box after saving: empty this one too
+    setInterval(() => { if (!main.value && alt.value && document.activeElement !== alt) alt.value = ""; }, 500);
+  }
+  function scan() {
+    if (typeof App === "undefined" || !App.S) return;
+    JAP.forEach((id) => { const e = document.getElementById(id); if (e) attach(e, false); });
+    N28.forEach((id) => { const e = document.getElementById(id); if (e) attach(e, true); });
+    // Audio Mode boxes are built on the fly
+    document.querySelectorAll('#audioAdjBody input[type="number"][id$="In"]').forEach((e) => {
+      const u = e.parentNode.querySelector(".fu");
+      if (u) attach(e, /cycle/i.test(u.textContent));
+    });
+  }
+  setInterval(scan, 1000);
 })();

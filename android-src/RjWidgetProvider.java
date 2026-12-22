@@ -156,13 +156,13 @@ public class RjWidgetProvider extends AppWidgetProvider {
             float w = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
             float h = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
             if (w <= 0 || h <= 0) { w = 300; h = 200; }
-            // draw at the widget's own shape so the panel fills the space the launcher gives it
-            int tall = Math.max(564, Math.min(900, Math.round(900 * h / w)));
-            float dy = (tall - 564) / 2f - 30;
+            // fixed compact shape; fitCenter leaves the wallpaper visible around the panel
+            int tall = 564;
+            float dy = -30;
             v.setImageViewBitmap(R.id.rj_art, draw(c, tall));
             float k = Math.min(w / 900f, h / tall), x = (w - 900 * k) / 2, y = (h - tall * k) / 2 + dy * k;
-            v.setViewPadding(R.id.rj_modebox, Math.round((x + 700 * k) * den), Math.round((y + 138 * k) * den),
-                    Math.round((w - x - 884 * k) * den), Math.round((h - y - 234 * k) * den));
+            v.setViewPadding(R.id.rj_modebox, Math.round((x + 700 * k) * den), Math.round((y + 162 * k) * den),
+                    Math.round((w - x - 884 * k) * den), Math.round((h - y - 258 * k) * den));
             m.updateAppWidget(id, v);
         }
     }
@@ -178,11 +178,11 @@ public class RjWidgetProvider extends AppWidgetProvider {
 
     static void box(Canvas g, Paint p, float l, float t, float r, float b, float rad) {
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0x660B1330);
+        p.setColor(0x2D0B1330);
         g.drawRoundRect(new RectF(l, t, r, b), rad, rad, p);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(3);
-        p.setColor(0x99FFFFFF);
+        p.setStrokeWidth(1.5f);
+        p.setColor(0x50FFFFFF);
         g.drawRoundRect(new RectF(l, t, r, b), rad, rad, p);
     }
 
@@ -208,18 +208,25 @@ public class RjWidgetProvider extends AppWidgetProvider {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.SERIF);
-        box(g, p, 3, 3, 897, tall - 3, 60);
+        RectF panel = new RectF(3, 36, 897, 558);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x1E0B1330);
+        g.drawRoundRect(panel, 60, 60, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.5f);
+        p.setColor(0x46FFFFFF);
+        g.drawRoundRect(panel, 60, 60, p);
         g.translate(0, (tall - 564) / 2f - 30);   // centre the contents in the panel
         Bitmap fe = BitmapFactory.decodeResource(c.getResources(), R.drawable.rj_feather);
-        if (fe != null) g.drawBitmap(fe, null, new RectF(14, 62, 14 + 470f * fe.getWidth() / fe.getHeight(), 532), p);
+        if (fe != null) g.drawBitmap(fe, null, new RectF(16, 74, 16 + 462f * fe.getWidth() / fe.getHeight(), 536), p);
 
         // outer ring: daily target
         float cx = 450, cy = 300;
-        RectF ring = new RectF(cx - 228, cy - 228, cx + 228, cy + 228);
-        oval(g, p, cx, cy, 214, 214, 0x88101A3C);
+        RectF ring = new RectF(cx - 231, cy - 231, cx + 231, cy + 231);
+        oval(g, p, cx, cy, 222, 222, 0x55101A3C);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(18);
-        p.setColor(0x66FFFFFF);
+        p.setStrokeWidth(6);
+        p.setColor(0x46FFFFFF);
         g.drawOval(ring, p);
         if (target > 0) {
             p.setColor(GOLD);
@@ -241,19 +248,19 @@ public class RjWidgetProvider extends AppWidgetProvider {
             double a = -Math.PI / 2 + 2 * Math.PI * (cw ? i + 1 : -(i + 1)) / 109;
             float x = cx + 190 * (float) Math.cos(a), y = cy + 190 * (float) Math.sin(a);
             boolean on = i < filled, last = i >= 100;
-            oval(g, p, x, y, 5.4f, 5.4f, last ? (on ? 0xFFFFE680 : 0xFFB8962E) : (on ? 0xFFFFC94A : 0xFF8A5A2B));
+            oval(g, p, x, y, 4.6f, 4.6f, on ? (last ? 0xFFFFE680 : 0xFFFFC94A) : (last ? 0x8CFFD35A : 0x6EFFE6BE));
         }
-        oval(g, p, cx, cy - 190, 17, 17, 0xFFB9722F);
-        oval(g, p, cx, cy - 211, 6, 8, GOLD);
+        oval(g, p, cx, cy - 190, 15, 15, 0xFFB9722F);
+        oval(g, p, cx, cy - 210, 5, 7, GOLD);
 
         text(g, p, "Today\u2019s Jap", cx, 232, 40, Color.WHITE);
         text(g, p, String.valueOf(today), cx, 332, today > 99999 ? 76 : 100, GOLD);
         text(g, p, (bt / ms) + " mala", cx, 384, 32, Color.WHITE);
 
-        box(g, p, 710, 62, 874, 134, 36);
-        text(g, p, target > 0 ? (today * 100 / target) + "%" : "\u2013", 792, 113, 46, GOLD);
-        box(g, p, 746, 150, 838, 222, 36);
-        text(g, p, md.optString("letter", "R"), 792, 199, 36, Color.WHITE);
+        box(g, p, 710, 88, 874, 160, 36);
+        text(g, p, target > 0 ? (today * 100 / target) + "%" : "\u2013", 792, 139, 40, GOLD);
+        box(g, p, 746, 174, 838, 246, 36);
+        text(g, p, md.optString("letter", "R"), 792, 223, 36, Color.WHITE);
 
         Bitmap kk = BitmapFactory.decodeResource(c.getResources(), R.drawable.rj_kk_icon);
         if (kk != null) {
@@ -264,7 +271,7 @@ public class RjWidgetProvider extends AppWidgetProvider {
             }
             if (r > l && bm > tp) {
                 float k = Math.min(186f / (r - l), 320f / (bm - tp)), dw = (r - l) * k, dh = (bm - tp) * k;
-                float left = 787 - dw / 2, top = 400 - dh / 2;
+                float left = 787 - dw / 2, top = 588 - dh;   // bottom level with the Lifetime pill
                 p.setFilterBitmap(true);
                 g.drawBitmap(kk, new Rect(l, tp, r, bm), new RectF(left, top, left + dw, top + dh), p);
             }

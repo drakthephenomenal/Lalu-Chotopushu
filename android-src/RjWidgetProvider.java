@@ -140,13 +140,11 @@ public class RjWidgetProvider extends AppWidgetProvider {
 
     static void refresh(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        Bitmap art = draw(c);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         float den = c.getResources().getDisplayMetrics().density;
         for (int id : m.getAppWidgetIds(new ComponentName(c, RjWidgetProvider.class))) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.rj_widget);
-            v.setImageViewBitmap(R.id.rj_art, art);
             v.setOnClickPendingIntent(R.id.rj_root, PendingIntent.getActivity(c, 0, open, flags));
             Intent t = new Intent(c, RjWidgetProvider.class).setAction(TAP);
             v.setOnClickPendingIntent(R.id.rj_tap, PendingIntent.getBroadcast(c, 1, t, flags));
@@ -158,7 +156,11 @@ public class RjWidgetProvider extends AppWidgetProvider {
             float w = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
             float h = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
             if (w <= 0 || h <= 0) { w = 300; h = 200; }
-            float k = Math.min(w / 900f, h / 600f), x = (w - 900 * k) / 2, y = (h - 600 * k) / 2;
+            // draw at the widget's own shape so the panel fills the space the launcher gives it
+            int tall = Math.max(564, Math.min(900, Math.round(900 * h / w)));
+            float dy = (tall - 564) / 2f - 30;
+            v.setImageViewBitmap(R.id.rj_art, draw(c, tall));
+            float k = Math.min(w / 900f, h / tall), x = (w - 900 * k) / 2, y = (h - tall * k) / 2 + dy * k;
             v.setViewPadding(R.id.rj_modebox, Math.round((x + 700 * k) * den), Math.round((y + 138 * k) * den),
                     Math.round((w - x - 884 * k) * den), Math.round((h - y - 234 * k) * den));
             m.updateAppWidget(id, v);
@@ -190,7 +192,7 @@ public class RjWidgetProvider extends AppWidgetProvider {
         g.drawOval(new RectF(x - rx, y - ry, x + rx, y + ry), p);
     }
 
-    static Bitmap draw(Context c) {
+    static Bitmap draw(Context c, int tall) {
         JSONObject d = json(c, "data"), pend = json(c, "pending");
         String now = day();
         long today = now.equals(d.optString("date")) ? d.optLong("today") : 0, total = d.optLong("total");
@@ -201,12 +203,13 @@ public class RjWidgetProvider extends AppWidgetProvider {
         }
         long target = d.optLong("target");
 
-        Bitmap bmp = Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888);
+        Bitmap bmp = Bitmap.createBitmap(900, tall, Bitmap.Config.ARGB_8888);
         Canvas g = new Canvas(bmp);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.SERIF);
-        box(g, p, 8, 30, 892, 594, 60);
+        box(g, p, 3, 3, 897, tall - 3, 60);
+        g.translate(0, (tall - 564) / 2f - 30);   // centre the contents in the panel
         Bitmap fe = BitmapFactory.decodeResource(c.getResources(), R.drawable.rj_feather);
         if (fe != null) g.drawBitmap(fe, null, new RectF(14, 62, 14 + 470f * fe.getWidth() / fe.getHeight(), 532), p);
 

@@ -280,12 +280,12 @@ public class RjWidgetProvider extends AppWidgetProvider {
             }
         }
 
-        box(g, p, 196, 530, 540, 588, 29);
+        box(g, p, 252, 530, 648, 588, 29);
         String all = "Lifetime: " + total;
         p.setTextSize(36);
-        text(g, p, all, 368, 571, Math.min(36f, 36f * 320 / p.measureText(all)), Color.WHITE);
-        box(g, p, 548, 530, 690, 588, 29);
-        text(g, p, lt > 0 ? Math.round(life * 100.0 / lt) + "%" : "\u2013", 619, 572, 38, GOLD);
+        text(g, p, all, cx, 571, Math.min(36f, 36f * 370 / p.measureText(all)), Color.WHITE);
+        box(g, p, 26, 530, 190, 588, 29);   // bottom-left corner
+        text(g, p, lt > 0 ? Math.round(life * 100.0 / lt) + "%" : "\u2013", 108, 572, 38, GOLD);
         return bmp;
     }
 }

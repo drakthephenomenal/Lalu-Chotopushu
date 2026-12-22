@@ -29,8 +29,8 @@
       },
       play: () => { if (!_hcjPlaying) _hcjTogglePlay(); },
       pause: () => { if (_hcjPlaying) _hcjPauseAudio(); },
-      next: () => _hcjMSStep(1),
-      prev: () => _hcjMSStep(-1),
+      next: () => (_verses.length > 1 ? _hcjMSStep(1) : (_hcjAudio.currentTime += 10)),   // single track: skip 10 s
+      prev: () => (_verses.length > 1 ? _hcjMSStep(-1) : (_hcjAudio.currentTime = Math.max(0, _hcjAudio.currentTime - 10))),
       seek: (s) => { _hcjAudio.currentTime = s; },
     },
     { // pad (Seva) player

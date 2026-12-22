@@ -35,6 +35,7 @@
     if (n.indexOf("Hey_Virat") === 0) return "hvp";
     return n.split(/[_.]/)[0];
   };
+  window.rjAudioId = idOf;
   const ALL = Object.keys(FILES);
   const filesFor = (ids) => ALL.filter((k) => ids.indexOf(idOf(k)) >= 0);
   const mb = (list) => Math.ceil(list.reduce((s, k) => s + FILES[k], 0) / 1048576);

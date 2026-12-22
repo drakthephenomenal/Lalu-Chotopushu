@@ -25,7 +25,7 @@
         const t = document.getElementById("lmTitle");
         const title = (t && t.textContent.trim()) || (last && last.title) || APP;
         return { title: title, subtitle: _hcjAudioIdx >= 0 && _verses.length > 1 ? (_hcjAudioIdx + 1) + " / " + _verses.length : APP,
-          position: num(_hcjAudio.currentTime), duration: num(_hcjAudio.duration), canSkip: true, canSeek: true };
+          position: num(_hcjAudio.currentTime), duration: num(_hcjAudio.duration), canSkip: true, canSeek: true, file: fileOf(_hcjAudio.currentSrc) };
       },
       play: () => { if (!_hcjPlaying) _hcjTogglePlay(); },
       pause: () => { if (_hcjPlaying) _hcjPauseAudio(); },
@@ -71,12 +71,30 @@
     last.title = i.title;
     const state = Object.assign({ position: 0, duration: 0, canSkip: false, canSeek: false }, i, { playing: playing });
     // Android moves the seek bar itself; only resend on a real change or a jump.
-    const key = [state.title, state.subtitle, playing, Math.round(state.duration), state.canSkip].join("|");
+    const key = [state.title, state.subtitle, playing, Math.round(state.duration), state.canSkip, state.file].join("|");
     const expected = sentPos + (playing ? (Date.now() - sentAt) / 1000 : 0);
     if (key === sent && Math.abs(state.position - expected) < 2.5) return;
     sent = key; sentPos = state.position; sentAt = Date.now(); shown = true;
     P.start(state).catch(() => { sent = ""; });
   }
+
+  // All packaged S&V audio, grouped per stotram and voice, for the home-screen widget.
+  function catalog() {
+    const map = {};
+    Object.keys(window.RJ_AUDIO || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach((k) => {
+      const id = window.rjAudioId(k), group = k.replace(/_(\d+|c)\.mp3$/, "").replace(/\.mp3$/, "");
+      const st = safe(() => STLIST.find((s) => s.id === id), null);
+      const tail = group.split("/").pop(), voice = /alt|ankit|shuvam/i.exec(tail);
+      const name = (st && (App.S.naamLang === "bn" ? st.name : st.nameHi || st.name)) || tail;
+      (map[group] = map[group] || { id: id, title: name + (voice ? " (" + voice[0] + ")" : ""), files: [] }).files.push(k);
+    });
+    const list = Object.values(map);
+    if (list.length) P.catalog({ json: JSON.stringify(list) }).catch(() => {});
+  }
+  setTimeout(catalog, 4000);
+  // path of the clip being played, so the widget can carry on if the app is closed
+  const fileOf = (u) => decodeURIComponent(String(u || "").split("?")[0])
+    .replace(/^.*\/offline\//, "").replace(/^https?:\/\/[^/]+\//, "");
 
   // The app's old start/stop hook now just refreshes the player.
   window._rjKeepAlive = () => setTimeout(sync, 300);

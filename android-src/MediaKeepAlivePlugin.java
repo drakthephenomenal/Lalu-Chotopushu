@@ -15,6 +15,13 @@ public class MediaKeepAlivePlugin extends Plugin {
     private static MediaKeepAlivePlugin instance;
 
     @Override public void load() { instance = this; }
+    @Override protected void handleOnDestroy() { if (instance == this) instance = null; }
+
+    @PluginMethod
+    public void catalog(PluginCall call) {
+        RjPlayerWidget.saveCatalog(getContext(), call.getString("json", "[]"));
+        call.resolve();
+    }
 
     static void emit(String action, long positionMs) {
         if (instance == null) return;
@@ -33,6 +40,8 @@ public class MediaKeepAlivePlugin extends Plugin {
                 MediaKeepAliveService.nat = false;
             }
             MediaKeepAliveService.fromApp = true;
+            MediaKeepAliveService.appFile = call.getString("file", "");
+            MediaKeepAliveService.sentAt = android.os.SystemClock.elapsedRealtime();
             MediaKeepAliveService.title = call.getString("title", "RadhaNaam SudhaRasam");
             MediaKeepAliveService.subtitle = call.getString("subtitle", "RadhaNaam SudhaRasam");
             MediaKeepAliveService.playing = Boolean.TRUE.equals(call.getBoolean("playing", true));

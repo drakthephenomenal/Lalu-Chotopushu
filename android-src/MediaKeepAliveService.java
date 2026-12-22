@@ -41,6 +41,9 @@ public class MediaKeepAliveService extends Service {
     static boolean fromApp = false, playing = false, canSkip = false, canSeek = false;
     static long position = 0, duration = 0;
 
+    static String appFile = "";
+    static long sentAt = 0;
+    private int resumeAt = 0;
     private PowerManager.WakeLock wl;
     private MediaSession session;
     private Bitmap art;
@@ -85,14 +88,19 @@ public class MediaKeepAliveService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         publish();   // must call startForeground quickly after every start
         String a = intent != null ? intent.getAction() : null;
+        if (a != null && a.startsWith("rj.w.") && fromApp) {   // widget controls the app's player
+            String w = a.substring(5);
+            if (w.equals("back") || w.equals("fwd")) MediaKeepAlivePlugin.emit("seek", now() + (w.equals("fwd") ? 10000 : -10000));
+            else MediaKeepAlivePlugin.emit(w, 0);
+            return START_NOT_STICKY;
+        }
         if (a != null && a.startsWith("rj.w.")) {
             String w = a.substring(5);
             if (w.equals("play")) natPlay();
             else if (nat && w.equals("pause")) natPause();
             else if (nat && (w.equals("next") || w.equals("prev"))) natGo(w.equals("next") ? 1 : -1);
             else if (nat && (w.equals("back") || w.equals("fwd"))) natSeek((int) position + (w.equals("fwd") ? 10000 : -10000));
-            else if (!nat && !fromApp) stopSelf();
-            else if (!nat && w.equals("pause")) MediaKeepAlivePlugin.emit("pause", 0);
+            else if (!nat) stopSelf();
             return START_NOT_STICKY;
         }
         if (a != null && a.startsWith(ACTION)) {
@@ -100,6 +108,23 @@ public class MediaKeepAliveService extends Service {
             if ("close".equals(cmd)) close(); else send(cmd, 0);
         }
         return START_NOT_STICKY;
+    }
+
+    static long now() {
+        if (!fromApp || !playing) return position;
+        long t = position + android.os.SystemClock.elapsedRealtime() - sentAt;
+        return duration > 0 ? Math.min(t, duration) : t;
+    }
+
+    /** App swiped away: the service takes over the same clip at the same place. */
+    @Override
+    public void onTaskRemoved(Intent root) {
+        if (!fromApp || !RjPlayerWidget.find(this, appFile)) { if (fromApp) stopSelf(); return; }
+        boolean was = playing;
+        resumeAt = (int) now();
+        nat = true; fromApp = false;
+        natPlay();
+        if (!was) natPause();
     }
 
     private void send(String cmd, long pos) {
@@ -115,13 +140,14 @@ public class MediaKeepAliveService extends Service {
     private boolean ready;
     private final Handler tick = new Handler(Looper.getMainLooper());
     private final Runnable beat = new Runnable() { public void run() {
+        if (fromApp && playing) { RjPlayerWidget.refresh(MediaKeepAliveService.this); tick.postDelayed(this, 1000); return; }
         if (mp == null || !ready || !playing) return;
         position = mp.getCurrentPosition();
         RjPlayerWidget.refresh(MediaKeepAliveService.this);
         tick.postDelayed(this, 1000);
     } };
 
-    private void show() { publish(); RjPlayerWidget.refresh(this); tick.removeCallbacks(beat); tick.postDelayed(beat, 1000); }
+    private void show() { publish(); }
 
     private void natPlay() {
         if (!nat) MediaKeepAlivePlugin.emit("pause", 0);   // stop whatever the app is playing
@@ -134,14 +160,14 @@ public class MediaKeepAliveService extends Service {
         loaded = file; position = 0; duration = 0;
         mp = new MediaPlayer();
         try {
-            File saved = new File(getFilesDir(), "offline/audio/" + file);   // downloaded in the app
+            File saved = new File(getFilesDir(), "offline/" + file);   // downloaded in the app
             if (saved.exists()) mp.setDataSource(saved.getPath());
-            else try (AssetFileDescriptor f = getAssets().openFd("public/audio/" + file)) {
+            else try (AssetFileDescriptor f = getAssets().openFd("public/" + file)) {
                 mp.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength());
             } catch (java.io.IOException notPacked) {
-                mp.setDataSource("https://radharadharadha.vercel.app/audio/" + file);
+                mp.setDataSource("https://radharadharadha.vercel.app/" + android.net.Uri.encode(file, "/"));
             }
-            mp.setOnPreparedListener(m -> { ready = true; duration = m.getDuration(); if (playing) m.start(); show(); });
+            mp.setOnPreparedListener(m -> { ready = true; duration = m.getDuration(); if (resumeAt > 0) { m.seekTo(resumeAt); position = resumeAt; resumeAt = 0; } if (playing) m.start(); show(); });
             mp.setOnCompletionListener(m -> {
                 if (RjPlayerWidget.on(this, "loop")) { m.start(); show(); }
                 else if (RjPlayerWidget.on(this, "cont") && RjPlayerWidget.num(this) < RjPlayerWidget.count(this)) natGo(1);
@@ -220,6 +246,8 @@ public class MediaKeepAliveService extends Service {
     }
 
     void publish() {
+        RjPlayerWidget.refresh(this);
+        tick.removeCallbacks(beat); tick.postDelayed(beat, 1000);
         MediaMetadata.Builder md = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)

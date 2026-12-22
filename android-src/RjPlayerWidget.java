@@ -5,27 +5,58 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.*;
 import android.widget.RemoteViews;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** Always-visible player widget. ▲ / ▼ around the name pick the granth. */
 public class RjPlayerWidget extends AppWidgetProvider {
-    // label, file prefix, number of tracks, second voice prefix, tracks in that voice
-    private static final Object[][] LIST = {
-        {"HCJ", "hcj", 84, "hcj_ankit", 40}, {"RSN", "rsn", 270, "", 0}, {"GMS", "gms", 33, "gms_alt", 32},
-        {"NKC", "nkc", 22, "", 0}, {"RKS", "rks", 19, "", 0}, {"VS2", "vs2", 15, "", 0},
-        {"BSS", "bss", 11, "", 0}, {"SPS", "sps", 11, "", 0}, {"YMS", "yms", 9, "", 0}};
-
     private static SharedPreferences p(Context c) { return c.getSharedPreferences("rj_player", Context.MODE_PRIVATE); }
-    private static Object[] book(Context c) { return LIST[p(c).getInt("book", 0) % LIST.length]; }
-    static String label(Context c) { return (String) book(c)[0]; }
-    private static boolean alt(Context c) { return on(c, "alt") && (int) book(c)[4] > 0; }
-    static int count(Context c) { return (int) book(c)[alt(c) ? 4 : 2]; }
-    static int num(Context c) { return Math.min(count(c), p(c).getInt("n_" + label(c), 1)); }
-    static String file(Context c) { return (String) book(c)[alt(c) ? 3 : 1] + "_" + num(c) + ".mp3"; }
+    private static String cachedText = "";
+    private static JSONArray cached = new JSONArray();
+
+    static void saveCatalog(Context c, String json) { p(c).edit().putString("cat", json).apply(); refresh(c); }
+    static JSONArray list(Context c) {
+        String t = p(c).getString("cat", "[]");
+        if (!t.equals(cachedText)) { try { cached = new JSONArray(t); cachedText = t; } catch (Exception e) { } }
+        return cached;
+    }
+    private static int at(Context c) { return Math.floorMod(p(c).getInt("book", defaultBook(c)), Math.max(1, list(c).length())); }
+    private static int defaultBook(Context c) {
+        for (int i = 0; i < list(c).length(); i++) if (list(c).optJSONObject(i).optString("id").equals("hcj")) return i;
+        return 0;
+    }
+    private static JSONObject book(Context c) { JSONObject o = list(c).optJSONObject(at(c)); return o != null ? o : new JSONObject(); }
+    private static JSONArray files(Context c) { JSONArray a = book(c).optJSONArray("files"); return a != null ? a : new JSONArray(); }
+    static String label(Context c) { return book(c).optString("title", "Open the app once"); }
+    private static String key(Context c) { return "n_" + files(c).optString(0); }
+    static int count(Context c) { return Math.max(1, files(c).length()); }
+    static int num(Context c) { return Math.min(count(c), p(c).getInt(key(c), 1)); }
+    static String file(Context c) { return files(c).optString(num(c) - 1); }
+    static void pick(Context c, int i) { p(c).edit().putInt("book", i).apply(); }
+
+    /** Point the widget at the clip the app was playing. */
+    static boolean find(Context c, String file) {
+        for (int i = 0; i < list(c).length(); i++) {
+            JSONArray f = list(c).optJSONObject(i).optJSONArray("files");
+            for (int j = 0; f != null && j < f.length(); j++)
+                if (f.optString(j).equals(file)) { pick(c, i); p(c).edit().putInt(key(c), j + 1).apply(); return true; }
+        }
+        return false;
+    }
+
+    /** Next voice of the same stotram. */
+    private static void voice(Context c) {
+        String id = book(c).optString("id");
+        for (int k = 1, i = at(c); k < list(c).length(); k++) {
+            int j = (i + k) % list(c).length();
+            if (list(c).optJSONObject(j).optString("id").equals(id)) { pick(c, j); return; }
+        }
+    }
     static boolean on(Context c, String key) { return p(c).getBoolean(key, key.equals("cont")); }
 
     static void step(Context c, int by) {
         int n = Math.floorMod(num(c) - 1 + by, count(c)) + 1;
-        p(c).edit().putInt("n_" + label(c), n).apply();
+        p(c).edit().putInt(key(c), n).apply();
     }
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
@@ -35,11 +66,11 @@ public class RjPlayerWidget extends AppWidgetProvider {
         String a = i.getAction();
         if (a == null || !a.startsWith("rj.p.")) { super.onReceive(c, i); return; }
         String k = a.substring(5);
-        if (k.startsWith("book")) p(c).edit().putInt("book",
-                Math.floorMod(p(c).getInt("book", 0) + (k.equals("book_up") ? -1 : 1), LIST.length)).apply();
+        if (k.startsWith("book")) pick(c, Math.floorMod(at(c) + (k.equals("book_up") ? -1 : 1), Math.max(1, list(c).length())));
         else if (k.equals("step_next")) step(c, 1);
         else if (k.equals("step_prev")) step(c, -1);
-        else p(c).edit().putBoolean(k, !on(c, k)).apply();   // loop, cont, alt
+        else if (k.equals("alt")) voice(c);
+        else p(c).edit().putBoolean(k, !on(c, k)).apply();   // loop, cont
         refresh(c);
     }
 
@@ -58,17 +89,18 @@ public class RjPlayerWidget extends AppWidgetProvider {
     private static String time(long ms) { return (ms / 60000) + ":" + String.format(java.util.Locale.US, "%02d", ms / 1000 % 60); }
 
     static void refresh(Context c) {
-        boolean nat = MediaKeepAliveService.nat;
-        long pos = nat ? MediaKeepAliveService.position : 0, dur = nat ? MediaKeepAliveService.duration : 0;
+        boolean nat = MediaKeepAliveService.nat, app = MediaKeepAliveService.fromApp;
+        long pos = nat || app ? MediaKeepAliveService.now() : 0, dur = nat || app ? MediaKeepAliveService.duration : 0;
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.rj_player_widget);
         v.setTextViewText(R.id.p_cur, time(pos));
         v.setTextViewText(R.id.p_dur, time(dur));
         v.setProgressBar(R.id.p_bar, 1000, dur > 0 ? (int) (pos * 1000 / dur) : 0, false);
-        v.setTextViewText(R.id.p_book, label(c));
-        v.setTextViewText(R.id.p_voice, alt(c) ? "Ankit/Alt" : "Original");
+        v.setTextViewText(R.id.p_title, app ? MediaKeepAliveService.title : label(c));
+        v.setTextViewText(R.id.p_book, "≡");
+        v.setTextViewText(R.id.p_voice, "Voice");
         v.setTextViewText(R.id.p_num, String.valueOf(num(c)));
         v.setTextViewText(R.id.p_count, "/" + count(c));
-        lit(v, R.id.p_play, nat && MediaKeepAliveService.playing);
+        lit(v, R.id.p_play, (nat || app) && MediaKeepAliveService.playing);
         lit(v, R.id.p_loop, on(c, "loop"));
         lit(v, R.id.p_cont, on(c, "cont"));
         v.setOnClickPendingIntent(R.id.p_play, svc(c, "play"));
@@ -76,10 +108,13 @@ public class RjPlayerWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.p_cur, svc(c, "back"));
         v.setOnClickPendingIntent(R.id.p_dur, svc(c, "fwd"));
         // while playing, the arrows switch the track that is playing
-        v.setOnClickPendingIntent(R.id.p_prev, nat ? svc(c, "prev") : self(c, "step_prev"));
-        v.setOnClickPendingIntent(R.id.p_next, nat ? svc(c, "next") : self(c, "step_next"));
+        v.setOnClickPendingIntent(R.id.p_prev, nat || app ? svc(c, "prev") : self(c, "step_prev"));
+        v.setOnClickPendingIntent(R.id.p_next, nat || app ? svc(c, "next") : self(c, "step_next"));
         v.setOnClickPendingIntent(R.id.p_book_up, self(c, "book_up"));
         v.setOnClickPendingIntent(R.id.p_book_down, self(c, "book_down"));
+        v.setOnClickPendingIntent(R.id.p_book, PendingIntent.getActivity(c, 4,
+                new Intent(c, RjPadInput.class).setAction("list").setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.p_voice, self(c, "alt"));
         v.setOnClickPendingIntent(R.id.p_loop, self(c, "loop"));
         v.setOnClickPendingIntent(R.id.p_cont, self(c, "cont"));

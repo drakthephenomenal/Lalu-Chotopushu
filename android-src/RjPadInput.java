@@ -17,6 +17,17 @@ public class RjPadInput extends Activity {
         super.onCreate(b);
         // one theme for the popup and its text box, so the typed digits stay readable
         android.content.Context ui = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        if ("list".equals(getIntent().getAction())) {   // pick from every stotram with audio
+            org.json.JSONArray all = RjPlayerWidget.list(this);
+            String[] names = new String[all.length()];
+            for (int i = 0; i < names.length; i++) names[i] = all.optJSONObject(i).optString("title");
+            AlertDialog pick = new AlertDialog.Builder(ui).setTitle("S&V audio")
+                    .setItems(names, (x, i) -> { RjPlayerWidget.pick(this, i); RjPlayerWidget.refresh(this); })
+                    .create();
+            pick.setOnDismissListener(x -> finish());
+            pick.show();
+            return;
+        }
         final EditText in = new EditText(ui);
         in.setInputType(InputType.TYPE_CLASS_NUMBER);
         in.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});

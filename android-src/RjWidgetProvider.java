@@ -45,13 +45,64 @@ public class RjWidgetProvider extends AppWidgetProvider {
         prefs(c).edit().putString("pending", p.toString()).commit();
     }
 
+    static long[] pat(JSONObject d, String key) {
+        org.json.JSONArray a = d.optJSONArray(key);
+        if (a == null || a.length() == 0) return null;
+        long[] t = new long[a.length() + 1];
+        for (int i = 0; i < a.length(); i++) t[i + 1] = a.optLong(i);
+        return t;
+    }
+
+    static long beadNow(Context c) {
+        JSONObject d = json(c, "data"), pend = json(c, "pending");
+        long n = d.optString("date").equals(day()) ? d.optLong("bead") : 0;
+        n += pend.optLong(day() + "|" + d.optString("mode", "main"));
+        return n;
+    }
+
     @Override
     public void onReceive(Context c, Intent i) {
         if (!TAP.equals(i.getAction())) { super.onReceive(c, i); return; }
+        JSONObject d = json(c, "data");
+        long ms = Math.max(1, d.optLong("ms", 108));
         tap(c);
+        boolean mala = beadNow(c) % ms == 0;
         Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
-        if (v != null) v.vibrate(30);
+        long[] pt = pat(d, mala ? "malaPat" : "tapPat");
+        if (v != null && pt != null) v.vibrate(pt, -1);
+        if (mala && d.optBoolean("sound")) sound(c, d.optString("soundType"));
         refresh(c);
+    }
+
+    static void sound(final Context c, final String type) {
+        new Thread(new Runnable() { public void run() {
+            try {
+                if (type.equals("bell")) { bell(); return; }
+                android.content.res.AssetFileDescriptor f = c.getAssets().openFd("public/Panchojanno Shankya.mp3");
+                final android.media.MediaPlayer m = new android.media.MediaPlayer();
+                m.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength());
+                f.close();
+                m.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                    public void onCompletion(android.media.MediaPlayer x) { x.release(); } });
+                m.prepare(); m.start();
+            } catch (Exception e) { try { bell(); } catch (Exception e2) { } }
+        } }).start();
+    }
+
+    static void bell() {
+        int rate = 22050, n = rate * 2;
+        short[] s = new short[n];
+        double[] f = {523, 659, 784};
+        for (int i = 0; i < n; i++) {
+            double t = i / (double) rate, v = 0;
+            for (int k = 0; k < f.length; k++) v += Math.sin(2 * Math.PI * f[k] * t) * Math.exp(-t * (2 + k));
+            s[i] = (short) (v * 7000);
+        }
+        android.media.AudioTrack a = new android.media.AudioTrack(android.media.AudioManager.STREAM_MUSIC, rate,
+            android.media.AudioFormat.CHANNEL_OUT_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, n * 2,
+            android.media.AudioTrack.MODE_STATIC);
+        a.write(s, 0, n);
+        a.play();
     }
 
     @Override
@@ -93,33 +144,6 @@ public class RjWidgetProvider extends AppWidgetProvider {
         g.drawOval(new RectF(x - rx, y - ry, x + rx, y + ry), p);
     }
 
-    static void feather(Canvas g, Paint p) {
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(2);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < 46; i++) {
-            float y = 130 + i * 8, x = 112 + (float) Math.pow(i / 46.0, 3) * 100;
-            float len = 92 - i * 1.2f;
-            p.setColor(i % 2 == 0 ? 0xDD3E9B35 : 0xDD8DBB3A);
-            for (int side = -1; side <= 1; side += 2) {
-                Path b = new Path();
-                b.moveTo(x, y);
-                b.quadTo(x + side * len * 0.6f, y - 20, x + side * len, y - 75);
-                g.drawPath(b, p);
-            }
-        }
-        p.setStrokeWidth(5);
-        p.setColor(0xFFC9B458);
-        Path q = new Path();
-        q.moveTo(110, 170);
-        q.quadTo(100, 440, 225, 540);
-        g.drawPath(q, p);
-        oval(g, p, 112, 190, 72, 98, 0xEE2FA84F);
-        oval(g, p, 112, 196, 55, 76, 0xFFC98A32);
-        oval(g, p, 112, 208, 39, 49, 0xFF18B5D8);
-        oval(g, p, 112, 216, 26, 33, 0xFF14208C);
-    }
-
     static Bitmap draw(Context c) {
         JSONObject d = json(c, "data"), pend = json(c, "pending");
         String now = day();
@@ -137,7 +161,8 @@ public class RjWidgetProvider extends AppWidgetProvider {
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.SERIF);
         box(g, p, 8, 30, 892, 594, 60);
-        feather(g, p);
+        Bitmap fe = BitmapFactory.decodeResource(c.getResources(), R.drawable.rj_feather);
+        if (fe != null) g.drawBitmap(fe, null, new RectF(14, 62, 14 + 470f * fe.getWidth() / fe.getHeight(), 532), p);
 
         // outer ring: daily target
         float cx = 450, cy = 300;
@@ -152,19 +177,28 @@ public class RjWidgetProvider extends AppWidgetProvider {
             g.drawArc(ring, -90, Math.min(360f, today * 360f / target), false, p);
         }
 
-        // inner mala: 108 beads + sumeru at the top
-        long done = today % 108 == 0 && today > 0 ? 108 : today % 108;
-        for (int i = 1; i <= 108; i++) {
-            double a = -Math.PI / 2 + 2 * Math.PI * i / 109;
+        // inner mala, same as the app: 108 beads + sumeru; odd malas run clockwise from the right of the
+        // sumeru, even malas run anticlockwise from the left, and the last 8 beads are gold
+        long ms = Math.max(1, d.optLong("ms", 108));
+        long bt = d.optString("date").equals(now) ? d.optLong("bead") : 0;
+        bt += pend.optLong(now + "|" + d.optString("mode", "main"));
+        long inMala = bt % ms, idx = bt / ms;
+        boolean complete = inMala == 0 && bt > 0;
+        long eff = complete ? idx - 1 : idx;
+        boolean cw = eff % 2 == 0;
+        long filled = complete ? 108 : inMala * 108 / ms;
+        for (int i = 0; i < 108; i++) {
+            double a = -Math.PI / 2 + 2 * Math.PI * (cw ? i + 1 : -(i + 1)) / 109;
             float x = cx + 190 * (float) Math.cos(a), y = cy + 190 * (float) Math.sin(a);
-            oval(g, p, x, y, 5.4f, 5.4f, i <= done ? 0xFFFFC94A : 0xFF8A5A2B);
+            boolean on = i < filled, last = i >= 100;
+            oval(g, p, x, y, 5.4f, 5.4f, last ? (on ? 0xFFFFE680 : 0xFFB8962E) : (on ? 0xFFFFC94A : 0xFF8A5A2B));
         }
         oval(g, p, cx, cy - 190, 17, 17, 0xFFB9722F);
         oval(g, p, cx, cy - 211, 6, 8, GOLD);
 
         text(g, p, "Today\u2019s Jap", cx, 232, 40, Color.WHITE);
         text(g, p, String.valueOf(today), cx, 332, today > 99999 ? 76 : 100, GOLD);
-        text(g, p, (today / 108) + " mala", cx, 384, 32, Color.WHITE);
+        text(g, p, (bt / ms) + " mala", cx, 384, 32, Color.WHITE);
 
         box(g, p, 710, 62, 874, 134, 36);
         text(g, p, target > 0 ? (today * 100 / target) + "%" : "\u2013", 792, 113, 46, GOLD);

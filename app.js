@@ -45659,12 +45659,21 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
         ack[key] = n;
       });
       if (Object.keys(ack).length) {
+        // widget malas are already celebrated on the widget: move the app's mala counters past them
+        const ms = App.S.ms || 108, m = App.S.japMode;
+        const lk = m === "rv" ? "lmcRV" : m === "hk" ? "lmcHK" : m === "kv" ? "lmcKV" : m === "kaam" ? "lmcKaam" :
+          m === "ss" ? "lmcSS" : isRamFam(m) ? ramK().lmc : m === "yg" ? "lmcYg" : m === "vl" ? "lmcVl" : "lmc";
+        App[lk] = Math.max(App[lk] || 0, Math.floor(App.gTodTouch() / ms));
         App.save(); try { fbDebouncedPush(); } catch (_e) {}
-        try { App.render(); } catch (_e) {}
+        try { App.ua(); } catch (_e) {}
       }
       // 2) send fresh numbers; acknowledged taps are removed in the same write
       const md = mode(), t = _calDayTarget(App.S.tk);
+      const c = App.S.cfg || {};
       const data = { today: App.gTodCombined(), total: App.gTot(), target: t.target || 0, date: App.S.tk,
+        bead: App.gTodTouch(), ms: App.S.ms || 108,
+        tapPat: c.vibTap ? VIB_TAP.pattern : [],
+        malaPat: c.vib ? VIB_GRAND.pattern : [], sound: !!c.sound, soundType: c.soundType || "shankya",
         mode: md, letter: md.startsWith("ram:") ? "RAM" : LETTER[md] };
       const json = JSON.stringify(data);
       if (json !== last || Object.keys(ack).length) {
@@ -45673,8 +45682,10 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
     } catch (_e) { console.warn("widget", _e); }
     finally { busy = false; }
   }
-  setInterval(push, 3000);
-  document.addEventListener("visibilitychange", push);
+  setInterval(push, 2000);
+  setTimeout(push, 1200);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = ""; push(); } });
+  try { window.Capacitor.Plugins.App.addListener("resume", () => { last = ""; push(); }); } catch (_e) {}
 })();
 
 // ── Unlock completion sound on a real touch ──

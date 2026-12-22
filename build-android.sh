@@ -376,6 +376,7 @@ cp android-src/rj_widget_info.xml android/app/src/main/res/xml/
 mkdir -p android/app/src/main/res/drawable-nodpi
 cp android-src/rj_feather.png android/app/src/main/res/drawable-nodpi/
 cp android-src/rj_kk_icon.png android/app/src/main/res/drawable-nodpi/
+cp android-src/rj_widget_preview.png android/app/src/main/res/drawable-nodpi/
 if ! grep -q "RjWidgetProvider" android/app/src/main/AndroidManifest.xml; then
   sed -i 's#</application>#    <receiver android:name=".RjWidgetProvider" android:exported="false">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/rj_widget_info" />\n        </receiver>\n    </application>#' android/app/src/main/AndroidManifest.xml
 fi

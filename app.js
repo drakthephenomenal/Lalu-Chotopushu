@@ -45637,11 +45637,28 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
   let last = "", busy = false;
   const FIELD = { rv: "historyRV", kh: "historyRV", hk: "historyHK", kv: "historyKV", kaam: "historyKaam",
     ss: "historySS", yg: "historyYg", vl: "historyVl", main: "history" };
+  const RAM_LETTER = { ram: "RAM", sr: "SR", rm: "RM", nr: "NR" };
   const LETTER = { rv: "RV", kh: "KH", hk: "HK", kv: "KV", kaam: "K", ss: "SS", yg: "YG", vl: "VL", main: "R" };
   function mode() {
     const m = App.S.japMode;
     if (m === "rv") return isHaridashiActive() ? "kh" : "rv";
     return isRamFam(m) ? "ram:" + m : FIELD[m] ? m : "main";
+  }
+  const letterOf = (md) => md.startsWith("ram:") ? RAM_LETTER[md.slice(4)] : LETTER[md];
+  // Every jap mode the selected sampraday offers (= what the app's mode dropdown shows), with its mala count
+  function modes() {
+    const real = App.S.japMode, out = [];
+    try {
+      document.querySelectorAll("#naamSelDd .naam-sel-opt").forEach((o) => {
+        if (getComputedStyle(o).display === "none") return;
+        const x = /switchJapMode\('(\w+)'\)/.exec(o.getAttribute("onclick") || "");
+        if (!x) return;
+        App.S.japMode = x[1];
+        const md = mode();
+        out.push({ mode: md, letter: letterOf(md), bead: App.gTodTouch() });
+      });
+    } finally { App.S.japMode = real; }
+    return out;
   }
   async function push() {
     const W = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RjWidget;
@@ -45677,7 +45694,7 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
         bead: App.gTodTouch(), ms: App.S.ms || 108,
         tapPat: c.vibTap ? VIB_TAP.pattern : [],
         malaPat: c.vib ? VIB_GRAND.pattern : [], sound: !!c.sound, soundType: c.soundType || "shankya",
-        mode: md, letter: md.startsWith("ram:") ? "RAM" : LETTER[md] };
+        mode: md, letter: letterOf(md), modes: modes() };
       const json = JSON.stringify(data);
       if (json !== last || Object.keys(ack).length) {
         await W.update({ data: json, ack: JSON.stringify(ack) }); last = json;

@@ -24682,6 +24682,7 @@ function renderSt() {
     const addTile = (group) => {
       const tile = document.createElement('div');
       tile.className = 'st-folder-tile';
+      tile.dataset.sgroup = group.key;
       // Sampraday-sign image (rv/shiv/bmg) when we have one, else the emoji.
       const iconHtml = group.img
         ? '<img class="st-folder-tile-icon-img" src="' + group.img + '" alt="" draggable="false" loading="lazy"' + (group.imgRound ? ' style="border-radius:50%;object-fit:cover;border:1px solid rgba(255,215,0,0.55);"' : '') + '>'
@@ -24850,6 +24851,7 @@ function renderSt() {
       folders.oth = { def, inner: rest };
       top.push({ __folder: Object.assign({ count: rest.length }, def) });
     }
+    top.forEach((t) => { if (t.__folder) t.__folder.ids = ((folders[t.__folder.folder] || {}).inner || []).map((x) => x.id).filter(Boolean).join(','); });
     const sub = window._stRvSub && folders[window._stRvSub];
     if (window._stRvSub && !sub) window._stRvSub = null;
     _listItems = sub ? sub.inner : top;
@@ -24866,6 +24868,7 @@ function renderSt() {
       const gcF = glowColors[idx % glowColors.length];
       const fc = document.createElement('div');
       fc.className = 'st-card';
+      fc.dataset.stids = fd.ids || '';
       fc.style.cssText = '--sgc:' + gcF + ';--spd:' + (2.8 + (idx % 5) * 0.45).toFixed(1) + 's;--scd:' + (9 + (idx % 4) * 1.5).toFixed(1) + 's;--sad:' + (idx * 0.055).toFixed(2) + 's;--sod:-' + (idx * 0.7).toFixed(1) + 's;--sfd:' + (idx * 0.055).toFixed(2) + 's;cursor:pointer;';
       let iconF = '';
       if (fd.poet && RV_POET_IMG[fd.poet]) {
@@ -25038,6 +25041,7 @@ function renderSt() {
       });
     });
 
+    c.dataset.stids = st.id;
     list.appendChild(c);
     idx++;
   });

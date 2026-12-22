@@ -40658,7 +40658,11 @@ function _showUserReplyPopup(text) {
     } catch(_) {}
 
     // Container: positioned at coin centre, no transform offset (children handle their own offset)
+    var move = "translate(calc(-50% + " + (endX - startX) + "px), " + (endY - startY) + "px)";
+    // fast tapping: keep only one coin on screen
+    var old = document.querySelector(".rc-pod"); if (old) old.remove();
     var pod = document.createElement("div");
+    pod.className = "rc-pod";
     pod.style.cssText = [
       "position:fixed",
       "left:" + startX + "px",
@@ -40670,10 +40674,8 @@ function _showUserReplyPopup(text) {
       "align-items:center",
       "opacity:0",
       "transform:translateX(-50%) scale(0.3)",
-      "will-change:left,top,transform,opacity",
+      "will-change:transform,opacity",
       "transition:" + [
-        "left 0.85s cubic-bezier(0.33,0.0,0.2,1)",
-        "top  0.85s cubic-bezier(0.33,0.0,0.2,1)",
         "transform 0.85s cubic-bezier(0.33,0.0,0.2,1)",
         "opacity 0.18s ease"
       ].join(",")
@@ -40696,7 +40698,7 @@ function _showUserReplyPopup(text) {
       img.src = COIN_SRC;
       img.alt = "Radha Coin";
       img.draggable = false;
-      img.style.cssText = "width:100%;height:100%;border-radius:50%;display:block;filter:drop-shadow(0 0 18px rgba(255,215,0,0.9)) drop-shadow(0 0 40px rgba(255,170,0,0.5));";
+      img.style.cssText = "width:100%;height:100%;border-radius:50%;display:block;";
       img.onerror = function () {
         coinImageOk = false;
         coin.innerHTML = "";
@@ -40763,21 +40765,17 @@ function _showUserReplyPopup(text) {
       pod.style.transform = "translateX(-50%) scale(" + COIN_SCALE + ")";
 
       requestAnimationFrame(function () {
-        pod.style.left = endX + "px";
-        pod.style.top  = endY + "px";
-        pod.style.transform = "translateX(-50%) scale(" + (0.6 * COIN_SCALE) + ")";
+        pod.style.transform = move + " scale(" + (0.6 * COIN_SCALE) + ")";
       });
     });
 
     // On arrival: shrink to nothing, pulse the bank, bump the counter
     setTimeout(function () {
       pod.style.transition = [
-        "left 0.32s cubic-bezier(0.4,0,0.6,1)",
-        "top  0.32s cubic-bezier(0.4,0,0.6,1)",
         "transform 0.32s cubic-bezier(0.4,0,0.6,1)",
         "opacity 0.32s ease 0.05s"
       ].join(",");
-      pod.style.transform = "translateX(-50%) scale(0.05)";
+      pod.style.transform = move + " scale(0.05)";
       pod.style.opacity   = "0";
       bankImg.classList.remove("rc-pulse");
       void bankImg.offsetWidth;

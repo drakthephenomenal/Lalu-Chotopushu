@@ -5039,3 +5039,8 @@ html body:not(.ramanuj-branch) .photo-settings-card:has(#photoStripRamanuj) { di
 #vj .lifetime-bar-block #lBreakdownTotal{margin:2px 0 0 0 !important;}
 #vj .lifetime-bar-block #lDet{margin:0 !important;}
 #vj .daily-bar-block #dMalaQ{margin-top:2px !important;}
+
+/* 28 Names: the bank picture must not be repainted on every frame */
+.bb-img{ animation:none; filter:none; will-change:auto; }
+.bb-img.rc-pulse{ animation:bbPulseLite .5s ease-in-out; }
+@keyframes bbPulseLite{ 50%{ transform:scale(1.03); opacity:.8; } }

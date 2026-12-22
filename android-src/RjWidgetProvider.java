@@ -201,7 +201,6 @@ public class RjWidgetProvider extends AppWidgetProvider {
             total += pend.optLong(k);
             if (k.startsWith(now + "|")) today += pend.optLong(k);
         }
-        long target = d.optLong("target");
 
         Bitmap bmp = Bitmap.createBitmap(900, tall, Bitmap.Config.ARGB_8888);
         Canvas g = new Canvas(bmp);
@@ -228,15 +227,19 @@ public class RjWidgetProvider extends AppWidgetProvider {
         p.setStrokeWidth(6);
         p.setColor(0x46FFFFFF);
         g.drawOval(ring, p);
+        // daily and lifetime progress of the jap type shown on the widget, including widget taps
+        JSONObject md = current(c);
+        long dayCount = (now.equals(d.optString("date")) ? md.optLong("day") : 0) + pend.optLong(now + "|" + md.optString("mode", "main"));
+        long target = md.optLong("dt"), lt = d.optLong("lt"), life = d.optLong("life");
+        for (Iterator<String> it = pend.keys(); it.hasNext();) life += pend.optLong(it.next());
         if (target > 0) {
             p.setColor(GOLD);
-            g.drawArc(ring, -90, Math.min(360f, today * 360f / target), false, p);
+            g.drawArc(ring, -90, Math.min(360f, dayCount * 360f / target), false, p);
         }
 
         // inner mala, same as the app: 108 beads + sumeru; odd malas run clockwise from the right of the
         // sumeru, even malas run anticlockwise from the left, and the last 8 beads are gold
         long ms = Math.max(1, d.optLong("ms", 108));
-        JSONObject md = current(c);
         long bt = d.optString("date").equals(now) ? md.optLong("bead") : 0;
         bt += pend.optLong(now + "|" + md.optString("mode", "main"));
         long inMala = bt % ms, idx = bt / ms;
@@ -258,7 +261,7 @@ public class RjWidgetProvider extends AppWidgetProvider {
         text(g, p, (bt / ms) + " mala", cx, 384, 32, Color.WHITE);
 
         box(g, p, 710, 88, 874, 160, 36);
-        text(g, p, target > 0 ? (today * 100 / target) + "%" : "\u2013", 792, 139, 40, GOLD);
+        text(g, p, target > 0 ? Math.round(dayCount * 100.0 / target) + "%" : "\u2013", 792, 139, 40, GOLD);
         box(g, p, 746, 174, 838, 246, 36);
         text(g, p, md.optString("letter", "R"), 792, 223, 36, Color.WHITE);
 
@@ -277,8 +280,12 @@ public class RjWidgetProvider extends AppWidgetProvider {
             }
         }
 
-        box(g, p, 252, 530, 648, 588, 29);
-        text(g, p, "Lifetime: " + total, cx, 571, 36, Color.WHITE);
+        box(g, p, 196, 530, 540, 588, 29);
+        String all = "Lifetime: " + total;
+        p.setTextSize(36);
+        text(g, p, all, 368, 571, Math.min(36f, 36f * 320 / p.measureText(all)), Color.WHITE);
+        box(g, p, 548, 530, 690, 588, 29);
+        text(g, p, lt > 0 ? Math.round(life * 100.0 / lt) + "%" : "\u2013", 619, 572, 38, GOLD);
         return bmp;
     }
 }

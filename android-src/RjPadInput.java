@@ -21,9 +21,18 @@ public class RjPadInput extends Activity {
             java.util.List<Integer> books = RjPlayerWidget.books(this);
             String[] names = new String[books.size()];
             for (int i = 0; i < names.length; i++) names[i] = RjPlayerWidget.name(this, books.get(i));
+            int now = -1;
+            for (int i = 0; i < names.length; i++) if (RjPlayerWidget.id(this, books.get(i)).equals(RjPlayerWidget.currentId(this))) now = i;
             AlertDialog pick = new AlertDialog.Builder(ui).setTitle(RjPlayerWidget.head(this))
-                    .setItems(names, (x, i) -> { RjPlayerWidget.pick(this, books.get(i)); RjPlayerWidget.refresh(this); })
+                    .setSingleChoiceItems(names, now, (x, i) -> {
+                        boolean was = MediaKeepAliveService.playing;
+                        RjPlayerWidget.pick(this, books.get(i));
+                        RjPlayerWidget.refresh(this);
+                        if (was) play();
+                        x.dismiss();
+                    })
                     .create();
+            if (names.length == 0) pick.setMessage("Open the app once");
             pick.setOnDismissListener(x -> finish());
             pick.show();
             return;
@@ -48,6 +57,10 @@ public class RjPadInput extends Activity {
         if (text.isEmpty()) return;
         RjPlayerWidget.goPad(this, Integer.parseInt(text));
         RjPlayerWidget.refresh(this);
+        play();
+    }
+
+    private void play() {
         Intent i = new Intent(this, MediaKeepAliveService.class).setAction("rj.w.play");
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     }

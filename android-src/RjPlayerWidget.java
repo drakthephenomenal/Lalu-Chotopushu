@@ -14,7 +14,13 @@ public class RjPlayerWidget extends AppWidgetProvider {
     private static String cachedText = "";
     private static JSONArray cached = new JSONArray();
 
-    static void saveCatalog(Context c, String json) { p(c).edit().putString("cat", json).apply(); refresh(c); }
+    static void saveCatalog(Context c, String json) {
+        String before = sam(c);
+        p(c).edit().putString("cat", json).apply();
+        if (!before.equals(sam(c))) p(c).edit().remove("bookKey").apply();   // sampraday changed
+        refresh(c);
+    }
+    private static String sam(Context c) { JSONObject o = list(c).optJSONObject(0); return o != null ? o.optString("sam") : ""; }
     static JSONArray list(Context c) {
         String t = p(c).getString("cat", "[]");
         if (!t.equals(cachedText)) { try { cached = new JSONArray(t); cachedText = t; } catch (Exception e) { } }
@@ -26,8 +32,9 @@ public class RjPlayerWidget extends AppWidgetProvider {
         return defaultBook(c);
     }
     private static int defaultBook(Context c) {
-        for (int i = 0; i < list(c).length(); i++) if (list(c).optJSONObject(i).optString("id").equals("hcj")) return i;
-        return 0;
+        java.util.List<Integer> b = books(c);
+        for (int i : b) if (list(c).optJSONObject(i).optString("id").equals("hcj")) return i;
+        return b.isEmpty() ? 0 : b.get(0);
     }
     private static JSONObject book(Context c) { JSONObject o = list(c).optJSONObject(at(c)); return o != null ? o : new JSONObject(); }
     private static JSONArray files(Context c) { JSONArray a = book(c).optJSONArray("files"); return a != null ? a : new JSONArray(); }
@@ -47,11 +54,19 @@ public class RjPlayerWidget extends AppWidgetProvider {
         String last = "";
         for (int i = 0; i < list(c).length(); i++) {
             String id = list(c).optJSONObject(i).optString("id");
-            if (!id.equals(last)) { out.add(i); last = id; }
+            if (!id.equals(last) && list(c).optJSONObject(i).optBoolean("mine")) { out.add(i); last = id; }
         }
+        if (out.isEmpty())   // no audio under this sampraday: show everything rather than nothing
+            for (int i = 0; i < list(c).length(); i++) {
+                String id = list(c).optJSONObject(i).optString("id");
+                if (!id.equals(last)) { out.add(i); last = id; }
+            }
         return out;
     }
     static String name(Context c, int i) { return list(c).optJSONObject(i).optString("name"); }
+    static String code(Context c) { String id = book(c).optString("id", "≡").toUpperCase(java.util.Locale.US); return id.substring(0, Math.min(4, id.length())); }
+    static String id(Context c, int i) { return list(c).optJSONObject(i).optString("id"); }
+    static String currentId(Context c) { return book(c).optString("id"); }
     static String head(Context c) { return book(c).optString("head", "स्तोत्र"); }
 
     private static void turn(Context c, int by) {
@@ -125,7 +140,12 @@ public class RjPlayerWidget extends AppWidgetProvider {
         else if (k.equals("step_next")) step(c, 1);
         else if (k.equals("step_prev")) step(c, -1);
         else if (k.equals("alt")) voice(c);
-        else p(c).edit().putBoolean(k, !on(c, k)).apply();   // loop, cont
+        else {   // loop, cont
+            boolean now = !on(c, k);
+            SharedPreferences.Editor e = p(c).edit().putBoolean(k, now);
+            if (now) e.putBoolean(k.equals("loop") ? "cont" : "loop", false);
+            e.apply();
+        }
         refresh(c);
     }
 
@@ -151,7 +171,7 @@ public class RjPlayerWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.p_dur, time(dur));
         v.setProgressBar(R.id.p_bar, 1000, dur > 0 ? (int) (pos * 1000 / dur) : 0, false);
         v.setTextViewText(R.id.p_title, app ? MediaKeepAliveService.title : label(c));
-        v.setTextViewText(R.id.p_book, "≡");
+        v.setTextViewText(R.id.p_book, code(c));
         v.setTextViewText(R.id.p_voice, "Voice");
         v.setTextViewText(R.id.p_num, String.valueOf(pad(c)));
         v.setTextViewText(R.id.p_count, "/" + lastPad(c));

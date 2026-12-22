@@ -154,7 +154,7 @@ public class MediaKeepAliveService extends Service {
         nat = true; fromApp = false; playing = true; canSkip = true; canSeek = true;
         String file = RjPlayerWidget.file(this);
         title = RjPlayerWidget.label(this);
-        subtitle = RjPlayerWidget.num(this) + " / " + RjPlayerWidget.count(this);
+        subtitle = RjPlayerWidget.pad(this) + " / " + RjPlayerWidget.lastPad(this);
         if (file.equals(loaded) && mp != null) { if (ready) mp.start(); show(); return; }
         release();
         loaded = file; position = 0; duration = 0;

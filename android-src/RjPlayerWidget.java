@@ -20,7 +20,11 @@ public class RjPlayerWidget extends AppWidgetProvider {
         if (!t.equals(cachedText)) { try { cached = new JSONArray(t); cachedText = t; } catch (Exception e) { } }
         return cached;
     }
-    private static int at(Context c) { return Math.floorMod(p(c).getInt("book", defaultBook(c)), Math.max(1, list(c).length())); }
+    private static int at(Context c) {
+        String key = p(c).getString("bookKey", "");
+        for (int i = 0; i < list(c).length(); i++) if (list(c).optJSONObject(i).optString("key").equals(key)) return i;
+        return defaultBook(c);
+    }
     private static int defaultBook(Context c) {
         for (int i = 0; i < list(c).length(); i++) if (list(c).optJSONObject(i).optString("id").equals("hcj")) return i;
         return 0;
@@ -32,7 +36,53 @@ public class RjPlayerWidget extends AppWidgetProvider {
     static int count(Context c) { return Math.max(1, files(c).length()); }
     static int num(Context c) { return Math.min(count(c), p(c).getInt(key(c), 1)); }
     static String file(Context c) { return files(c).optString(num(c) - 1); }
-    static void pick(Context c, int i) { p(c).edit().putInt("book", i).apply(); }
+    static void pick(Context c, int i) {
+        JSONObject o = list(c).optJSONObject(i);
+        if (o != null) p(c).edit().putString("bookKey", o.optString("key")).apply();
+    }
+
+    /** First entry (main voice) of every stotram, in the app's order. */
+    static java.util.List<Integer> books(Context c) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        String last = "";
+        for (int i = 0; i < list(c).length(); i++) {
+            String id = list(c).optJSONObject(i).optString("id");
+            if (!id.equals(last)) { out.add(i); last = id; }
+        }
+        return out;
+    }
+    static String name(Context c, int i) { return list(c).optJSONObject(i).optString("name"); }
+    static String head(Context c) { return book(c).optString("head", "स्तोत्र"); }
+
+    private static void turn(Context c, int by) {
+        java.util.List<Integer> b = books(c);
+        if (b.isEmpty()) return;
+        int now = 0;
+        for (int i = 0; i < b.size(); i++) if (b.get(i) <= at(c)) now = i;
+        pick(c, b.get(Math.floorMod(now + by, b.size())));
+    }
+
+    /** Pad number of the i-th clip: Hit Caturashi and Sudha Nidhi files carry it in their name. */
+    private static int padOf(Context c, int i) {
+        String id = book(c).optString("id");
+        if (id.equals("hcj") || id.equals("rsn")) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\.mp3$").matcher(files(c).optString(i));
+            if (m.find()) return Integer.parseInt(m.group(1));
+        }
+        return i + 1;
+    }
+    static int pad(Context c) { return padOf(c, num(c) - 1); }
+    static int lastPad(Context c) {
+        int max = 0;
+        for (int i = 0; i < count(c); i++) max = Math.max(max, padOf(c, i));
+        return max;
+    }
+    /** Jump to a pad number, or the next one that has audio. */
+    static void goPad(Context c, int n) {
+        int i = 0;
+        while (i < count(c) - 1 && padOf(c, i) < n) i++;
+        p(c).edit().putInt(key(c), i + 1).apply();
+    }
 
     /** Point the widget at the clip the app was playing. */
     static boolean find(Context c, String file) {
@@ -66,7 +116,7 @@ public class RjPlayerWidget extends AppWidgetProvider {
         String a = i.getAction();
         if (a == null || !a.startsWith("rj.p.")) { super.onReceive(c, i); return; }
         String k = a.substring(5);
-        if (k.startsWith("book")) pick(c, Math.floorMod(at(c) + (k.equals("book_up") ? -1 : 1), Math.max(1, list(c).length())));
+        if (k.startsWith("book")) turn(c, k.equals("book_up") ? -1 : 1);
         else if (k.equals("step_next")) step(c, 1);
         else if (k.equals("step_prev")) step(c, -1);
         else if (k.equals("alt")) voice(c);
@@ -98,8 +148,8 @@ public class RjPlayerWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.p_title, app ? MediaKeepAliveService.title : label(c));
         v.setTextViewText(R.id.p_book, "≡");
         v.setTextViewText(R.id.p_voice, "Voice");
-        v.setTextViewText(R.id.p_num, String.valueOf(num(c)));
-        v.setTextViewText(R.id.p_count, "/" + count(c));
+        v.setTextViewText(R.id.p_num, String.valueOf(pad(c)));
+        v.setTextViewText(R.id.p_count, "/" + lastPad(c));
         lit(v, R.id.p_play, (nat || app) && MediaKeepAliveService.playing);
         lit(v, R.id.p_loop, on(c, "loop"));
         lit(v, R.id.p_cont, on(c, "cont"));

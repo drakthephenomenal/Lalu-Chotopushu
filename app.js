@@ -45879,5 +45879,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rjAr
     .map(r => mkRow(r[0], r[1], r[2], true, like));
   card.appendChild(bmg); bmgRows.forEach(r => card.appendChild(r));
   const relang = () => heads.forEach(x => { x[0].textContent = x[1](TT(settingsBn())); });
+  // put Ekadashi, Keli Kunj and Gaudiya reminders directly under Daily Reminder (above Ashtayam Seva)
+  try {
+    const mine = Array.from(card.children).slice(Array.from(card.children).indexOf(daily) + 1);
+    const ash = Array.from(card.querySelectorAll("div")).filter(d => d.textContent.includes("Ashtayam Seva Reminders")).pop();
+    const wrap = ash && ash.closest("div[style*='border-top']");
+    if (wrap && wrap.parentNode) mine.forEach(n => wrap.parentNode.insertBefore(n, wrap));
+  } catch (_e) {}
   setInterval(relang, 1000);
 })();

@@ -11,7 +11,12 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.drawable.Icon;
+import android.content.res.AssetFileDescriptor;
 import android.media.MediaMetadata;
+import android.media.MediaPlayer;
+import android.os.Handler;
+import android.os.Looper;
+import java.io.File;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
@@ -33,7 +38,7 @@ public class MediaKeepAliveService extends Service {
 
     // latest state sent from JS
     static String title = "RadhaNaam SudhaRasam", subtitle = "RadhaNaam SudhaRasam";
-    static boolean playing = true, canSkip = false, canSeek = false;
+    static boolean fromApp = false, playing = false, canSkip = false, canSeek = false;
     static long position = 0, duration = 0;
 
     private PowerManager.WakeLock wl;
@@ -68,7 +73,7 @@ public class MediaKeepAliveService extends Service {
             @Override public void onPause() { send("pause", 0); }
             @Override public void onSkipToNext() { send("next", 0); }
             @Override public void onSkipToPrevious() { send("prev", 0); }
-            @Override public void onSeekTo(long pos) { send("seek", pos); }
+            @Override public void onSeekTo(long pos) { if (nat) natSeek((int) pos); else send("seek", pos); }
             @Override public void onStop() { close(); }
             @Override public void onCustomAction(String a, android.os.Bundle extras) { if ("close".equals(a)) close(); }
         });
@@ -80,6 +85,16 @@ public class MediaKeepAliveService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         publish();   // must call startForeground quickly after every start
         String a = intent != null ? intent.getAction() : null;
+        if (a != null && a.startsWith("rj.w.")) {
+            String w = a.substring(5);
+            if (w.equals("play")) natPlay();
+            else if (nat && w.equals("pause")) natPause();
+            else if (nat && (w.equals("next") || w.equals("prev"))) natGo(w.equals("next") ? 1 : -1);
+            else if (nat && (w.equals("back") || w.equals("fwd"))) natSeek((int) position + (w.equals("fwd") ? 10000 : -10000));
+            else if (!nat && !fromApp) stopSelf();
+            else if (!nat && w.equals("pause")) MediaKeepAlivePlugin.emit("pause", 0);
+            return START_NOT_STICKY;
+        }
         if (a != null && a.startsWith(ACTION)) {
             String cmd = a.substring(ACTION.length());
             if ("close".equals(cmd)) close(); else send(cmd, 0);
@@ -87,16 +102,97 @@ public class MediaKeepAliveService extends Service {
         return START_NOT_STICKY;
     }
 
-    private void send(String cmd, long pos) { MediaKeepAlivePlugin.emit(cmd, pos); }
+    private void send(String cmd, long pos) {
+        if (!nat) { MediaKeepAlivePlugin.emit(cmd, pos); return; }
+        if (cmd.equals("play")) natPlay(); else if (cmd.equals("pause")) natPause();
+        else if (cmd.equals("next")) natGo(1); else if (cmd.equals("prev")) natGo(-1);
+    }
+
+    // ── Player behind the home-screen player widget (works with the app closed) ──
+    static volatile boolean nat = false;
+    private MediaPlayer mp;
+    private String loaded = "";
+    private boolean ready;
+    private final Handler tick = new Handler(Looper.getMainLooper());
+    private final Runnable beat = new Runnable() { public void run() {
+        if (mp == null || !ready || !playing) return;
+        position = mp.getCurrentPosition();
+        RjPlayerWidget.refresh(MediaKeepAliveService.this);
+        tick.postDelayed(this, 1000);
+    } };
+
+    private void show() { publish(); RjPlayerWidget.refresh(this); tick.removeCallbacks(beat); tick.postDelayed(beat, 1000); }
+
+    private void natPlay() {
+        if (!nat) MediaKeepAlivePlugin.emit("pause", 0);   // stop whatever the app is playing
+        nat = true; fromApp = false; playing = true; canSkip = true; canSeek = true;
+        String file = RjPlayerWidget.file(this);
+        title = RjPlayerWidget.label(this);
+        subtitle = RjPlayerWidget.num(this) + " / " + RjPlayerWidget.count(this);
+        if (file.equals(loaded) && mp != null) { if (ready) mp.start(); show(); return; }
+        release();
+        loaded = file; position = 0; duration = 0;
+        mp = new MediaPlayer();
+        try {
+            File saved = new File(getFilesDir(), "offline/audio/" + file);   // downloaded in the app
+            if (saved.exists()) mp.setDataSource(saved.getPath());
+            else try (AssetFileDescriptor f = getAssets().openFd("public/audio/" + file)) {
+                mp.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength());
+            } catch (java.io.IOException notPacked) {
+                mp.setDataSource("https://radharadharadha.vercel.app/audio/" + file);
+            }
+            mp.setOnPreparedListener(m -> { ready = true; duration = m.getDuration(); if (playing) m.start(); show(); });
+            mp.setOnCompletionListener(m -> {
+                if (RjPlayerWidget.on(this, "loop")) { m.start(); show(); }
+                else if (RjPlayerWidget.on(this, "cont") && RjPlayerWidget.num(this) < RjPlayerWidget.count(this)) natGo(1);
+                else { position = 0; m.seekTo(0); natPause(); }
+            });
+            mp.setOnErrorListener((m, a, b) -> { release(); playing = false; show(); return true; });
+            mp.prepareAsync();
+        } catch (Exception e) { release(); playing = false; }
+        show();
+    }
+
+    private void natPause() {
+        playing = false;
+        if (mp != null && ready) { if (mp.isPlaying()) mp.pause(); position = mp.getCurrentPosition(); }
+        show();
+    }
+
+    private void natSeek(int ms) {
+        if (mp == null || !ready) return;
+        position = Math.max(0, Math.min(ms, (int) duration));
+        mp.seekTo((int) position);
+        show();
+    }
+
+    private void natGo(int step) {
+        RjPlayerWidget.step(this, step);
+        release();
+        position = 0; duration = 0;
+        natPlay();
+    }
+
+    private void release() {
+        loaded = ""; ready = false;
+        if (mp != null) { mp.release(); mp = null; }
+    }
+
+    /** The app started its own audio: the widget player steps aside. */
+    static void leaveNative() {
+        MediaKeepAliveService s = instance;
+        nat = false;
+        if (s != null) { s.release(); s.tick.removeCallbacks(s.beat); RjPlayerWidget.refresh(s); }
+    }
 
     private void close() {
         send("stop", 0);
         stopSelf();
     }
 
-    /** App logo on a dark square, used as the player artwork. */
+    /** Peacock feather on a dark square (the app icon is already shown as the badge on it). */
     private Bitmap makeArt() {
-        int res = getResources().getIdentifier("ic_notify_color", "drawable", getPackageName());
+        int res = getResources().getIdentifier("rj_feather", "drawable", getPackageName());
         if (res == 0) return null;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inScaled = false;
@@ -105,7 +201,7 @@ public class MediaKeepAliveService extends Service {
         Bitmap out = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         c.drawColor(0xFF070B1A);
-        c.drawBitmap(logo, null, new android.graphics.Rect(76, 76, 436, 436),
+        c.drawBitmap(logo, null, new android.graphics.Rect(103, 1, 409, 511),
                 new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG));
         return out;
     }
@@ -184,6 +280,9 @@ public class MediaKeepAliveService extends Service {
     public void onDestroy() {
         running = false;
         instance = null;
+        nat = false; fromApp = false; playing = false; position = 0;
+        tick.removeCallbacks(beat); release();
+        RjPlayerWidget.refresh(this);
         try { if (session != null) session.release(); } catch (Exception e) {}
         try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception e) {}
         try { stopForeground(true); } catch (Exception e) {}

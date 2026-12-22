@@ -27,6 +27,12 @@ public class MediaKeepAlivePlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         try {
+            if (MediaKeepAliveService.nat) {
+                if (!Boolean.TRUE.equals(call.getBoolean("playing", true))) { call.resolve(); return; }
+                getActivity().runOnUiThread(MediaKeepAliveService::leaveNative);
+                MediaKeepAliveService.nat = false;
+            }
+            MediaKeepAliveService.fromApp = true;
             MediaKeepAliveService.title = call.getString("title", "RadhaNaam SudhaRasam");
             MediaKeepAliveService.subtitle = call.getString("subtitle", "RadhaNaam SudhaRasam");
             MediaKeepAliveService.playing = Boolean.TRUE.equals(call.getBoolean("playing", true));
@@ -53,7 +59,7 @@ public class MediaKeepAlivePlugin extends Plugin {
     @PluginMethod
     public void stop(PluginCall call) {
         try {
-            getContext().stopService(new Intent(getContext(), MediaKeepAliveService.class));
+            if (!MediaKeepAliveService.nat) getContext().stopService(new Intent(getContext(), MediaKeepAliveService.class));
             call.resolve();
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));

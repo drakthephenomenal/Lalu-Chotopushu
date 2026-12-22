@@ -5044,3 +5044,6 @@ html body:not(.ramanuj-branch) .photo-settings-card:has(#photoStripRamanuj) { di
 .bb-img{ animation:none; filter:none; will-change:auto; }
 .bb-img.rc-pulse{ animation:bbPulseLite .5s ease-in-out; }
 @keyframes bbPulseLite{ 50%{ transform:scale(1.03); opacity:.8; } }
+
+/* 28 Names: no pulse or movement on tap */
+.bb-float-counter.pop .bb-float-n{ animation:none; }

@@ -40777,9 +40777,6 @@ function _showUserReplyPopup(text) {
       ].join(",");
       pod.style.transform = move + " scale(0.05)";
       pod.style.opacity   = "0";
-      bankImg.classList.remove("rc-pulse");
-      void bankImg.offsetWidth;
-      bankImg.classList.add("rc-pulse");
       bumpCounter();
     }, 900);
 

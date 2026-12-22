@@ -13,6 +13,7 @@ import org.json.JSONObject;
 
 public class RjWidgetProvider extends AppWidgetProvider {
     static final String TAP = "rj.widget.TAP";
+    static final String MODE = "rj.widget.MODE";
     static final int GOLD = 0xFFFFD83A;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("rj_widget", Context.MODE_PRIVATE); }
@@ -35,12 +36,36 @@ public class RjWidgetProvider extends AppWidgetProvider {
                 if (left > 0) p.put(k, left); else p.remove(k);
             }
         } catch (Exception e) { return; }
-        prefs(c).edit().putString("data", data).putString("pending", p.toString()).commit();
+        SharedPreferences.Editor e = prefs(c).edit().putString("data", data).putString("pending", p.toString());
+        // the jap mode was changed inside the app: the widget follows it again
+        try { if (!new JSONObject(data).optString("mode").equals(json(c, "data").optString("mode"))) e.remove("sel"); }
+        catch (Exception x) { }
+        e.commit();
+    }
+
+    /** The entry of the mode shown on the widget: the one picked on it, else the app's mode. */
+    static JSONObject current(Context c) {
+        JSONObject d = json(c, "data");
+        org.json.JSONArray a = d.optJSONArray("modes");
+        String sel = prefs(c).getString("sel", d.optString("mode", "main"));
+        for (int i = 0; a != null && i < a.length(); i++)
+            if (a.optJSONObject(i).optString("mode").equals(sel)) return a.optJSONObject(i);
+        return d;
+    }
+
+    /** Tap on the letter: go to the next jap mode of the selected sampraday. */
+    static synchronized void nextMode(Context c) {
+        org.json.JSONArray a = json(c, "data").optJSONArray("modes");
+        if (a == null || a.length() < 2) return;
+        String now = current(c).optString("mode");
+        int at = -1;
+        for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i).optString("mode").equals(now)) at = i;
+        prefs(c).edit().putString("sel", a.optJSONObject((at + 1) % a.length()).optString("mode")).commit();
     }
 
     static synchronized void tap(Context c) {
         JSONObject p = json(c, "pending");
-        String k = day() + "|" + json(c, "data").optString("mode", "main");
+        String k = day() + "|" + current(c).optString("mode", "main");
         try { p.put(k, p.optInt(k) + 1); } catch (Exception e) { return; }
         prefs(c).edit().putString("pending", p.toString()).commit();
     }
@@ -55,13 +80,15 @@ public class RjWidgetProvider extends AppWidgetProvider {
 
     static long beadNow(Context c) {
         JSONObject d = json(c, "data"), pend = json(c, "pending");
-        long n = d.optString("date").equals(day()) ? d.optLong("bead") : 0;
-        n += pend.optLong(day() + "|" + d.optString("mode", "main"));
+        JSONObject m = current(c);
+        long n = d.optString("date").equals(day()) ? m.optLong("bead") : 0;
+        n += pend.optLong(day() + "|" + m.optString("mode", "main"));
         return n;
     }
 
     @Override
     public void onReceive(Context c, Intent i) {
+        if (MODE.equals(i.getAction())) { nextMode(c); refresh(c); return; }
         if (!TAP.equals(i.getAction())) { super.onReceive(c, i); return; }
         JSONObject d = json(c, "data");
         long ms = Math.max(1, d.optLong("ms", 108));
@@ -108,15 +135,34 @@ public class RjWidgetProvider extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) { refresh(c); }
+
     static void refresh(Context c) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.rj_widget);
-        v.setImageViewBitmap(R.id.rj_art, draw(c));
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        Bitmap art = draw(c);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-        v.setOnClickPendingIntent(R.id.rj_root, PendingIntent.getActivity(c, 0, open, flags));
-        Intent t = new Intent(c, RjWidgetProvider.class).setAction(TAP);
-        v.setOnClickPendingIntent(R.id.rj_tap, PendingIntent.getBroadcast(c, 1, t, flags));
-        AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, RjWidgetProvider.class), v);
+        float den = c.getResources().getDisplayMetrics().density;
+        for (int id : m.getAppWidgetIds(new ComponentName(c, RjWidgetProvider.class))) {
+            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.rj_widget);
+            v.setImageViewBitmap(R.id.rj_art, art);
+            v.setOnClickPendingIntent(R.id.rj_root, PendingIntent.getActivity(c, 0, open, flags));
+            Intent t = new Intent(c, RjWidgetProvider.class).setAction(TAP);
+            v.setOnClickPendingIntent(R.id.rj_tap, PendingIntent.getBroadcast(c, 1, t, flags));
+            Intent md = new Intent(c, RjWidgetProvider.class).setAction(MODE);
+            v.setOnClickPendingIntent(R.id.rj_mode, PendingIntent.getBroadcast(c, 2, md, flags));
+            // put the invisible mode button exactly over the letter, whatever the widget size
+            android.os.Bundle o = m.getAppWidgetOptions(id);
+            boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            float w = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+            float h = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+            if (w <= 0 || h <= 0) { w = 300; h = 200; }
+            float k = Math.min(w / 900f, h / 600f), x = (w - 900 * k) / 2, y = (h - 600 * k) / 2;
+            v.setViewPadding(R.id.rj_modebox, Math.round((x + 700 * k) * den), Math.round((y + 138 * k) * den),
+                    Math.round((w - x - 884 * k) * den), Math.round((h - y - 234 * k) * den));
+            m.updateAppWidget(id, v);
+        }
     }
 
     static void text(Canvas g, Paint p, String s, float x, float y, float size, int color) {
@@ -180,8 +226,9 @@ public class RjWidgetProvider extends AppWidgetProvider {
         // inner mala, same as the app: 108 beads + sumeru; odd malas run clockwise from the right of the
         // sumeru, even malas run anticlockwise from the left, and the last 8 beads are gold
         long ms = Math.max(1, d.optLong("ms", 108));
-        long bt = d.optString("date").equals(now) ? d.optLong("bead") : 0;
-        bt += pend.optLong(now + "|" + d.optString("mode", "main"));
+        JSONObject md = current(c);
+        long bt = d.optString("date").equals(now) ? md.optLong("bead") : 0;
+        bt += pend.optLong(now + "|" + md.optString("mode", "main"));
         long inMala = bt % ms, idx = bt / ms;
         boolean complete = inMala == 0 && bt > 0;
         long eff = complete ? idx - 1 : idx;
@@ -203,10 +250,22 @@ public class RjWidgetProvider extends AppWidgetProvider {
         box(g, p, 710, 62, 874, 134, 36);
         text(g, p, target > 0 ? (today * 100 / target) + "%" : "\u2013", 792, 113, 46, GOLD);
         box(g, p, 746, 150, 838, 222, 36);
-        text(g, p, d.optString("letter", "R"), 792, 199, 36, Color.WHITE);
+        text(g, p, md.optString("letter", "R"), 792, 199, 36, Color.WHITE);
 
         Bitmap kk = BitmapFactory.decodeResource(c.getResources(), R.drawable.rj_kk_icon);
-        if (kk != null) g.drawBitmap(kk, null, new RectF(738, 244, 846, 352), p);
+        if (kk != null) {
+            // trim the empty border, then fill the free space on the right
+            int w = kk.getWidth(), h = kk.getHeight(), l = w, tp = h, r = 0, bm = 0;
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if ((kk.getPixel(x, y) >>> 24) > 20) {
+                l = Math.min(l, x); r = Math.max(r, x + 1); tp = Math.min(tp, y); bm = Math.max(bm, y + 1);
+            }
+            if (r > l && bm > tp) {
+                float k = Math.min(186f / (r - l), 320f / (bm - tp)), dw = (r - l) * k, dh = (bm - tp) * k;
+                float left = 787 - dw / 2, top = 400 - dh / 2;
+                p.setFilterBitmap(true);
+                g.drawBitmap(kk, new Rect(l, tp, r, bm), new RectF(left, top, left + dw, top + dh), p);
+            }
+        }
 
         box(g, p, 252, 530, 648, 588, 29);
         text(g, p, "Lifetime: " + total, cx, 571, 36, Color.WHITE);

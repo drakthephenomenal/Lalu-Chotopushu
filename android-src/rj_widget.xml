@@ -5,4 +5,8 @@
     android:scaleType="fitCenter" android:contentDescription="Jap counter"/>
   <TextView android:id="@+id/rj_tap" android:layout_width="120dp" android:layout_height="120dp"
     android:layout_gravity="center" android:background="@android:color/transparent"/>
+  <FrameLayout android:id="@+id/rj_modebox" android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:id="@+id/rj_mode" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:background="@android:color/transparent" android:contentDescription="Change jap mode"/>
+  </FrameLayout>
 </FrameLayout>

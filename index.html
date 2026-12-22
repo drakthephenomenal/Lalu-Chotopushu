@@ -2150,6 +2150,18 @@
   </div>
   </div>
   <script>/* web (PWA): there is no separate "Update App" - refreshing IS the update */(function(){try{var n=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform();var u=document.getElementById("appUpdateCard"),s=document.getElementById("appRefreshSub");if(n){var rw=document.getElementById("rjUpdRefreshRow");if(rw)rw.classList.add("rj-two-up");}if(!n){if(u)u.style.display="none";if(s)s.textContent="Refresh now to update and clear caches \ud83d\ude4f";}}catch(e){}})();</script>
+  <!-- Rate on Play Store (Android app only, shown by app.js) -->
+  <div class="sc" id="rateUsCard" style="display:none;background:rgba(8,12,35,0.82);border:1px solid rgba(255,215,0,0.25);padding:14px 15px;cursor:pointer;" onclick="rjRateOnPlayStore()">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="width:22px;flex-shrink:0;text-align:center;font-size:18px;">⭐</span>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:700;color:#FFD700;line-height:1.2;">Rate us on Play Store</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.4);margin-top:3px;">Give stars or write a comment 🙏</div>
+      </div>
+      <div style="color:rgba(255,215,0,0.5);font-size:16px;">›</div>
+    </div>
+  </div>
+
 
     <!-- ADMIN TOOLS (developers only) — every admin function in one place -->
   <div id="devOptionsPanel" class="sc" style="display:none;background:rgba(46,204,113,0.05);border-color:rgba(46,204,113,0.25)">
@@ -3852,7 +3864,7 @@
     <script src="./dna-text.js?v=3"></script>
     <script src="./dna-padma.js?v=9"></script>
     <script src="./sva-text.js?v=3"></script>
-    <script src="./app.js?v=519"></script>
+    <script src="./app.js?v=521"></script>
   
 <script>
 // ═══ B&C Sub-tab switcher ════════════════════════════════════

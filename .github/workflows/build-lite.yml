@@ -33,6 +33,17 @@ jobs:
             echo "::error::Git conflict markers left in the files above"; exit 1
           fi
 
+      - name: Use Google mirror of Maven Central (avoids 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'G'
+          def m = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects {
+              buildscript.repositories { maven { url = m } }
+              repositories { maven { url = m } }
+          }
+          G
+
       - run: npm install
 
       - name: Build LITE (signed AAB + APK)

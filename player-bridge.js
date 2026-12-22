@@ -83,7 +83,7 @@
   let sentCat = "";
   const VOICE = { maharaj: "Maharaj Ji", ankit: "Ankit", shuvam: "Shuvam", harindu: "Harindu", alt: "Voice 2" };
   function catalog() {
-    if (!window.App || !App.S || typeof STLIST === "undefined") return;
+    if (typeof App === "undefined" || !App.S || typeof STLIST === "undefined") return;
     const byPrefix = { "4veda/4veda": "ved4" };
     Object.keys(_AUDIO_STOTRAMS).forEach((id) => { const p = _AUDIO_STOTRAMS[id].prefix; if (p) byPrefix[p] = id; });
     const map = {};
@@ -94,11 +94,15 @@
       ((map[id] = map[id] || {})[voice] = map[id][voice] || []).push(k);
     });
     const head = secLang("sv") === "bn" ? "স্তোত্র" : "स्तोत्र";
+    const S = App.S, sri = S.sriBranch === "ramanuj" ? "ru" : "rm";
+    const sam = S.trahimamMode ? "shiv" : S.gaudiyaMode ? "bmg" : S.ramanandiMode ? sri : S.nimbarkMode ? "nb" : S.vallabhMode ? "vl"
+      : { haridashi: "hd", nimbark: "nb", vallabh: "vl", gaudiya: "bmg", sri: sri }[S.sampraday] || "rv";
+    const mine = new Set(_stFolderItems(sam).map((s) => s.id));
     const list = [];
     STLIST.forEach((st) => {   // anything that is not a stotram in the app (chant loops etc.) is left out
       Object.keys(map[st.id] || {}).sort().forEach((voice) => {
         const name = safe(() => stName(st), st.name);
-        list.push({ id: st.id, key: st.id + ":" + voice, name: name, head: head,
+        list.push({ sam: sam, mine: mine.has(st.id) || mine.has(st.parent), id: st.id, key: st.id + ":" + voice, name: name, head: head,
           title: name + (voice ? " (" + VOICE[voice] + ")" : ""), files: map[st.id][voice] });
       });
     });

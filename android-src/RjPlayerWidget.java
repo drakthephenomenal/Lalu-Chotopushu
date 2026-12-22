@@ -94,13 +94,18 @@ public class RjPlayerWidget extends AppWidgetProvider {
         return false;
     }
 
-    /** Next voice of the same stotram. */
+    /** Next voice of the same stotram, staying on the same pad; voices without that pad are skipped. */
     private static void voice(Context c) {
         String id = book(c).optString("id");
-        for (int k = 1, i = at(c); k < list(c).length(); k++) {
-            int j = (i + k) % list(c).length();
-            if (list(c).optJSONObject(j).optString("id").equals(id)) { pick(c, j); return; }
+        int start = at(c), want = pad(c);
+        for (int k = 1; k < list(c).length(); k++) {
+            int j = (start + k) % list(c).length();
+            if (!list(c).optJSONObject(j).optString("id").equals(id)) continue;
+            pick(c, j);
+            for (int i = 0; i < count(c); i++)
+                if (padOf(c, i) == want) { p(c).edit().putInt(key(c), i + 1).apply(); return; }
         }
+        pick(c, start);
     }
     static boolean on(Context c, String key) { return p(c).getBoolean(key, key.equals("cont")); }
 

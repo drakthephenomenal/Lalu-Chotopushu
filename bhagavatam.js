@@ -8,8 +8,8 @@
   var chapters = null, saved = new Set(), stack = [], root = null, job = null, pdfReady = null, cleanup = null;
 
   var T = {
-    bn: { title: 'শ্রীমদ্ভাগবতম্', sub: 'স্কন্ধ ও অধ্যায় · অনলাইন ও অফলাইন পাঠ', open: 'খুলুন', sk: 'স্কন্ধ', all: '⬇ সম্পূর্ণ ভাগবত ডাউনলোড (প্রায় ১.৩ GB)', one: '⬇ এই স্কন্ধ ডাউনলোড', del: '🗑 ডাউনলোড মুছুন', stop: 'থামান', off: 'অফলাইনে আছে', load: 'লোড হচ্ছে…', err: 'লোড করা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।', fail: 'টি ডাউনলোড হয়নি — আবার চাপুন', ask: 'প্রায় ১.৩ GB ডাউনলোড হবে। Wi-Fi ব্যবহার করা ভালো। শুরু করব?', askDel: 'ডাউনলোড করা ফাইল মুছবেন?', retry: 'আবার চেষ্টা' },
-    hi: { title: 'श्रीमद्भागवतम् (বাংলা)', sub: 'स्कन्ध एवं अध्याय · ऑनलाइन और ऑफ़लाइन पाठ', open: 'खोलें', sk: 'स्कन्ध', all: '⬇ सम्पूर्ण भागवत डाउनलोड (लगभग 1.3 GB)', one: '⬇ यह स्कन्ध डाउनलोड', del: '🗑 डाउनलोड हटाएँ', stop: 'रोकें', off: 'ऑफ़लाइन उपलब्ध', load: 'लोड हो रहा है…', err: 'लोड नहीं हुआ। इंटरनेट जाँचकर फिर कोशिश करें।', fail: ' डाउनलोड नहीं हुए — फिर दबाएँ', ask: 'लगभग 1.3 GB डाउनलोड होगा। Wi-Fi बेहतर है। शुरू करें?', askDel: 'डाउनलोड की गई फ़ाइलें हटाएँ?', retry: 'फिर कोशिश' }
+    bn: { marks: 'বুকমার্ক', page: 'পৃষ্ঠা', none: 'কোনো বুকমার্ক নেই', title: 'শ্রীমদ্ভাগবতম্', sub: 'স্কন্ধ ও অধ্যায় · অনলাইন ও অফলাইন পাঠ', open: 'খুলুন', sk: 'স্কন্ধ', all: '⬇ সম্পূর্ণ ভাগবত ডাউনলোড (প্রায় ১.৩ GB)', one: '⬇ এই স্কন্ধ ডাউনলোড', del: '🗑 ডাউনলোড মুছুন', stop: 'থামান', off: 'অফলাইনে আছে', load: 'লোড হচ্ছে…', err: 'লোড করা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।', fail: 'টি ডাউনলোড হয়নি — আবার চাপুন', ask: 'প্রায় ১.৩ GB ডাউনলোড হবে। Wi-Fi ব্যবহার করা ভালো। শুরু করব?', askDel: 'ডাউনলোড করা ফাইল মুছবেন?', retry: 'আবার চেষ্টা' },
+    hi: { marks: 'बुकमार्क', page: 'पृष्ठ', none: 'कोई बुकमार्क नहीं', title: 'श्रीमद्भागवतम् (বাংলা)', sub: 'स्कन्ध एवं अध्याय · ऑनलाइन और ऑफ़लाइन पाठ', open: 'खोलें', sk: 'स्कन्ध', all: '⬇ सम्पूर्ण भागवत डाउनलोड (लगभग 1.3 GB)', one: '⬇ यह स्कन्ध डाउनलोड', del: '🗑 डाउनलोड हटाएँ', stop: 'रोकें', off: 'ऑफ़लाइन उपलब्ध', load: 'लोड हो रहा है…', err: 'लोड नहीं हुआ। इंटरनेट जाँचकर फिर कोशिश करें।', fail: ' डाउनलोड नहीं हुए — फिर दबाएँ', ask: 'लगभग 1.3 GB डाउनलोड होगा। Wi-Fi बेहतर है। शुरू करें?', askDel: 'डाउनलोड की गई फ़ाइलें हटाएँ?', retry: 'फिर कोशिश' }
   };
   // ── Notes: a local copy on the device, synced to users/{uid}/bhagavatamNotes ──
   var INK = 'https://bh.local/ink/', tool = '', color = '#d32f2f', penSeen = false;
@@ -58,6 +58,56 @@
     };
   }
 
+  // Bookmarks: one record per page. Removing keeps a "del" record so it syncs too.
+  var marks = {}, marksOf = null;
+  function marksCol(who) { try { return who && uid() === who && fbDb ? fbDb.collection('users').doc(who).collection('bhagavatamBookmarks') : null; } catch (e) { return null; } }
+  function keepMarks() { return localPut(marksOf, 'bookmarks', marks).catch(function () { say('Could not save bookmark'); }); }
+  function pushMark(k) { var c = marksCol(marksOf); if (c) c.doc(k).set(marks[k]).catch(function () {}); }
+  async function loadMarks(changed) {
+    var who = uid() || 'guest';
+    if (who !== marksOf) {
+      var mine = (await localGet(who, 'bookmarks')) || {};
+      if (who !== 'guest') {
+        var guest = await localGet('guest', 'bookmarks');
+        if (guest) { mine = Object.assign(guest, mine); await (await caches.open(CACHE)).delete(INK + 'guest/bookmarks'); }
+      }
+      marks = mine; marksOf = who; await keepMarks();
+    }
+    var c = marksCol(who);
+    if (c) c.get().then(function (snap) {
+      var cloud = {};
+      snap.forEach(function (d) { cloud[d.id] = d.data(); if (!marks[d.id] || cloud[d.id].u > marks[d.id].u) marks[d.id] = cloud[d.id]; });
+      Object.keys(marks).forEach(function (k) { if (!cloud[k] || marks[k].u > cloud[k].u) pushMark(k); });
+      keepMarks(); changed();
+    }).catch(function () {});
+  }
+  function marked(ch, page) { var m = marks[ch.id + '_' + page]; return !!m && !m.del; }
+  function setMark(ch, page, on) {
+    var k = ch.id + '_' + page;
+    marks[k] = { ch: ch.id, page: page, u: Date.now(), del: !on };
+    keepMarks().then(function () { pushMark(k); });
+  }
+  function markList() {
+    return Object.values(marks).filter(function (m) { return !m.del; }).sort(function (a, b) { return a.ch - b.ch || a.page - b.page; });
+  }
+  function openChapter(ch) { go({ title: ch.name, chapter: ch, draw: function (b) { reader(b, ch); } }); }
+  function bookmarks(body) {
+    var list = markList();
+    if (!list.length) body.appendChild(el('div', 'bh-info', t().none));
+    list.forEach(function (m) {
+      var ch = chapters.find(function (c) { return c.id === m.ch; });
+      if (!ch) return;
+      var row = el('div', 'bh-line');
+      row.appendChild(btn('bh-row', ch.name + '  ·  ' + t().page + ' ' + m.page, function () {
+        try { localStorage.setItem('bh-page:' + ch.url, m.page - 1); } catch (e) {}
+        openChapter(ch);
+      }));
+      var x = btn('bh-dl', '✕', function () { setMark(ch, m.page, false); refresh(); });
+      x.setAttribute('aria-label', 'Remove bookmark');
+      row.appendChild(x); body.appendChild(row);
+    });
+  }
+
   // Points are stored as fractions of the page width, so notes stay put at any zoom.
   function paint(cv, strokes) {
     var g = cv.getContext('2d'), w = cv.width;
@@ -85,7 +135,7 @@
 
   // Drawing and two-finger zoom on the reader.
   function gestures(body, store, history_) {
-    var cur = null, pinch = null, zoom = 1, lastPen = false;
+    var cur = null, tap = null, pinch = null, zoom = 1, lastPen = false;
     function at(e, box) { var r = box.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.width).toFixed(4)]; }
     function repaint(box, extra) { var cv = box.querySelector('.bh-ink'); if (cv) paint(cv, store.get(+box.dataset.n).concat(extra ? [extra] : [])); }
     function change(n, next) { history_.push([n, store.get(n)]); store.set(n, next); }
@@ -99,11 +149,13 @@
       if (lastPen) penSeen = true;
       var box = e.target.closest('.bh-page');
       if (!tool || !box || cur || pinch || (e.pointerType === 'touch' && penSeen) || (e.pointerType === 'mouse' && e.button)) return;
-      cur = { box: box, id: e.pointerId, s: tool === 'e' ? null : { t: tool, c: color, p: at(e, box) } };
+      cur = { box: box, id: e.pointerId, s: tool === 'e' ? null : { t: tool, c: color, p: at(e, box) },
+        x: e.clientX, y: e.clientY, time: e.timeStamp, far: 0, before: store.get(+box.dataset.n), depth: history_.length };
       if (tool === 'e') erase(e); else repaint(box, cur.s);
     });
     body.addEventListener('pointermove', function (e) {
       if (!cur || e.pointerId !== cur.id) return;
+      cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.x, e.clientY - cur.y));
       if (!cur.s) return erase(e);
       if (cur.s.t === 'p') {
         var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
@@ -116,6 +168,16 @@
     function end(e) {
       if (!cur || e.pointerId !== cur.id) return;
       var done = cur; cur = null;
+      // Two quick pencil taps in one spot switch between eraser and the last drawing tool.
+      if (e.type === 'pointerup' && e.pointerType === 'pen' && done.far < 8 && e.timeStamp - done.time < 250) {
+        if (tap && tap.box === done.box && done.time - tap.time < 450 && Math.hypot(done.x - tap.x, done.y - tap.y) < 25) {
+          store.set(+tap.box.dataset.n, tap.before); history_.length = tap.depth;   // take back the first tap
+          body.pick(tool === 'e' ? drawTool : 'e');
+          tap = null; repaint(done.box);
+          return;
+        }
+        tap = done;
+      } else tap = null;
       if (done.s && e.type === 'pointerup') change(+done.box.dataset.n, store.get(+done.box.dataset.n).concat([done.s]));
       repaint(done.box);
     }
@@ -160,13 +222,19 @@
     return { repaintAll: function () { body.querySelectorAll('.bh-page').forEach(function (b) { if (!cur || cur.box !== b) repaint(b); }); }, repaint: repaint };
   }
 
-  function toolbar(store, undoList, g, body) {
+  var drawTool = 'p';
+  function toolbar(store, undoList, g, body, mark) {
     var bar = el('div', 'bh-tools');
     function pick(list, b) { list.forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }
     var tools = [['', '✋', 'Scroll'], ['p', '✏️', 'Write'], ['u', 'U̲', 'Underline'], ['h', '🖍', 'Highlight'], ['e', '⌫', 'Erase']].map(function (d) {
-      var b = btn('bh-back' + (tool === d[0] ? ' on' : ''), d[1], function () { tool = d[0]; pick(tools, b); });
-      b.setAttribute('aria-label', d[2]); bar.appendChild(b); return b;
+      var b = btn('bh-back' + (tool === d[0] ? ' on' : ''), d[1], function () { body.pick(d[0]); });
+      b.setAttribute('aria-label', d[2]); b.dataset.tool = d[0]; bar.appendChild(b); return b;
     });
+    body.pick = function (name) {
+      tool = name; if (name && name !== 'e') drawTool = name;
+      pick(tools, tools.find(function (b) { return b.dataset.tool === name; }));
+    };
+    bar.appendChild(mark);
     var undo = btn('bh-back', '↶', function () {
       var last = undoList.pop(); if (!last) return;
       store.set(last[0], last[1]); g.repaintAll();
@@ -277,6 +345,7 @@
   }
 
   function skandhas(body) {
+    body.appendChild(btn('bh-row', '🔖 ' + t().marks + '  (' + markList().length + ')', function () { go({ title: t().marks, draw: bookmarks }); }));
     actions(body, chapters, t().all, true);
     var groups = [...new Set(chapters.map(function (c) { return c.sk; }))].sort(function (a, b) { return a - b; });
     groups.forEach(function (sk) {
@@ -290,7 +359,7 @@
     actions(body, list, t().one);
     list.forEach(function (ch) {
       var row = el('div', 'bh-line');
-      row.appendChild(btn('bh-row', ch.name, function () { go({ title: ch.name, chapter: ch, draw: function (b) { reader(b, ch); } }); }));
+      row.appendChild(btn('bh-row', ch.name, function () { openChapter(ch); }));
       var d = btn('bh-dl', has(ch) ? '✓' : '⬇', function () { if (!has(ch)) download([ch]); });
       d.setAttribute('aria-label', has(ch) ? t().off : t().one);
       row.appendChild(d); body.appendChild(row);
@@ -304,7 +373,11 @@
     var undoList = [], g = null;
     var store = notes(ch, function () { if (alive && g) g.repaintAll(); });
     g = gestures(body, store, undoList);
-    toolbar(store, undoList, g, body);
+    var here = 1;
+    var mark = btn('bh-back', '🔖', function () { setMark(ch, here, !marked(ch, here)); showMark(); });
+    mark.setAttribute('aria-label', 'Bookmark this page');
+    function showMark() { var on = marked(ch, here); mark.classList.toggle('on', on); mark.setAttribute('aria-pressed', on); }
+    toolbar(store, undoList, g, body, mark);
     (async function () {
       await loadPdfJs();
       var c = await caches.open(CACHE), hit = await c.match(ch.url);
@@ -345,9 +418,11 @@
       store.load(doc.numPages).catch(function () { say('Could not open saved notes'); });
       var last = 0; try { last = Number(localStorage.getItem(key)) || 0; } catch (e) {}
       if (pages[last]) body.scrollTop = pages[last].offsetTop - body.offsetTop;
+      here = pages[last] ? last + 1 : 1; showMark();
       body.onscroll = function () {
         var y = body.scrollTop + body.offsetTop + 40, i = 0;
         while (i + 1 < pages.length && pages[i + 1].offsetTop <= y) i++;
+        here = i + 1; showMark();
         try { localStorage.setItem(key, i); } catch (e) {}
       };
     })().catch(function () {
@@ -403,7 +478,7 @@
       var row = el('div', 'st-row'); c.appendChild(row);
       row.appendChild(btn('st-open-btn', t().open, async function () {
         var b = this; b.disabled = true;
-        try { await loadIndex(); go({ title: t().title, draw: skandhas }); }
+        try { await loadIndex(); await loadMarks(refresh); go({ title: t().title, draw: skandhas }); }
         catch (e) { say(t().err); }
         b.disabled = false;
       }));

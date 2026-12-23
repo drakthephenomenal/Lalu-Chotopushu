@@ -356,6 +356,9 @@
 #vaishnava-view .vc-cell.ev .vc-tt{color:#4a3000}
 #vaishnava-view .vc-cell.today:not(.blank){border:2px solid #ff7fa8}
 #vaishnava-view .vc-cell.sel:not(.blank){outline:2px solid #fff;outline-offset:-3px}
+/* tithi name in boxes without a picture: large, in the middle */
+#vaishnava-view .vc-cell:not(.blank) .vc-tt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;padding:0 1px;font-size:clamp(10px,2.6vw,19px);font-weight:700;line-height:1.3;color:#e8efff}
+#vaishnava-view .vc-cell.ev:not(.blank) .vc-tt{color:#3a2500}
 #vaishnava-view .vc-limg{flex:0 0 60px;width:60px;height:60px}
 `;
 

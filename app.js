@@ -24782,6 +24782,7 @@ function renderSt() {
     renderSt();
   });
   list.appendChild(backRow);
+  if (activeKey === 'bmg' && window.Bhagavatam) window.Bhagavatam.card(list);
 
   if (!group.items.length) {
     const empty = document.createElement('div');
@@ -41384,7 +41385,7 @@ async function _forceRefreshWebApp() {
   try {
     if (window.caches && caches.keys) {
       const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k !== 'bhagavatam-v1').map((k) => caches.delete(k)));
     }
   } catch (_e) {}
   try {

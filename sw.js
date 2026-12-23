@@ -549,7 +549,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v701';
+const CACHE = 'radha-jap-v702';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -606,6 +606,7 @@ const CORE_ASSETS = [
   './404.html',
   './style.css',
   './app.js',
+  './bhagavatam.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -865,7 +866,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const oldKeys = keys.filter((key) => key !== CACHE && key !== DEITY_CACHE);
+    const oldKeys = keys.filter((key) => key !== CACHE && key !== DEITY_CACHE && key !== 'bhagavatam-v1');
     await Promise.all(oldKeys.map((key) => caches.delete(key)));
 
     // v212 offline fix: claim currently-open clients immediately instead of
@@ -907,6 +908,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
+  // Bhagavatam PDFs and the PDF reader are cached by bhagavatam.js itself.
+  if (url.href.indexOf('/radhanamejapcounter-svg/mass-downloader/') >= 0 || url.href.indexOf('/ajax/libs/pdf.js/') >= 0) return;
   if (BYPASS.some((host) => url.href.includes(host))) return;
   if (BYPASS_PREFIXES.some((prefix) => url.href.startsWith(prefix))) return;
   if (url.pathname.indexOf('/stotram-live/') >= 0) return;

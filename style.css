@@ -5055,5 +5055,5 @@ html body:not(.ramanuj-branch) .photo-settings-card:has(#photoStripRamanuj) { di
 .bnav .nb:nth-child(-n+2) .tab-img{left:0;transform-origin:0 100%;}
 .bnav .nb:nth-last-child(-n+2) .tab-img{left:auto;right:0;transform-origin:100% 100%;}
 .nb.active .tab-img{filter:drop-shadow(0 0 16px rgba(109,184,255,0.8));}
-.tab-img.tab-pop{animation:tabPop 1.3s ease;z-index:2;}
-@keyframes tabPop{0%,100%{transform:scale(.2222);}12%,85%{transform:scale(1);}}
+.tab-img.tab-pop{animation:tabPop 2.7s ease;z-index:2;}
+@keyframes tabPop{0%,100%{transform:scale(.2222);}13%,87%{transform:scale(1);}}

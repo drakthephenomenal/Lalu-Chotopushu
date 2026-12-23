@@ -348,6 +348,14 @@
 #vaishnava-view .vc-cap{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(8,10,28,.82);color:#fff;font-size:9px;line-height:1.2;font-weight:600;padding:2px 1px;overflow-wrap:anywhere;max-height:62%;overflow:hidden}
 #vaishnava-view .vc-cap ~ .vc-dots{display:none}
 @media (min-width:600px){#vaishnava-view .vc-cap{font-size:12px}}
+/* day colours: premium blue for ordinary days, glowing golden yellow for event days */
+#vaishnava-view .vc-cell:not(.blank){background:linear-gradient(160deg,#1d3f8f 0%,#12296a 50%,#0a1744 100%);border-color:rgba(120,170,255,.45);box-shadow:inset 0 1px 0 rgba(190,215,255,.22)}
+#vaishnava-view .vc-cell:not(.blank) .vc-tt{color:#b9ceff}
+#vaishnava-view .vc-cell.ev:not(.blank){background:linear-gradient(160deg,#fff3a8 0%,#ffd23f 45%,#e3a008 100%);border-color:#ffe98a;box-shadow:0 0 9px 2px rgba(255,205,50,.65),inset 0 1px 0 rgba(255,255,255,.7)}
+#vaishnava-view .vc-cell.ev .vc-dn{color:#3a2500;text-shadow:none}
+#vaishnava-view .vc-cell.ev .vc-tt{color:#4a3000}
+#vaishnava-view .vc-cell.today:not(.blank){border:2px solid #ff7fa8}
+#vaishnava-view .vc-cell.sel:not(.blank){outline:2px solid #fff;outline-offset:-3px}
 #vaishnava-view .vc-limg{flex:0 0 60px;width:60px;height:60px}
 `;
 
@@ -463,7 +471,7 @@
       if (o.ek) dots += '<span class="vc-dot dot-e"></span>';
       if (o.par) dots += '<span class="vc-dot dot-p"></span>';
       const im = imgOf(o);
-      cells += '<div class="vc-cell' + (isToday ? ' today' : '') + (isSel ? ' sel' : '') + (o.ek ? ' ek' : '') + '" data-d="' + o.day + '">' +
+      cells += '<div class="vc-cell' + (isToday ? ' today' : '') + (isSel ? ' sel' : '') + (o.ek ? ' ek' : '') + (o.fests.length || o.ek || o.par ? ' ev' : '') + '" data-d="' + o.day + '">' +
         (moon ? '<span class="vc-moon">' + moon + '</span>' : '') +
         '<div class="vc-dn">' + nf(o.day) + '</div>' +
         (im ? '<img class="vc-img" src="' + im + '" loading="lazy" alt="" ' + IMG_ERR + '>' : '<div class="vc-tt">' + tn(o.d.T) + '</div>') +

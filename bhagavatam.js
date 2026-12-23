@@ -3,13 +3,21 @@
 (function () {
   'use strict';
   var INDEX = 'https://raw.githubusercontent.com/radhanamejapcounter-svg/mass-downloader/main/chapter-links.txt';
+  // The other books sit in the Geeta folder of the same repo; the file number says which book.
+  var GEETA = 'https://api.github.com/repos/radhanamejapcounter-svg/mass-downloader/contents/Geeta';
+  var BOOKS = [
+    { bn: 'শ্রীমদ্ভাগবতম্', hi: 'श्रीमद्भागवतम् (বাংলা)' },
+    { bn: 'শ্রীমদ্ভগবদ্গীতা যথাযথ', hi: 'श्रीमद्भगवद्गीता यथारूप (বাংলা)', nums: [1, 21] },
+    { bn: 'নামহট্ট পরিচয়', hi: 'नामहट्ट परिचय (বাংলা)', nums: [41, 42] },
+    { bn: 'নিত্য প্রয়োজনীয় মন্ত্র', hi: 'नित्य आवश्यक मन्त्र (বাংলা)', nums: [43, 43] }
+  ];
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   var CACHE = 'bhagavatam-v1';
   var chapters = null, saved = new Set(), stack = [], root = null, job = null, pdfReady = null, cleanup = null;
 
   var T = {
-    bn: { marks: 'বুকমার্ক', page: 'পৃষ্ঠা', none: 'কোনো বুকমার্ক নেই', title: 'শ্রীমদ্ভাগবতম্', sub: 'স্কন্ধ ও অধ্যায় · অনলাইন ও অফলাইন পাঠ', open: 'খুলুন', sk: 'স্কন্ধ', all: '⬇ সম্পূর্ণ ভাগবত ডাউনলোড (প্রায় ১.৩ GB)', one: '⬇ এই স্কন্ধ ডাউনলোড', del: '🗑 ডাউনলোড মুছুন', stop: 'থামান', off: 'অফলাইনে আছে', load: 'লোড হচ্ছে…', err: 'লোড করা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।', fail: 'টি ডাউনলোড হয়নি — আবার চাপুন', ask: 'প্রায় ১.৩ GB ডাউনলোড হবে। Wi-Fi ব্যবহার করা ভালো। শুরু করব?', askDel: 'ডাউনলোড করা ফাইল মুছবেন?', retry: 'আবার চেষ্টা' },
-    hi: { marks: 'बुकमार्क', page: 'पृष्ठ', none: 'कोई बुकमार्क नहीं', title: 'श्रीमद्भागवतम् (বাংলা)', sub: 'स्कन्ध एवं अध्याय · ऑनलाइन और ऑफ़लाइन पाठ', open: 'खोलें', sk: 'स्कन्ध', all: '⬇ सम्पूर्ण भागवत डाउनलोड (लगभग 1.3 GB)', one: '⬇ यह स्कन्ध डाउनलोड', del: '🗑 डाउनलोड हटाएँ', stop: 'रोकें', off: 'ऑफ़लाइन उपलब्ध', load: 'लोड हो रहा है…', err: 'लोड नहीं हुआ। इंटरनेट जाँचकर फिर कोशिश करें।', fail: ' डाउनलोड नहीं हुए — फिर दबाएँ', ask: 'लगभग 1.3 GB डाउनलोड होगा। Wi-Fi बेहतर है। शुरू करें?', askDel: 'डाउनलोड की गई फ़ाइलें हटाएँ?', retry: 'फिर कोशिश' }
+    bn: { file: 'ডাউনলোড', whole: '⬇ সম্পূর্ণ বই ডাউনলোড', askBook: 'সম্পূর্ণ বইটি ডাউনলোড হবে। Wi-Fi ব্যবহার করা ভালো। শুরু করব?', marks: 'বুকমার্ক', page: 'পৃষ্ঠা', none: 'কোনো বুকমার্ক নেই', title: 'শ্রীমদ্ভাগবতম্', sub: 'স্কন্ধ ও অধ্যায় · অনলাইন ও অফলাইন পাঠ', open: 'খুলুন', sk: 'স্কন্ধ', all: '⬇ সম্পূর্ণ ভাগবত ডাউনলোড (প্রায় ১.৩ GB)', one: '⬇ এই স্কন্ধ ডাউনলোড', del: '🗑 ডাউনলোড মুছুন', stop: 'থামান', off: 'অফলাইনে আছে', load: 'লোড হচ্ছে…', err: 'লোড করা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।', fail: 'টি ডাউনলোড হয়নি — আবার চাপুন', ask: 'প্রায় ১.৩ GB ডাউনলোড হবে। Wi-Fi ব্যবহার করা ভালো। শুরু করব?', askDel: 'ডাউনলোড করা ফাইল মুছবেন?', retry: 'আবার চেষ্টা' },
+    hi: { file: 'डाउनलोड', whole: '⬇ पूरी पुस्तक डाउनलोड', askBook: 'पूरी पुस्तक डाउनलोड होगी। Wi-Fi बेहतर है। शुरू करें?', marks: 'बुकमार्क', page: 'पृष्ठ', none: 'कोई बुकमार्क नहीं', title: 'श्रीमद्भागवतम् (বাংলা)', sub: 'स्कन्ध एवं अध्याय · ऑनलाइन और ऑफ़लाइन पाठ', open: 'खोलें', sk: 'स्कन्ध', all: '⬇ सम्पूर्ण भागवत डाउनलोड (लगभग 1.3 GB)', one: '⬇ यह स्कन्ध डाउनलोड', del: '🗑 डाउनलोड हटाएँ', stop: 'रोकें', off: 'ऑफ़लाइन उपलब्ध', load: 'लोड हो रहा है…', err: 'लोड नहीं हुआ। इंटरनेट जाँचकर फिर कोशिश करें।', fail: ' डाउनलोड नहीं हुए — फिर दबाएँ', ask: 'लगभग 1.3 GB डाउनलोड होगा। Wi-Fi बेहतर है। शुरू करें?', askDel: 'डाउनलोड की गई फ़ाइलें हटाएँ?', retry: 'फिर कोशिश' }
   };
   // ── Notes: a local copy on the device, synced to users/{uid}/bhagavatamNotes ──
   var INK = 'https://bh.local/ink/', tool = '', color = '#d32f2f', penSeen = false;
@@ -88,7 +96,7 @@
     keepMarks().then(function () { pushMark(k); });
   }
   function markList() {
-    return Object.values(marks).filter(function (m) { return !m.del; }).sort(function (a, b) { return a.ch - b.ch || a.page - b.page; });
+    return Object.values(marks).filter(function (m) { return !m.del && chapters.some(function (c) { return c.id === m.ch; }); }).sort(function (a, b) { return a.ch - b.ch || a.page - b.page; });
   }
   function openChapter(ch) { go({ title: ch.name, chapter: ch, draw: function (b) { reader(b, ch); } }); }
   function bookmarks(body) {
@@ -138,7 +146,7 @@
     var cur = null, tap = null, pinch = null, zoom = 1, lastPen = false;
     function at(e, box) { var r = box.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.width).toFixed(4)]; }
     function repaint(box, extra) { var cv = box.querySelector('.bh-ink'); if (cv) paint(cv, store.get(+box.dataset.n).concat(extra ? [extra] : [])); }
-    function change(n, next) { history_.push([n, store.get(n)]); store.set(n, next); }
+    function change(n, next) { history_.redo.length = 0; history_.push([n, store.get(n)]); store.set(n, next); }
     function erase(e) {
       var n = +cur.box.dataset.n, p = at(e, cur.box), old = store.get(n);
       var next = old.filter(function (s) { return !near(s, p[0], p[1]); });
@@ -169,8 +177,8 @@
       if (!cur || e.pointerId !== cur.id) return;
       var done = cur; cur = null;
       // Two quick pencil taps in one spot switch between eraser and the last drawing tool.
-      if (e.type === 'pointerup' && e.pointerType === 'pen' && done.far < 8 && e.timeStamp - done.time < 250) {
-        if (tap && tap.box === done.box && done.time - tap.time < 450 && Math.hypot(done.x - tap.x, done.y - tap.y) < 25) {
+      if (e.type === 'pointerup' && e.pointerType === 'pen' && done.far < 14 && e.timeStamp - done.time < 320) {
+        if (tap && tap.box === done.box && done.time - tap.time < 550 && Math.hypot(done.x - tap.x, done.y - tap.y) < 36) {
           store.set(+tap.box.dataset.n, tap.before); history_.length = tap.depth;   // take back the first tap
           body.pick(tool === 'e' ? drawTool : 'e');
           tap = null; repaint(done.box);
@@ -223,29 +231,48 @@
   }
 
   var drawTool = 'p';
-  function toolbar(store, undoList, g, body, mark) {
+  // Tool pictures: a barrel with its own tip; the chosen one stands up.
+  function art(tip) {
+    return '<svg viewBox="0 0 30 70" width="30" height="70" aria-hidden="true">' + tip + '</svg>';
+  }
+  var BARREL = '<path d="M7 34H23V70H7Z" fill="#2b2b2e" stroke="#6a6a70"/>';
+  var ICONS = {
+    '': art(BARREL + '<path d="M10 34V17a2.5 2.5 0 015 0V8a2.5 2.5 0 015 0v11l4-2c3 0 3 3 1 6l-5 11Z" fill="#f1d3b5" stroke="#8a6a50"/>'),
+    p: art(BARREL + '<path d="M7 34L13 10H17L23 34Z" fill="#3a3a3e" stroke="#6a6a70"/><path d="M13 10L15 3L17 10Z" fill="currentColor"/><rect x="7" y="42" width="16" height="4" fill="currentColor"/>'),
+    u: art(BARREL + '<path d="M9 34V22H21V34Z" fill="#3a3a3e" stroke="#6a6a70"/><rect x="12" y="14" width="6" height="8" fill="#55555a"/><rect x="14" y="4" width="2" height="10" fill="currentColor"/><rect x="7" y="46" width="16" height="9" fill="currentColor"/>'),
+    h: art(BARREL + '<path d="M7 34L10 20H20L23 34Z" fill="#3a3a3e" stroke="#6a6a70"/><path d="M10 20V12L20 5V20Z" fill="currentColor"/><rect x="7" y="44" width="16" height="11" fill="currentColor"/>'),
+    e: art(BARREL + '<path d="M7 34V14Q7 6 15 6T23 14V34Z" fill="#e8a19d" stroke="#b66"/><rect x="7" y="30" width="16" height="6" fill="#55555a"/>')
+  };
+  var drawTool = 'p';
+  function toolbar(store, undoList, g, body) {
     var bar = el('div', 'bh-tools');
-    function pick(list, b) { list.forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }
-    var tools = [['', '✋', 'Scroll'], ['p', '✏️', 'Write'], ['u', 'U̲', 'Underline'], ['h', '🖍', 'Highlight'], ['e', '⌫', 'Erase']].map(function (d) {
-      var b = btn('bh-back' + (tool === d[0] ? ' on' : ''), d[1], function () { body.pick(d[0]); });
-      b.setAttribute('aria-label', d[2]); b.dataset.tool = d[0]; bar.appendChild(b); return b;
+    function pick(list, b) { list.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
+    function step(from, to) {                          // undo and redo
+      var last = from.pop(); if (!last) return;
+      to.push([last[0], store.get(last[0])]); store.set(last[0], last[1]); g.repaintAll();
+    }
+    [['↶', 'Undo', function () { step(undoList, undoList.redo); }], ['↷', 'Redo', function () { step(undoList.redo, undoList); }]].forEach(function (d) {
+      var b = btn('bh-round', d[0], d[2]); b.setAttribute('aria-label', d[1]); bar.appendChild(b);
+    });
+    var rack = el('div', 'bh-rack'); bar.appendChild(rack);
+    var tools = [['', 'Scroll'], ['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d) {
+      var b = btn('bh-tool', '', function () { body.pick(d[0]); });
+      b.innerHTML = ICONS[d[0]]; b.setAttribute('aria-label', d[1]); b.dataset.tool = d[0]; rack.appendChild(b); return b;
     });
     body.pick = function (name) {
       tool = name; if (name && name !== 'e') drawTool = name;
       pick(tools, tools.find(function (b) { return b.dataset.tool === name; }));
     };
-    bar.appendChild(mark);
-    var undo = btn('bh-back', '↶', function () {
-      var last = undoList.pop(); if (!last) return;
-      store.set(last[0], last[1]); g.repaintAll();
+    var grid = el('div', 'bh-colors'); bar.appendChild(grid);
+    var colors = ['#111111', '#1565c0', '#2e7d32', '#f9a825', '#d32f2f', '#8e24aa'].map(function (c) {
+      var b = btn('bh-color', '', function () { color = c; pick(colors, b); rack.style.color = c; });
+      b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', 'Colour ' + c); grid.appendChild(b); return b;
     });
-    undo.setAttribute('aria-label', 'Undo'); bar.appendChild(undo);
-    var colors = ['#d32f2f', '#1565c0', '#2e7d32', '#f9a825', '#111111'].map(function (c) {
-      var b = btn('bh-color' + (color === c ? ' on' : ''), '', function () { color = c; pick(colors, b); });
-      b.style.background = c; b.setAttribute('aria-label', 'Colour ' + c); bar.appendChild(b); return b;
-    });
+    pick(colors, colors.find(function (b) { return b.dataset.c === color; }));
+    rack.style.color = color;
+    body.pick(tool);
     if (!uid()) bar.appendChild(el('small', '', 'Sign in to sync notes'));
-    root.insertBefore(bar, body);
+    root.appendChild(bar);                              // docked at the bottom
   }
 
   function t() { try { return T[secLang('sv') === 'hi' ? 'hi' : 'bn']; } catch (e) { return T.bn; } }
@@ -270,12 +297,36 @@
     }
     return out;
   }
-  async function loadIndex() {
-    if (!chapters) {
-      var list = parse(await (await cached(INDEX)).text());
-      if (!list.length) throw new Error('empty list');
-      chapters = list;
+  // GitHub file listing → chapters of one book. Ids start at 1000 so notes never clash with the Bhagavatam.
+  function parseFolder(files, nums) {
+    return files.map(function (f) {
+      var m = f.name.match(/^(\d+)_(.*)\.pdf$/i);
+      if (!m || +m[1] < nums[0] || +m[1] > nums[1]) return null;
+      var name = m[2].replace(/^\d\s?(?=[\u0980-\u09FF])/, '').replace(/ _ /g, ' · ').replace(/_/g, ' ');
+      return { id: 1000 + +m[1], name: name, url: f.download_url, sk: 0 };
+    }).filter(Boolean).sort(function (a, b) { return a.id - b.id; });
+  }
+  // Newest listing when online, the saved one when offline.
+  async function folder() {
+    var c = await caches.open(CACHE);
+    try {
+      var res = await fetch(GEETA);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      await c.put(GEETA, res.clone());
+      return res.json();
+    } catch (e) {
+      var hit = await c.match(GEETA);
+      if (!hit) throw e;
+      return hit.json();
     }
+  }
+  async function loadIndex(book) {
+    if (!book.list) {
+      var list = book.nums ? parseFolder(await folder(), book.nums) : parse(await (await cached(INDEX)).text());
+      if (!list.length) throw new Error('empty list');
+      book.list = list;
+    }
+    chapters = book.list;
     var keys = await (await caches.open(CACHE)).keys();
     saved = new Set(keys.map(function (r) { return r.url; }));
   }
@@ -340,12 +391,15 @@
       return;
     }
     body.appendChild(el('div', 'bh-info', t().off + ': ' + n + ' / ' + list.length));
-    if (n < list.length) body.appendChild(btn('bh-act', label, function () { if (!confirmFirst || window.confirm(t().ask)) download(list); }));
+    if (n < list.length) body.appendChild(btn('bh-act', label, function () { if (!confirmFirst || window.confirm(confirmFirst === true ? t().ask : confirmFirst)) download(list); }));
     if (n) body.appendChild(btn('bh-act', t().del, function () { remove(list); }));
   }
 
-  function skandhas(body) {
+  function markRow(body) {
     body.appendChild(btn('bh-row', '🔖 ' + t().marks + '  (' + markList().length + ')', function () { go({ title: t().marks, draw: bookmarks }); }));
+  }
+  function skandhas(body) {
+    markRow(body);
     actions(body, chapters, t().all, true);
     var groups = [...new Set(chapters.map(function (c) { return c.sk; }))].sort(function (a, b) { return a - b; });
     groups.forEach(function (sk) {
@@ -355,13 +409,13 @@
       body.appendChild(btn('bh-row', name + mark + '  (' + list.length + ')', function () { go({ title: name, draw: function (b) { chapterList(b, list); } }); }));
     });
   }
-  function chapterList(body, list) {
-    actions(body, list, t().one);
+  function chapterList(body, list, label, confirmFirst) {
+    actions(body, list, label || t().one, confirmFirst);
     list.forEach(function (ch) {
       var row = el('div', 'bh-line');
       row.appendChild(btn('bh-row', ch.name, function () { openChapter(ch); }));
       var d = btn('bh-dl', has(ch) ? '✓' : '⬇', function () { if (!has(ch)) download([ch]); });
-      d.setAttribute('aria-label', has(ch) ? t().off : t().one);
+      d.setAttribute('aria-label', has(ch) ? t().off : t().file);
       row.appendChild(d); body.appendChild(row);
     });
   }
@@ -377,7 +431,9 @@
     var mark = btn('bh-back', '🔖', function () { setMark(ch, here, !marked(ch, here)); showMark(); });
     mark.setAttribute('aria-label', 'Bookmark this page');
     function showMark() { var on = marked(ch, here); mark.classList.toggle('on', on); mark.setAttribute('aria-pressed', on); }
-    toolbar(store, undoList, g, body, mark);
+    undoList.redo = [];
+    root.firstChild.appendChild(mark);
+    toolbar(store, undoList, g, body);
     (async function () {
       await loadPdfJs();
       var c = await caches.open(CACHE), hit = await c.match(ch.url);
@@ -466,23 +522,33 @@
     '.bh-act{border:0;background:#e6a800;color:#1b1204;font-weight:700}.bh-row{border:1px solid #6b5119;background:#20170b;color:#ffe9b0;text-align:left}' +
     '.bh-line{display:flex;gap:8px;align-items:center}.bh-page{position:relative;width:var(--bh-zoom,100%);margin:0 auto 8px;background:#fff}.bh-page canvas{width:100%;display:block}.bh-page .bh-ink{position:absolute;left:0;top:0;height:100%}' +
     '.bh-body{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
-    '.bh-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px}.bh-tools .on{outline:3px solid #fff}.bh-color{width:30px;height:30px;border-radius:50%;border:1px solid #ccc}';
+    '.bh-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;margin:4px 6px 6px;padding:0 8px;background:#1c1c1e;border:1px solid #3a3a3c;border-radius:28px;color:#eee}' +
+    '.bh-rack{display:flex;gap:2px;height:66px;overflow:hidden}.bh-tool{width:34px;height:66px;padding:0;border:0;background:none;color:inherit;display:flex;justify-content:center;align-items:flex-start}' +
+    '.bh-tool svg{transform:translateY(18px);transition:transform .18s}.bh-tool.on svg{transform:translateY(2px)}' +
+    '.bh-round{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#3a3a3c;color:#fff;font-size:18px}' +
+    '.bh-colors{display:grid;grid-template-columns:repeat(3,26px);gap:6px}.bh-color{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #555}.bh-color.on{border-color:#fff;box-shadow:0 0 0 2px #fff}' +
+    '.bh-head .on{background:#e6a800}';
   document.head.appendChild(css);
 
   window.Bhagavatam = {
-    // The card shown at the top of the Brahma Madhva Gaudiya folder.
+    // The book cards shown at the top of the Brahma Madhva Gaudiya folder.
     card: function (list) {
-      var c = el('div', 'st-card');
-      c.appendChild(el('div', 'st-name', t().title));
-      c.appendChild(el('div', 'st-sub', t().sub));
-      var row = el('div', 'st-row'); c.appendChild(row);
-      row.appendChild(btn('st-open-btn', t().open, async function () {
-        var b = this; b.disabled = true;
-        try { await loadIndex(); await loadMarks(refresh); go({ title: t().title, draw: skandhas }); }
-        catch (e) { say(t().err); }
-        b.disabled = false;
-      }));
-      list.appendChild(c);
+      BOOKS.forEach(function (book) {
+        var title = t() === T.hi ? book.hi : book.bn;
+        var c = el('div', 'st-card');
+        c.appendChild(el('div', 'st-name', title));
+        c.appendChild(el('div', 'st-sub', book.nums ? t().sub.replace(/^.*?·\s*/, '') : t().sub));
+        var row = el('div', 'st-row'); c.appendChild(row);
+        row.appendChild(btn('st-open-btn', t().open, async function () {
+          var b = this; b.disabled = true;
+          try {
+            await loadIndex(book); await loadMarks(refresh);
+            go({ title: title, draw: !book.nums ? skandhas : function (body) { markRow(body); chapterList(body, book.list, t().whole, t().askBook); } });
+          } catch (e) { say(t().err); }
+          b.disabled = false;
+        }));
+        list.appendChild(c);
+      });
     },
     _parse: parse
   };

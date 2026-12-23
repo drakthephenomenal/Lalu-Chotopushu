@@ -548,7 +548,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v688';
+const CACHE = 'radha-jap-v689';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -626,6 +626,7 @@ const CORE_ASSETS = [
   './vedic-panchanga/ekadashi-katha-hi.js',
   './vedic-panchanga/ekadashi-katha-bn.js',
   './vedic-panchanga/vaishnava-calendar.js',
+  './vedic-panchanga/vc-short-names.js',
   './vedic-panchanga/vaishnava-images.js',
 ];
 

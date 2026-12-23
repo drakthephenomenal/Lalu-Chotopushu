@@ -1,3 +1,4 @@
+// v701: B&C and N&M tab pictures flip at normal size; only a tap enlarges.
 // v662: B&C › Ekadashi: nakshatra boxes + coloured nakshatras line, vaar-based explanations, phone-fit tables, Pratipada row, mahatmya of all 26 Ekadashis.
 // v649: B&C › new Ekadashi tab (Ekadashi engine: fast date + parana window, Vaishnava/GCAL and Smarta rules).
 // v648: Photo edit: tapping a photo's ✅ hides its outline; tapping the stats/target/clock area ends edit mode.
@@ -548,7 +549,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v698';
+const CACHE = 'radha-jap-v701';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -638,7 +639,7 @@ const CORE_ASSETS = [
   './tab-icons/vset.webp?v=1',
   './tab-icons/vb-2.webp?v=1',
   './tab-icons/vms-2.webp?v=1',
-  './tab-icons/vms-3.webp?v=1',
+  './tab-icons/vms-3.webp?v=2',
   './vedic-panchanga/vaishnava-images.js',
 ];
 

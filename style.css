@@ -5058,7 +5058,18 @@ html body:not(.ramanuj-branch) .photo-settings-card:has(#photoStripRamanuj) { di
 .tab-img.tab-pop{animation:tabPop 2.7s ease;z-index:2;}
 @keyframes tabPop{0%,100%{transform:scale(.2222);}13%,87%{transform:scale(1);}}
 
-/* B&C tab: alternating pictures */
-.tab-img.tab-off{opacity:0;transition:opacity .4s ease;}
-.tab-img.tab-swap{animation:tabSwap 3.2s ease;z-index:2;}
-@keyframes tabSwap{0%{opacity:0;transform:scale(.2222) rotateY(90deg);}16%,84%{opacity:1;transform:scale(1) rotateY(0deg);}100%{opacity:1;transform:scale(.2222) rotateY(0deg);}}
+/* B&C and N&M tabs: pictures change with a soft 3D flip, staying at normal size */
+.tab-img.tab-off{opacity:0;}
+.tab-img.tab-out{animation:tabFlipOut .45s cubic-bezier(.55,0,.85,.4) both;}
+.tab-img.tab-in{animation:tabFlipIn .8s cubic-bezier(.2,.7,.3,1) .4s both;}
+@keyframes tabFlipOut{
+  from{opacity:1;transform:perspective(300px) scale(.2222) rotateY(0deg);}
+  to{opacity:0;transform:perspective(300px) scale(.2222) rotateY(90deg);}
+}
+@keyframes tabFlipIn{
+  from{opacity:0;transform:perspective(300px) scale(.2222) rotateY(-90deg);}
+  55%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 28px rgba(255,215,0,.95));}
+  to{opacity:1;transform:perspective(300px) scale(.2222) rotateY(0deg);}
+}
+.bnav .tab-label{transition:opacity .4s ease;}
+.bnav .tab-label.tab-label-hide{opacity:0;}

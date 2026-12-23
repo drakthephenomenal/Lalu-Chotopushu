@@ -45680,7 +45680,7 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
         const lk = m === "rv" ? "lmcRV" : m === "hk" ? "lmcHK" : m === "kv" ? "lmcKV" : m === "kaam" ? "lmcKaam" :
           m === "ss" ? "lmcSS" : isRamFam(m) ? ramK().lmc : m === "yg" ? "lmcYg" : m === "vl" ? "lmcVl" : "lmc";
         App[lk] = Math.max(App[lk] || 0, Math.floor(App.gTodTouch() / ms));
-        App.save(); try { fbDebouncedPush(); } catch (_e) {}
+        await App.save(); /* save on the phone first, then clear the widget's pending taps */ try { fbDebouncedPush(); } catch (_e) {}
         try { App.ua(); } catch (_e) {}
       }
       // 2) send fresh numbers; acknowledged taps are removed in the same write
@@ -45702,7 +45702,9 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
   }
   setInterval(push, 2000);
   setTimeout(push, 1200);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = ""; push(); } });
+  // also push when leaving the app, so the widget shows the latest in-app jap
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) last = ""; push(); });
+  try { window.Capacitor.Plugins.App.addListener("pause", () => { push(); }); } catch (_e) {}
   try { window.Capacitor.Plugins.App.addListener("resume", () => { last = ""; push(); }); } catch (_e) {}
 })();
 

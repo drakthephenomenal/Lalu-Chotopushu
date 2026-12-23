@@ -35,13 +35,13 @@
   else init();
 })();
 
-/* ── B&C and N&M tabs: pictures take turns every 10 seconds; the new one shows large, then shrinks ── */
+/* ── B&C and N&M tabs: pictures take turns every 10 seconds at normal size; only a tap enlarges the current one ── */
 (function () {
-  function alternate(id, extra, startDelay) {
+  function alternate(id, extra, startDelay, labels) {
     var btn = document.querySelector(".bnav .nb[onclick*=\"'" + id + "'\"]");
     var first = btn && btn.querySelector(".tab-img");
     if (!first || btn.querySelector(".tab-alt")) return;
-    var pics = [first], cur = 0;
+    var pics = [first], cur = 0, pressedAt = 0;
     extra.forEach(function (src) {
       var img = document.createElement("img");
       img.src = src;
@@ -51,25 +51,39 @@
       first.parentNode.appendChild(img);
       pics.push(img);
     });
-    function play(img, name) {
-      pics.forEach(function (p) { p.classList.remove("tab-pop", "tab-swap"); });
-      void img.offsetWidth;
-      img.classList.add(name);
+    function clear() {
+      pics.forEach(function (p) { p.classList.remove("tab-pop", "tab-in", "tab-out"); });
     }
-    btn.addEventListener("click", function () { play(pics[cur], "tab-pop"); });
-    setTimeout(function () {
-      setInterval(function () {
-        if (document.hidden) return;
-        pics[cur].classList.add("tab-off");
-        cur = (cur + 1) % pics.length;
-        pics[cur].classList.remove("tab-off");
-        play(pics[cur], "tab-swap");
-      }, 10000);
-    }, startDelay);
+    btn.addEventListener("click", function () {
+      pressedAt = Date.now();
+      clear();
+      void pics[cur].offsetWidth; // restart the animation on every tap
+      pics[cur].classList.add("tab-pop");
+    });
+    function next() {
+      if (document.hidden || Date.now() - pressedAt < 2700) return; // never cut a tapped picture short
+      var old = pics[cur];
+      cur = (cur + 1) % pics.length;
+      var img = pics[cur];
+      clear();
+      void img.offsetWidth;
+      old.classList.add("tab-off", "tab-out");
+      img.classList.remove("tab-off");
+      img.classList.add("tab-in");
+      var label = btn.querySelector(".tab-label");
+      if (labels && label) { // name follows the picture, fading with it
+        label.classList.add("tab-label-hide");
+        setTimeout(function () {
+          label.textContent = labels[cur];
+          label.classList.remove("tab-label-hide");
+        }, 450);
+      }
+    }
+    setTimeout(function () { setInterval(next, 10000); }, startDelay);
   }
   function init() {
-    alternate("vb", ["./tab-icons/vb-2.webp?v=1"], 0);
-    alternate("vms", ["./tab-icons/vms-2.webp?v=1", "./tab-icons/vms-3.webp?v=1"], 5000); // 5s after B&C, so the two never pop together
+    alternate("vb", ["./tab-icons/vb-2.webp?v=1"], 0, ["Brahmacharya", "Panchang"]);
+    alternate("vms", ["./tab-icons/vms-2.webp?v=1", "./tab-icons/vms-3.webp?v=2"], 5000); // 5s after B&C, so the two never change together
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

@@ -144,7 +144,11 @@
   // Drawing and two-finger zoom on the reader.
   function gestures(body, store, history_) {
     var cur = null, tap = null, pinch = null, zoom = 1, lastPen = false;
-    function at(e, box) { var r = box.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.width).toFixed(4)]; }
+    function at(e, box) {
+      var r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.width;
+      if (body.classList.contains('bh-turned')) { x = 1 - x; y = r.height / r.width - y; }
+      return [+x.toFixed(4), +y.toFixed(4)];
+    }
     function repaint(box, extra) { var cv = box.querySelector('.bh-ink'); if (cv) paint(cv, store.get(+box.dataset.n).concat(extra ? [extra] : [])); }
     function change(n, next) { history_.redo.length = 0; history_.push([n, store.get(n)]); store.set(n, next); }
     function erase(e) {
@@ -244,6 +248,7 @@
     e: art(BARREL + '<path d="M7 34V14Q7 6 15 6T23 14V34Z" fill="#e8a19d" stroke="#b66"/><rect x="7" y="30" width="16" height="6" fill="#55555a"/>')
   };
   var drawTool = 'p';
+  function arrow(d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   function toolbar(store, undoList, g, body) {
     var bar = el('div', 'bh-tools');
     function pick(list, b) { list.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
@@ -251,8 +256,8 @@
       var last = from.pop(); if (!last) return;
       to.push([last[0], store.get(last[0])]); store.set(last[0], last[1]); g.repaintAll();
     }
-    [['↶', 'Undo', function () { step(undoList, undoList.redo); }], ['↷', 'Redo', function () { step(undoList.redo, undoList); }]].forEach(function (d) {
-      var b = btn('bh-round', d[0], d[2]); b.setAttribute('aria-label', d[1]); bar.appendChild(b);
+    [['M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', 'Undo', function () { step(undoList, undoList.redo); }], ['M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', 'Redo', function () { step(undoList.redo, undoList); }]].forEach(function (d) {
+      var b = btn('bh-round', '', d[2]); b.innerHTML = arrow(d[0]); b.setAttribute('aria-label', d[1]); bar.appendChild(b);
     });
     var rack = el('div', 'bh-rack'); bar.appendChild(rack);
     var tools = [['', 'Scroll'], ['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d) {
@@ -272,7 +277,7 @@
     rack.style.color = color;
     body.pick(tool);
     if (!uid()) bar.appendChild(el('small', '', 'Sign in to sync notes'));
-    root.appendChild(bar);                              // docked at the bottom
+    root.insertBefore(bar, body);                       // below the title
   }
 
   function t() { try { return T[secLang('sv') === 'hi' ? 'hi' : 'bn']; } catch (e) { return T.bn; } }
@@ -432,6 +437,15 @@
     mark.setAttribute('aria-label', 'Bookmark this page');
     function showMark() { var on = marked(ch, here); mark.classList.toggle('on', on); mark.setAttribute('aria-pressed', on); }
     undoList.redo = [];
+    var turnKey = 'bh-turn:' + ch.url;                 // some scans are upside down
+    try { body.classList.toggle('bh-turned', localStorage.getItem(turnKey) === '1'); } catch (e) {}
+    var turn = btn('bh-back', '', function () {
+      var on = body.classList.toggle('bh-turned');
+      try { localStorage.setItem(turnKey, on ? '1' : '0'); } catch (e) {}
+    });
+    turn.innerHTML = arrow('M19 12a7 7 0 11-2.5-5.4M17 2v5h-5');
+    turn.setAttribute('aria-label', 'Turn page upside down');
+    root.firstChild.appendChild(turn);
     root.firstChild.appendChild(mark);
     toolbar(store, undoList, g, body);
     (async function () {
@@ -527,7 +541,7 @@
     '.bh-tool svg{transform:translateY(18px);transition:transform .18s}.bh-tool.on svg{transform:translateY(2px)}' +
     '.bh-round{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#3a3a3c;color:#fff;font-size:18px}' +
     '.bh-colors{display:grid;grid-template-columns:repeat(3,26px);gap:6px}.bh-color{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #555}.bh-color.on{border-color:#fff;box-shadow:0 0 0 2px #fff}' +
-    '.bh-head .on{background:#e6a800}';
+    '.bh-head .on{background:#e6a800}.bh-turned .bh-page{transform:rotate(180deg)}.bh-round,.bh-head button{display:flex;align-items:center;justify-content:center}';
   document.head.appendChild(css);
 
   window.Bhagavatam = {

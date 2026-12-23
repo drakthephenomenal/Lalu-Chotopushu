@@ -5057,3 +5057,8 @@ html body:not(.ramanuj-branch) .photo-settings-card:has(#photoStripRamanuj) { di
 .nb.active .tab-img{filter:drop-shadow(0 0 16px rgba(109,184,255,0.8));}
 .tab-img.tab-pop{animation:tabPop 2.7s ease;z-index:2;}
 @keyframes tabPop{0%,100%{transform:scale(.2222);}13%,87%{transform:scale(1);}}
+
+/* B&C tab: alternating pictures */
+.tab-img.tab-off{opacity:0;transition:opacity .4s ease;}
+.tab-img.tab-swap{animation:tabSwap 3.2s ease;z-index:2;}
+@keyframes tabSwap{0%{opacity:0;transform:scale(.2222) rotateY(90deg);}16%,84%{opacity:1;transform:scale(1) rotateY(0deg);}100%{opacity:1;transform:scale(.2222) rotateY(0deg);}}

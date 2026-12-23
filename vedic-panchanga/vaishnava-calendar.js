@@ -345,6 +345,9 @@
 #vaishnava-view .vc-cell .vc-tt{margin-top:18px}
 #vaishnava-view .vc-img{width:calc(100% - 6px);height:auto;aspect-ratio:1/1;margin:14px 3px 0;border-width:2px}
 #vaishnava-view .vc-dots{position:absolute;left:0;right:0;bottom:2px;margin:0;z-index:2}
+#vaishnava-view .vc-cap{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(8,10,28,.82);color:#fff;font-size:9px;line-height:1.2;font-weight:600;padding:2px 1px;overflow-wrap:anywhere;max-height:62%;overflow:hidden}
+#vaishnava-view .vc-cap ~ .vc-dots{display:none}
+@media (min-width:600px){#vaishnava-view .vc-cap{font-size:12px}}
 #vaishnava-view .vc-limg{flex:0 0 60px;width:60px;height:60px}
 `;
 
@@ -443,6 +446,13 @@
 
     let dow = '';
     for (let i = 0; i < 7; i++) dow += '<div>' + new Date(2023, 0, 1 + i, 12).toLocaleDateString(LOC[LG], { weekday: 'short' }) + '</div>';
+    // event names written inside the date box (shortened by vc-short-names.js)
+    const capOf = o => {
+      const t = o.fests.map(f => f.n[LG] || f.n.en);
+      if (o.ek) t.push((o.ek.names[LG] || o.ek.names.en) + ' — ' + tx('ekFast'));
+      if (o.par) t.push(tx('parana'));
+      return t.length ? '<div class="vc-cap">' + t.map(x => '<div>' + x + '</div>').join('') + '</div>' : '';
+    };
     let cells = '';
     for (let i = 0; i < lead; i++) cells += '<div class="vc-cell blank"></div>';
     data.forEach(o => {
@@ -457,7 +467,7 @@
         (moon ? '<span class="vc-moon">' + moon + '</span>' : '') +
         '<div class="vc-dn">' + nf(o.day) + '</div>' +
         (im ? '<img class="vc-img" src="' + im + '" loading="lazy" alt="" ' + IMG_ERR + '>' : '<div class="vc-tt">' + tn(o.d.T) + '</div>') +
-        '<div class="vc-dots">' + dots + '</div></div>';
+        capOf(o) + '<div class="vc-dots">' + dots + '</div></div>';
     });
 
     const selObj = data[S.sel.day - 1];

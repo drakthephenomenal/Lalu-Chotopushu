@@ -13,6 +13,9 @@
     ['শ্রীনরহরি সরকার ঠাকুরের', 'নরহরি'], ['শ্রীগদাধর পণ্ডিতের', 'গদাধর']
   ];
   function shorten(t) {
+    // appearance and disappearance days: the picture shows who, so write only the word
+    var gone = t.match(/তিরোভাব|आविर्भाव|আবির্ভাব|तिरोभाव|Disappearance|Appearance/);
+    if (gone) return gone[0];
     SHORT.forEach(function (p) { t = t.split(p[0]).join(p[1]); });
     return t.replace(/\s*—\s*একাদশী ব্রত/, ' একাদশী').replace(/\s*—\s*एकादशी व्रत/, ' एकादशी');
   }
@@ -42,6 +45,8 @@
         if (root) apply(root);
       });
     }).observe(document.body, { childList: true, subtree: true });
+    var now = document.getElementById('vaishnava-view');
+    if (now) apply(now);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

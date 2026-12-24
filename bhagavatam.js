@@ -604,6 +604,49 @@
     });
   }
 
+  // Sadhak Sanjivani (Bangla): PDF page = printed page. One line per chapter: "shlokas topic page".
+  // Split into five files because GitHub's web upload stops at 25 MB.
+  var SBN_PARTS = [[1, 354], [355, 710], [711, 884], [885, 1046], [1047, 1309]].map(function (r, i) {
+    return { id: 3002 + i, from: r[0], to: r[1], name: 'সাধক-সঞ্জীবনী ভাগ ' + (i + 1),
+      where: function (page) { return 'পৃষ্ঠা ' + bnNum(page + r[0] - 1); },
+      url: 'https://raw.githubusercontent.com/radhanamejapcounter-svg/mass-downloader/main/Sadhak-Sanjeevani-Bangla-' + (i + 1) + '.pdf' };
+  });
+  function sbnOpen(page) {
+    var part = SBN_PARTS.find(function (p) { return page <= p.to; });
+    nhOpen(part, page - part.from + 1);
+  }
+  var SBN_INDEX = `১-১১ সৈন্যদলের প্রধান মহারথীদের নাম 1,১২-১৯ দুপক্ষের শঙ্খধ্বনি 14,২০-২৭ অর্জুনের সেনা পরিদর্শন 21,২৮-৪৭ অর্জুনের শোক ও অবস্থা 27
+১-১০ শ্রীকৃষ্ণ-অর্জুন কথোপকথন 45,১১-৩০ সাংখ্যযোগ 57,৩১-৩৮ ক্ষাত্রধর্ম 96,৩৯-৫৩ কর্মযোগ 102,৫৪-৭২ স্থিতপ্রজ্ঞের লক্ষণ 127
+১-৮ কর্তব্য-কর্মের প্রয়োজনীয়তা 157,৯-১৯ যজ্ঞ ও সৃষ্টিচক্র 173,২০-২৯ লোকসংগ্রহ 201,৩০-৩৫ রাগ-দ্বেষ ও স্বধর্ম 223,৩৬-৪৩ কামকে বিনাশ 248
+১-১৫ কর্মযোগের পরম্পরা, ভগবানের জন্ম-কর্ম 269,১৬-৩২ কর্মের তত্ত্ব ও যজ্ঞ 310,৩৩-৪২ জ্ঞানযোগ ও কর্মযোগের প্রশংসা 338
+১-৬ সাংখ্যযোগ ও কর্মযোগের একত্ব 355,৭-১২ সাধনার প্রকার 368,১৩-২৬ ফলসহ সাংখ্যযোগ 383,২৭-২৯ ধ্যান ও ভক্তি 409
+১-৪ যোগারূঢ়ের লক্ষণ 415,৫-৯ আত্মোদ্ধার 425,১০-১৫ আসন ও সাকার ধ্যান 436,১৬-২৩ নিয়ম ও স্বরূপ-ধ্যান 444,২৪-২৮ নিরাকার ধ্যান 456,২৯-৩২ ধ্যানযোগীর অনুভূতি 466,৩৩-৩৬ মনের নিগ্রহ 473,৩৭-৪৭ যোগভ্রষ্টের গতি 480
+১-৭ ভগবানের সমগ্ররূপ 499,৮-১২ কারণরূপে বিভূতি 521,১৩-১৯ শরণাগত ও অশরণাগত 532,২০-২৩ অন্য দেবতার উপাসনা 561,২৪-৩০ ভগবানের প্রভাব 567
+১-৭ অর্জুনের সাতটি প্রশ্ন 593,৮-১৬ উপাসনার ফল 608,১৭-২২ ব্রহ্মলোক ও ভক্তি 620,২৩-২৮ শুক্ল ও কৃষ্ণ পক্ষ 628
+১-৬ প্রভাবসহ বিজ্ঞান 637,৭-১০ মহাসর্গ ও মহাপ্রলয় 651,১১-১৫ আসুরী ও দৈবী প্রকৃতি 657,১৬-১৯ ভগবৎ-বিভূতি 666,২০-২৫ সকাম ও নিষ্কাম উপাসনা 670,২৬-৩৪ ভগবদর্পণ ও ভক্তি 680
+১-৭ বিভূতি ও যোগ 711,৮-১১ ভক্তি ও ভগবৎকৃপা 722,১২-১৮ অর্জুনের স্তুতি 731,১৯-৪২ বিভূতি বর্ণনা 737
+১-৮ দিব্যদৃষ্টি প্রদান 765,৯-১৪ সঞ্জয়ের বিরাটরূপ বর্ণনা 774,১৫-৩১ অর্জুনের বিরাটরূপ দর্শন 778,৩২-৩৫ যুদ্ধের নির্দেশ 794,৩৬-৪৬ স্তুতি-প্রার্থনা 799,৪৭-৫০ অর্জুনকে আশ্বাস 811,৫১-৫৫ চতুর্ভুজরূপের মহত্ত্ব 819
+১-১২ সগুণ ও নির্গুণ উপাসক 827,১৩-২০ সিদ্ধ ভক্তের লক্ষণ 862
+১-১৮ ক্ষেত্র ও ক্ষেত্রজ্ঞ 885,১৯-৩৪ প্রকৃতি ও পুরুষ 920
+১-৪ জ্ঞানের মহিমা 945,৫-১৮ তিন গুণ 950,১৯-২৭ গুণাতীতের লক্ষণ 971
+১-৬ সংসার-বৃক্ষ 983,৭-১১ জীবাত্মার স্বরূপ 1005,১২-১৫ ভগবানের প্রভাব 1025,১৬-২০ ক্ষর, অক্ষর ও পুরুষোত্তম 1035
+১-৫ দৈবী ও আসুরী সম্পদ 1047,৬-৮ আসুরী ধারণা 1072,৯-১৬ দুরাচার ও মনোরথ 1078,১৭-২০ দুর্ভাব ও দুর্গতি 1087,২১-২৪ কাম-ক্রোধ-লোভ ত্যাগ 1093
+১-৬ তিন প্রকার শ্রদ্ধা 1099,৭-১০ ভোজনের রুচি 1108,১১-২২ যজ্ঞ, তপ ও দান 1114,২৩-২৮ ওঁ তৎসৎ 1132
+১-১২ সন্ন্যাস ও কর্মযোগ 1139,১৩-৪০ সাংখ্যযোগ 1171,৪১-৪৮ ভক্তিসহ কর্মযোগ 1210,৪৯-৫৫ সাংখ্যযোগ 1233,৫৬-৬৬ ভগবদ্ভক্তি 1243,৬৭-৭৮ গীতার মহিমা 1285`;
+  function sbnIndex(body) {
+    markRow(body);
+    actions(body, SBN_PARTS, '⬇ সম্পূর্ণ বই ডাউনলোড (প্রায় 73 MB)');
+    function row(label, page) { body.appendChild(btn('bh-row', label + ' · ' + bnNum(page), function () { sbnOpen(page); })); }
+    SBN_INDEX.split('\n').forEach(function (line, i) {
+      body.appendChild(el('div', 'bh-info', 'অধ্যায় ' + bnNum(i + 1)));
+      line.split(/,(?=[০-৯])/).forEach(function (item) {
+        var cut = item.lastIndexOf(' ');
+        row(item.slice(0, cut), Number(item.slice(cut + 1)));
+      });
+    });
+    row('গীতা-মাহাত্ম্য', 1308);
+  }
+
   function cover(card, name) {
     if (!name) return;
     var img = el('img'); img.src = './cover-' + name + '.jpg'; img.alt = '';
@@ -760,6 +803,23 @@
         }));
         list.appendChild(c);
       });
+      var c = el('div', 'st-card');
+      c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'));
+      c.appendChild(el('div', 'st-sub', 'বাংলা · অধ্যায় ও শ্লোক'));
+      cover(c, 'sanjivani');
+      var row = el('div', 'st-row'); c.appendChild(row);
+      row.appendChild(btn('st-open-btn', t().open, async function () {
+        var b = this; b.disabled = true;
+        try {
+          chapters = SBN_PARTS;
+          var keys = await (await caches.open(CACHE)).keys();
+          saved = new Set(keys.map(function (r) { return r.url; }));
+          await loadMarks(refresh);
+          go({ title: 'সাধক-সঞ্জীবনী', draw: sbnIndex });
+        } catch (e) { say(t().err); }
+        b.disabled = false;
+      }));
+      list.appendChild(c);
     },
     // Hindi readers only; used in the Sri Krishna and Radha Vallabh folders.
     hindiCard: function (list) {

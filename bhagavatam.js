@@ -386,15 +386,15 @@
       return hit.json();
     }
   }
-  // One Namahatta file only: the book itself (number 42). With two copies, the smaller one is the cleaned 229-page scan.
-  function namahatta(files) {
-    var found = files.filter(function (f) { return /^42_.*\.pdf$/i.test(f.name); })
-      .sort(function (a, b) { return a.size - b.size; })[0];
-    return found ? [{ name: '42_নামহট্ট পরিচয়.pdf', download_url: found.download_url }] : [];
+  // Namahatta: the single-page scan kept in this app's own repo (media/books).
+  // For a new scan use a new file name, because downloaded PDFs are cached by address.
+  var NH_PDF = 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Naam_Hatto_Porichay.pdf';
+  function namahatta() {
+    return [{ name: '42_নামহট্ট পরিচয়.pdf', download_url: NH_PDF }];
   }
   async function loadIndex(book) {
     if (!book.list) {
-      var list = book.nums ? parseFolder(book.nums[0] === 41 ? namahatta(await folder()) : await folder(), book.nums) : parse(await (await cached(INDEX)).text());
+      var list = book.nums ? parseFolder(book.nums[0] === 41 ? namahatta() : await folder(), book.nums) : parse(await (await cached(INDEX)).text());
       if (!list.length) throw new Error('empty list');
       book.list = list;
     }

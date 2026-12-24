@@ -355,9 +355,15 @@
       return hit.json();
     }
   }
+  // One Namahatta file only: the book itself (number 42). With two copies, the smaller one is the cleaned 229-page scan.
+  function namahatta(files) {
+    var found = files.filter(function (f) { return /^42_.*\.pdf$/i.test(f.name); })
+      .sort(function (a, b) { return a.size - b.size; })[0];
+    return found ? [{ name: '42_নামহট্ট পরিচয়.pdf', download_url: found.download_url }] : [];
+  }
   async function loadIndex(book) {
     if (!book.list) {
-      var list = book.nums ? parseFolder(await folder(), book.nums) : parse(await (await cached(INDEX)).text());
+      var list = book.nums ? parseFolder(book.nums[0] === 41 ? namahatta(await folder()) : await folder(), book.nums) : parse(await (await cached(INDEX)).text());
       if (!list.length) throw new Error('empty list');
       book.list = list;
     }
@@ -745,9 +751,10 @@
             await loadIndex(book); await loadMarks(refresh);
             go({ title: title, draw: !book.nums ? skandhas : function (body) {
               markRow(body);
-              var nh = book.list.find(function (c) { return c.id === NH_ID; });
-              if (nh) body.appendChild(btn('bh-act', 'সূচীপত্র · পৃষ্ঠা অনুযায়ী', function () { go({ title: 'সূচীপত্র', draw: function (b) { nhIndex(b, nh); } }); }));
-              chapterList(body, book.list, t().whole, t().askBook); } });
+              if (book.nums[0] !== 41) { chapterList(body, book.list, t().whole, t().askBook); return; }
+              actions(body, book.list, t().whole, t().askBook);
+              nhIndex(body, book.list[0]);
+            } });
           } catch (e) { say(t().err); }
           b.disabled = false;
         }));

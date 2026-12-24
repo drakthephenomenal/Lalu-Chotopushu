@@ -153,7 +153,7 @@
     strokes.forEach(function (s) {
       g.globalAlpha = s.t === 'h' ? 0.35 : 1;
       g.strokeStyle = s.c; g.lineCap = s.t === 'h' ? 'butt' : 'round'; g.lineJoin = 'round';
-      g.lineWidth = w * (s.t === 'h' ? 0.028 : 0.004);
+      g.lineWidth = w * (s.t === 'h' ? 0.028 : 0.004) * (s.w || 1);   // w: pen pressure
       g.beginPath(); g.moveTo(s.p[0] * w, s.p[1] * w);
       for (var i = 2; i < s.p.length; i += 2) g.lineTo(s.p[i] * w, s.p[i + 1] * w);
       if (s.p.length === 2) g.lineTo(s.p[0] * w + 0.1, s.p[1] * w);
@@ -171,6 +171,10 @@
     return false;
   }
 
+  var fingerChoice = null;
+  try { var fc = localStorage.getItem('bh-finger'); if (fc !== null) fingerChoice = fc === '1'; } catch (e) {}
+  function fingerDraws() { return fingerChoice !== null ? fingerChoice : !penSeen; }
+
   // Drawing and two-finger zoom on the reader.
   function gestures(body, store, history_) {
     var cur = null, tap = null, pinch = null, zoom = 1, lastPen = false;
@@ -186,19 +190,29 @@
       var next = old.filter(function (s) { return !near(s, p[0], p[1]); });
       if (next.length !== old.length) { change(n, next); repaint(cur.box); }
     }
+    function pressure(e) {
+      if (e.pointerType !== 'pen' || cur.s.t !== 'p' || !e.pressure) return;
+      cur.press.push(e.pressure);
+      var mean = cur.press.reduce(function (a, b) { return a + b; }, 0) / cur.press.length;
+      cur.s.w = +Math.max(0.6, Math.min(1.8, 0.5 + mean)).toFixed(2);
+    }
+    body.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // pen button must not open a menu
     body.addEventListener('pointerdown', function (e) {
       lastPen = e.pointerType === 'pen';
-      if (lastPen) penSeen = true;
+      if (lastPen) { penSeen = true; if (body.showFinger) body.showFinger(); }
       var box = e.target.closest('.bh-page');
-      if (!tool || !box || cur || pinch || (e.pointerType === 'touch' && penSeen) || (e.pointerType === 'mouse' && e.button)) return;
-      cur = { box: box, id: e.pointerId, s: tool === 'e' ? null : { t: tool, c: color, p: at(e, box) },
+      if (!tool || !box || cur || pinch || (e.pointerType === 'touch' && !fingerDraws()) || (e.pointerType === 'mouse' && e.button)) return;
+      // S Pen and other styluses: side button held, or the pen's eraser end, erases.
+      var use = lastPen && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
+      cur = { box: box, id: e.pointerId, s: use === 'e' ? null : { t: use, c: color, p: at(e, box) }, press: [],
         x: e.clientX, y: e.clientY, time: e.timeStamp, far: 0, before: store.get(+box.dataset.n), depth: history_.length };
-      if (tool === 'e') erase(e); else repaint(box, cur.s);
+      if (cur.s) { pressure(e); repaint(box, cur.s); } else erase(e);
     });
     body.addEventListener('pointermove', function (e) {
       if (!cur || e.pointerId !== cur.id) return;
       cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.x, e.clientY - cur.y));
       if (!cur.s) return erase(e);
+      pressure(e);
       if (cur.s.t === 'p') {
         var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
         (list.length ? list : [e]).forEach(function (ev) { cur.s.p.push.apply(cur.s.p, at(ev, cur.box)); });
@@ -211,7 +225,7 @@
       if (!cur || e.pointerId !== cur.id) return;
       var done = cur; cur = null;
       // Two quick pencil taps in one spot switch between eraser and the last drawing tool.
-      if (e.type === 'pointerup' && e.pointerType === 'pen' && done.far < 14 && e.timeStamp - done.time < 320) {
+      if (e.type === 'pointerup' && e.pointerType === 'pen' && !(e.button === 2 || e.button === 5) && done.far < 14 && e.timeStamp - done.time < 320) {
         if (tap && tap.box === done.box && done.time - tap.time < 550 && Math.hypot(done.x - tap.x, done.y - tap.y) < 36) {
           store.set(+tap.box.dataset.n, tap.before); history_.length = tap.depth;   // take back the first tap
           body.pick(tool === 'e' ? drawTool : 'e');
@@ -238,19 +252,22 @@
       if (e.touches.length === 2) {
         e.preventDefault();
         if (cur) { var b = cur.box; cur = null; repaint(b); }
-        pinch = { d: span(e.touches), z: zoom };
+        pinch = { d: span(e.touches), z: zoom, x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
         return;
       }
       stopScroll(e);
     }, { passive: false });
     function stopScroll(e) {
       var stylus = e.changedTouches[0].touchType === 'stylus' || lastPen;
-      if (tool && e.target.closest('.bh-page') && (stylus || !penSeen)) e.preventDefault();
+      if (tool && e.target.closest('.bh-page') && (stylus || fingerDraws())) e.preventDefault();
     }
     body.addEventListener('touchmove', function (e) {
       if (pinch && e.touches.length === 2) {
         e.preventDefault();
-        setZoom(pinch.z * span(e.touches) / pinch.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+        var mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        setZoom(pinch.z * span(e.touches) / pinch.d, mx, my);
+        body.scrollLeft -= mx - pinch.x; body.scrollTop -= my - pinch.y;      // two fingers also scroll
+        pinch.x = mx; pinch.y = my;
       } else if (!pinch) stopScroll(e);
     }, { passive: false });
     function lift(e) {
@@ -286,19 +303,33 @@
       var last = from.pop(); if (!last) return;
       to.push([last[0], store.get(last[0])]); store.set(last[0], last[1]); g.repaintAll();
     }
-    [['M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', 'Undo', function () { step(undoList, undoList.redo); }], ['M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', 'Redo', function () { step(undoList.redo, undoList); }]].forEach(function (d) {
-      var b = btn('bh-round', '', d[2]); b.innerHTML = arrow(d[0]); b.setAttribute('aria-label', d[1]); bar.appendChild(b);
+    var names = (t() === T.hi ? 'पीछे,आगे,सरकाएँ,लिखें,रेखा,हाइलाइट,मिटाएँ,उँगली,रंग' : 'আগে,পরে,সরান,লিখুন,দাগ,হাইলাইট,মুছুন,আঙুল,রং').split(',');
+    function named(name, control) { var w = el('div', 'bh-item'); w.appendChild(el('span', 'bh-label', name)); w.appendChild(control); return w; }
+    [['M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', 'Undo', function () { step(undoList, undoList.redo); }], ['M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', 'Redo', function () { step(undoList.redo, undoList); }]].forEach(function (d, i) {
+      var b = btn('bh-round', '', d[2]); b.innerHTML = arrow(d[0]); b.setAttribute('aria-label', d[1]); bar.appendChild(named(names[i], b));
     });
     var rack = el('div', 'bh-rack'); bar.appendChild(rack);
-    var tools = [['', 'Scroll'], ['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d) {
+    var tools = [['', 'Scroll'], ['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d, i) {
       var b = btn('bh-tool', '', function () { body.pick(d[0]); });
-      b.innerHTML = ICONS[d[0]]; b.setAttribute('aria-label', d[1]); b.dataset.tool = d[0]; rack.appendChild(b); return b;
+      var pic = el('span', 'bh-pic');
+      if (d[0]) pic.innerHTML = ICONS[d[0]]; else pic.appendChild(el('span', 'bh-hand', '✋'));
+      b.appendChild(el('span', 'bh-label', names[i + 2])); b.appendChild(pic);
+      b.setAttribute('aria-label', d[1]); b.dataset.tool = d[0]; rack.appendChild(b); return b;
     });
+    var finger = btn('bh-round', '☝️', function () {
+      fingerChoice = !fingerDraws();
+      try { localStorage.setItem('bh-finger', fingerChoice ? '1' : '0'); } catch (e) {}
+      body.showFinger();
+    });
+    finger.setAttribute('aria-label', 'Finger');
+    body.showFinger = function () { var on = fingerDraws(); finger.classList.toggle('on', on); finger.setAttribute('aria-pressed', String(on)); };
+    body.showFinger();
+    bar.appendChild(named(names[7], finger));
     body.pick = function (name) {
       tool = name; if (name && name !== 'e') drawTool = name;
       pick(tools, tools.find(function (b) { return b.dataset.tool === name; }));
     };
-    var grid = el('div', 'bh-colors'); bar.appendChild(grid);
+    var grid = el('div', 'bh-colors'); bar.appendChild(named(names[8], grid));
     var colors = ['#111111', '#1565c0', '#2e7d32', '#f9a825', '#d32f2f', '#8e24aa'].map(function (c) {
       var b = btn('bh-color', '', function () { color = c; pick(colors, b); rack.style.color = c; });
       b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', 'Colour ' + c); grid.appendChild(b); return b;
@@ -647,6 +678,18 @@
     row('গীতা-মাহাত্ম্য', 1308);
   }
 
+  function enlarge(src) {
+    var shade = el('div'), big = el('img');
+    shade.id = 'bh-big';
+    shade.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center';
+    big.src = src; big.alt = '';
+    big.style.cssText = 'height:70vh;max-width:88vw;object-fit:contain;border-radius:10px';
+    shade.appendChild(big); document.body.appendChild(shade);
+    var timer = setTimeout(close, 2500);
+    function close() { clearTimeout(timer); shade.remove(); }
+    shade.onclick = close;
+  }
+
   function cover(card, name, type) {
     if (!name) return;
     var head = el('div'), text = el('div'), img = el('img');
@@ -655,6 +698,9 @@
     img.src = './cover-' + name + '.' + (type || 'jpg'); img.alt = '';
     img.style.cssText = 'flex:none;height:48px;width:auto;border-radius:4px';
     var title = card.querySelector('.st-name'), sub = card.querySelector('.st-sub');
+    img.style.cursor = 'pointer';
+    img.setAttribute('role', 'button'); img.setAttribute('aria-label', 'Enlarge book picture');
+    img.onclick = function (e) { e.stopPropagation(); enlarge(img.src); };
     card.insertBefore(head, title);
     text.appendChild(title); text.appendChild(sub);
     head.appendChild(img); head.appendChild(text);
@@ -797,8 +843,11 @@
     '.bh-line{display:flex;gap:8px;align-items:center}.bh-page{position:relative;width:var(--bh-zoom,100%);margin:0 auto 8px;background:#fff}.bh-page canvas{width:100%;display:block}.bh-page .bh-ink{position:absolute;left:0;top:0;height:100%}' +
     '.bh-body{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '.bh-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;margin:4px 6px 6px;padding:0 8px;background:#1c1c1e;border:1px solid #3a3a3c;border-radius:28px;color:#eee}' +
-    '.bh-rack{display:flex;gap:2px;height:66px;overflow:hidden}.bh-tool{width:34px;height:66px;padding:0;border:0;background:none;color:inherit;display:flex;justify-content:center;align-items:flex-start}' +
-    '.bh-tool svg{transform:translateY(18px);transition:transform .18s}.bh-tool.on svg{transform:translateY(2px)}' +
+    '.bh-rack{display:flex;gap:2px}.bh-tool{width:44px;padding:0;border:0;background:none;color:inherit;display:flex;flex-direction:column;align-items:center}' +
+    '.bh-pic{display:flex;justify-content:center;align-items:flex-start;width:100%;height:56px;overflow:hidden}.bh-hand{font-size:32px;line-height:44px}' +
+    '.bh-pic>*{transform:translateY(16px);transition:transform .18s}.bh-tool.on .bh-pic>*{transform:translateY(0)}' +
+    '.bh-item{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:38px}.bh-label{font-size:10px;line-height:14px;white-space:nowrap;color:#eee}.bh-tool.on .bh-label{color:#ffd700;font-weight:700}' +
+    '.bh-round.on{background:#e6a800}' +
     '.bh-round{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#3a3a3c;color:#fff;font-size:18px}' +
     '.bh-colors{display:grid;grid-template-columns:repeat(3,26px);gap:6px}.bh-color{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #555}.bh-color.on{border-color:#fff;box-shadow:0 0 0 2px #fff}' +
     '.bh-head .on{background:#e6a800}.bh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}.bh-num{height:48px;border-radius:10px;border:1px solid #6b5119;background:#20170b;color:#ffe9b0;font-size:17px}.bh-turned .bh-page{transform:rotate(180deg)}.bh-round,.bh-head button{display:flex;align-items:center;justify-content:center}';

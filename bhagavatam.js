@@ -9,6 +9,7 @@
     { bn: 'শ্রীমদ্ভাগবতম্', hi: 'श्रीमद्भागवतम् (বাংলা)' },
     { bn: 'শ্রীমদ্ভগবদ্গীতা যথাযথ', hi: 'श्रीमद्भगवद्गीता यथारूप (বাংলা)', nums: [1, 21] },
     { bn: 'নামহট্ট পরিচয়', hi: 'नामहट्ट परिचय (বাংলা)', nums: [41, 42] },
+    { bn: 'নামহট্ট পরিচয় ডিজিটাল', hi: 'नामहट्ट परिचय डिजिटल (বাংলা)', nums: [44, 44] },
     { bn: 'নিত্য প্রয়োজনীয় মন্ত্র', hi: 'नित्य आवश्यक मन्त्र (বাংলা)', nums: [43, 43] }
   ];
   // Hindi Mahapuran: two single-file volumes; skandhas and chapters come from the PDF bookmarks.
@@ -392,9 +393,14 @@
   function namahatta() {
     return [{ name: '42_নামহট্ট পরিচয়.pdf', download_url: NH_PDF }];
   }
+  // Digital (typed text) version of the same book; its page numbers differ from the scan's.
+  var NHD_PDF = 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Naam_Hatto_Porichay_Digital.pdf';
+  function namahattaDigital() {
+    return [{ name: '44_নামহট্ট পরিচয় ডিজিটাল.pdf', download_url: NHD_PDF }];
+  }
   async function loadIndex(book) {
     if (!book.list) {
-      var list = book.nums ? parseFolder(book.nums[0] === 41 ? namahatta() : await folder(), book.nums) : parse(await (await cached(INDEX)).text());
+      var list = book.nums ? parseFolder(book.nums[0] === 41 ? namahatta() : book.nums[0] === 44 ? namahattaDigital() : await folder(), book.nums) : parse(await (await cached(INDEX)).text());
       if (!list.length) throw new Error('empty list');
       book.list = list;
     }
@@ -714,6 +720,27 @@
     });
   }
 
+  // Digital version: PDF page for each NH_INDEX heading, in order; 0 = only in the scan.
+  var NHD_PAGES = [0,0,3,7,31,160,14,3,4,6,6,7,7,8,9,9,10,11,12,12,12,12,12,13,13,36,49,36,0,258,259,160,162,263,263,266,0,31,31,50,52,53,55,54,57,58,59,60,62,0,34,0,41,41,0,42,42,42,0,65,0,0,67,69,70,71,72,72,74,74,76,75,77,77,78,79,80,81,80,82,84,84,83,85,85,86,0,0,0,91,93,94,95,96,96,97,98,99,99,101,100,102,104,103,105,106,107,109,109,110,110,112,111,113,115,116,0,117,119,119,120,120,121,123,124,125,126,129,128,129,131,132,133,134,134,135,136,138,140,139,141,142,143,143,145,146,148,149,150,152,151,153,155,155,154,155,156,157,270,157,0,0,342,342,343,345,17,17,18,17,18,19,20,23,23,23,26,26,27,26,27,27,28,29,30,37,37,39,40,0,0,0,173,174,175,175,0,41,177,177,176,172,164,0,0,167,0,0,169,322,331,318,320,333,335,339,0,0,323,325,179,180,278,281,285,288,291,294,294,298,298,300,304,310,308,182,185,0,346];
+  function nhdIndex(body, ch) {
+    var scan = parseFolder(namahatta(), [41, 42])[0], i = 0;
+    var line = el('div', 'bh-line'), input = el('input', 'bh-row');
+    input.type = 'number'; input.inputMode = 'numeric'; input.min = 1; input.max = 347;
+    input.placeholder = 'পৃষ্ঠা নম্বর (1-347)';
+    input.style.cssText = '-webkit-user-select:text;user-select:text';
+    line.appendChild(input);
+    line.appendChild(btn('bh-dl', '➜', function () { var n = parseInt(input.value, 10); if (n >= 1 && n <= 347) nhOpen(ch, n); }));
+    body.appendChild(line);
+    NH_INDEX.split('\n').forEach(function (row) {
+      var p = row.split('|');
+      p[1].split(';').forEach(function (name) {
+        var page = NHD_PAGES[i++];
+        body.appendChild(btn('bh-row', (page ? bnNum(page) + ' · ' + name : name + ' · স্ক্যান ' + bnNum(p[0])),
+          function () { if (page) nhOpen(ch, page); else nhOpen(scan, Number(p[0])); }));
+      });
+    });
+  }
+
   // Sadhak Sanjivani (Bangla): PDF page = printed page. One line per chapter: "shlokas topic page".
   // Split into five files because GitHub's web upload stops at 25 MB.
   var SBN_PARTS = [[1, 354], [355, 710], [711, 884], [885, 1046], [1047, 1309]].map(function (r, i) {
@@ -941,16 +968,16 @@
         c.appendChild(el('div', 'st-name', title));
         c.appendChild(el('div', 'st-sub', book.nums ? t().sub.replace(/^.*?·\s*/, '') : t().sub));
         var row = el('div', 'st-row'); c.appendChild(row);
-        cover(c, ['bhagavatam', 'gita', 'namahatta'][BOOKS.indexOf(book)]);
+        cover(c, ['bhagavatam', 'gita', 'namahatta', 'namahatta'][BOOKS.indexOf(book)]);
         row.appendChild(btn('st-open-btn', t().open, async function () {
           var b = this; b.disabled = true;
           try {
             await loadIndex(book); await loadMarks(refresh);
             go({ title: title, draw: !book.nums ? skandhas : function (body) {
               markRow(body);
-              if (book.nums[0] !== 41) { chapterList(body, book.list, t().whole, t().askBook); return; }
+              if (book.nums[0] !== 41 && book.nums[0] !== 44) { chapterList(body, book.list, t().whole, t().askBook); return; }
               actions(body, book.list, t().whole, t().askBook);
-              nhIndex(body, book.list[0]);
+              (book.nums[0] === 44 ? nhdIndex : nhIndex)(body, book.list[0]);
             } });
           } catch (e) { say(t().err); }
           b.disabled = false;

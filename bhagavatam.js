@@ -6,8 +6,8 @@
   // The other books sit in the Geeta folder of the same repo; the file number says which book.
   var GEETA = 'https://api.github.com/repos/radhanamejapcounter-svg/mass-downloader/contents/Geeta';
   var BOOKS = [
-    { bn: 'শ্রীমদ্ভাগবতম্', hi: 'श्रीमद्भागवतम् (বাংলা)' },
-    { bn: 'শ্রীমদ্ভগবদ্গীতা যথাযথ', hi: 'श्रीमद्भगवद्गीता यथारूप (বাংলা)', nums: [1, 21] },
+    { bn: 'শ্রীমদ্ভাগবতম্', hi: 'श्रीमद्भागवतम् (বাংলা)', detail: 'সম্পূর্ণ ১২ স্কন্ধ · Complete 12 Skandhas', author: 'His Divine Grace A.C. Bhaktivedanta Swami Srila Prabhupada' },
+    { bn: 'শ্রীমদ্ভগবদ্গীতা যথাযথ', hi: 'श्रीमद्भगवद्गीता यथारूप (বাংলা)', nums: [1, 21], author: 'His Divine Grace A.C. Bhaktivedanta Swami Srila Prabhupada' },
     { bn: 'নামহট্ট পরিচয়', hi: 'नामहट्ट परिचय (বাংলা)', nums: [41, 42] },
     { bn: 'নামহট্ট পরিচয় ডিজিটাল', hi: 'नामहट्ट परिचय डिजिटल (বাংলা)', nums: [44, 44] },
     { bn: 'নিত্য প্রয়োজনীয় মন্ত্র', hi: 'नित्य आवश्यक मन्त्र (বাংলা)', nums: [43, 43] }
@@ -947,8 +947,9 @@
   }
   function banglaSanjivani(list) {
     var c = el('div', 'st-card');
-    c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'));
+    c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী · গীতা প্রেস'));
     c.appendChild(el('div', 'st-sub', 'বাংলা · অধ্যায় ও শ্লোক'));
+    c.appendChild(el('div', 'st-sub', 'Author: Swami Sri Ram Sukh Das Ji'));
     cover(c, 'sanjivani-bn-hd', 'webp');
     var row = el('div', 'st-row'); c.appendChild(row);
     row.appendChild(btn('st-open-btn', t().open, async function () {
@@ -1102,6 +1103,8 @@
         var c = el('div', 'st-card');
         c.appendChild(el('div', 'st-name', title));
         c.appendChild(el('div', 'st-sub', book.nums ? t().sub.replace(/^.*?·\s*/, '') : t().sub));
+        if (book.detail) c.appendChild(el('div', 'st-sub', book.detail));
+        if (book.author) c.appendChild(el('div', 'st-sub', 'Author: ' + book.author));
         var row = el('div', 'st-row'); c.appendChild(row);
         cover(c, ['bhagavatam', 'gita', 'namahatta', 'namahatta'][BOOKS.indexOf(book)]);
         var opener = function (cls, label, book) { return btn(cls, label, async function () {
@@ -1131,10 +1134,11 @@
     hindiCard: function (list) {
       if (t() !== T.hi) { bnCard(list); banglaSanjivani(list); return; }
       [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome, 'mahapuran'],
-       ['श्रीमद्भगवद्गीता · साधक-संजीवनी', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani']].forEach(function (d) {
+       ['श्रीमद्भगवद्गीता · साधक-संजीवनी · गीता प्रेस', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani', 'Swami Sri Ram Sukh Das Ji']].forEach(function (d) {
         var c = el('div', 'st-card');
         c.appendChild(el('div', 'st-name', d[0]));
         c.appendChild(el('div', 'st-sub', d[1]));
+        if (d[5]) c.appendChild(el('div', 'st-sub', 'Author: ' + d[5]));
         cover(c, d[4] + '-hd', 'webp');
         var row = el('div', 'st-row'); c.appendChild(row);
         row.appendChild(btn('st-open-btn', t().open, async function () {

@@ -598,6 +598,13 @@
     });
   }
 
+  function cover(card, name) {
+    if (!name) return;
+    var img = el('img'); img.src = './cover-' + name + '.jpg'; img.alt = '';
+    img.style.cssText = 'display:block;height:120px;margin:0 auto 8px;border-radius:6px';
+    card.insertBefore(img, card.firstChild);
+  }
+
   function reader(body, ch) {
     var goTo = jump; jump = 0;
     var alive = true, doc = null, task = null, io = null, key = 'bh-page:' + ch.url;
@@ -731,6 +738,7 @@
         c.appendChild(el('div', 'st-name', title));
         c.appendChild(el('div', 'st-sub', book.nums ? t().sub.replace(/^.*?·\s*/, '') : t().sub));
         var row = el('div', 'st-row'); c.appendChild(row);
+        cover(c, ['bhagavatam', 'gita', 'namahatta'][BOOKS.indexOf(book)]);
         row.appendChild(btn('st-open-btn', t().open, async function () {
           var b = this; b.disabled = true;
           try {
@@ -749,11 +757,12 @@
     // Hindi readers only; used in the Sri Krishna and Radha Vallabh folders.
     hindiCard: function (list) {
       if (t() !== T.hi) return;
-      [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome],
-       ['श्रीमद्भगवद्गीता · साधक-संजीवनी', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome]].forEach(function (d) {
+      [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome, 'mahapuran'],
+       ['श्रीमद्भगवद्गीता · साधक-संजीवनी', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani']].forEach(function (d) {
         var c = el('div', 'st-card');
         c.appendChild(el('div', 'st-name', d[0]));
         c.appendChild(el('div', 'st-sub', d[1]));
+        cover(c, d[4]);
         var row = el('div', 'st-row'); c.appendChild(row);
         row.appendChild(btn('st-open-btn', t().open, async function () {
           var b = this; b.disabled = true;

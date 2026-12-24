@@ -499,7 +499,107 @@
     });
   }
 
+  // Namahatta: printed page | headings. The old 231-page scan repeats pages 110-111 as PDF pages 112-113.
+  var NH_ID = 1042, jump = 0;
+  var NH_INDEX = `3|শ্রীনামহট্ট কথা
+12|মঙ্গলাচরণ;প্রভুপাদ প্রণাম মন্ত্র
+14|পঞ্চতত্ত্ব মহামন্ত্র;হরেকৃষ্ণ মহামন্ত্র
+15|বিবিধ প্রণাম মন্ত্র: গুরুদেব, গৌরাঙ্গ, নিত্যানন্দ, অদ্বৈত, গদাধর, শ্রীবাস
+16|প্রণাম: গৌরনিত্যানন্দ, কৃষ্ণ, রাধিকা, যুগল, বাল গোপাল
+17|গোপাল দর্শন স্তব;প্রণাম: বলরাম, অষ্টসখী, নবদ্বীপ ধাম, বৃন্দাবন ধাম
+18|গোবর্ধন, যমুনা, গঙ্গা প্রণাম;স্নান মন্ত্র: যমুনা, গঙ্গা, রাধাকুণ্ড
+19|শ্যামকুণ্ড স্নান মন্ত্র;সীতা-রাম ও জগন্নাথ প্রণাম;চরণামৃত গ্রহণ মন্ত্র;শ্রীমদ্ভাগবত বন্দনা;শ্রীনাম বন্দনা
+21|শ্রীগুরু চরণ পদ্ম
+23|(হরি) হরয়ে নমঃ কৃষ্ণ
+24|মহামন্ত্র কীর্ত্তন
+27|হরেকৃষ্ণ মহামন্ত্র জপ
+30|শ্রীকৃষ্ণ নাম গ্রহণ
+33|শ্রীচৈতন্য মহাপ্রভু পরমেশ্বর ভগবান: শাস্ত্রীয় প্রমাণ
+35|শ্রীকৃষ্ণচৈতন্য মহাপ্রভুর উপদেশ
+38|সংসার দাবানল (গুর্ব্বষ্টকম্)
+46|ভাবনা ভাবনা মন;হরি বল হরি বল
+47|ভজরে ভজরে আমার মন
+52|শ্রীকৃষ্ণ চৈতন্য প্রভু দয়া;জয়নৃসিংহ শ্রীনৃসিংহ
+53|গোবিন্দং আদি পুরুষম্;জয় জয় গোরা চাঁদের
+54|যুগল আরতি;নৃসিংহ আরতি
+61|বৃন্দাবন বাসী যত
+69|শচীর আঙ্গিনায় নাচে
+73|মনরে কহনা গৌরকথা
+78|মদন মোহন তনু
+79|শচীসূত গৌর হরি
+80|শ্রীকৃষ্ণ চৈতন্য গোরা
+82|যদি গৌর না হইত
+83|ব্রজেন্দ্র নন্দন ভজে যেই
+84|হে নাথ নারায়ণ হরি
+86|হরি হরি! বিফলে জনম;হরি বলে মোদের গৌর
+91|ভুলিয়া তোমারে
+92|মানস দেহ গেহ
+94|ভজহুরে মন;শ্রীকৃষ্ণ চৈতন্য প্রভু জীবে
+95|রাধে জয় জয় মাধব
+96|বৃষভানুসুতা;রাধিকা চরণরেণু;শ্রীকৃষ্ণ বিরহে রাধিকার দশা
+102|যে আনলি প্রেমধন;রাধা কৃষ্ণ প্রাণমোর
+103|শুদ্ধ ভকত চরণরেণু
+106|রাধা কৃষ্ণ বল বল
+111|হরি বলব আর মদন মোহন;হরি হে দয়াল মোর
+112|যার মুখে ভাই
+116|হেদে হে নাগর বর
+117|ভজ ভজ হরি, মন
+120|ভজ রাধা কৃষ্ণ গোপাল
+123|শচীর নন্দন গোরা
+124|শ্রীকৃষ্ণের অষ্টোত্তরশত নাম
+129|সুন্দরলালা শচী দুলালা;হিন্দি কীর্ত্তন
+132|ব্যক্তিগত পরিচ্ছন্নতা
+135|শ্রীগুরুদেব ও শ্রীবিগ্রহাদির জাগরণ
+140|সকালের পূজা
+142|রাত্রে শ্রীবিগ্রহাদির শয়ন
+143|ভোগ নিবেদন
+144|ভোগ শুদ্ধি করণ;ভোগ গ্রহণের আমন্ত্রণ
+145|ভোগ অর্পণ
+146|ভগবানের আহার গ্রহণের পরে
+147|ভজ ভকতবৎসল;পার্ষদ বর্গের প্রসাদ নিবেদন
+149|যশোমতি নন্দন;জয় জয় গোবিন্দ গোবিন্দ
+150|পুরুষ সূক্ত মন্ত্রে ভগবৎ পূজা বিধি
+152|ভগবানের প্রসাদ কেন গ্রহণ করা উচিত
+157|তুলসী আরতি
+162|শ্রীচৈতন্য মহাপ্রভুর তিরস্কার
+166|ভক্তি ব্যবসা
+169|স্ত্রী সঙ্গ
+170|বৈষ্ণবের সাধারণ ব্যবহার
+174|বৈষ্ণব গৃহস্থ ও ভক্তিবিনোদ
+180|শ্রদ্ধাবান ভক্তের প্রশ্নাবলী
+183|হরি নাম দীক্ষার পূর্বানুশীলন
+184|হরিনাম দীক্ষার শাস্ত্রীয় জ্ঞান
+190|শ্রীশ্রীষড়্ গোস্বামীষ্টকম্
+193|শ্রীনিত্যানন্দাষ্টকম্
+196|শ্রীশিক্ষাষ্টকম্
+198|শ্রীশচীতনয়াষ্টকম্
+200|শ্রীশ্রীজগন্নাথাষ্টকম্
+203|শ্রীদামোদরাষ্টকম্
+206|গোস্বামী গণের বিগ্রহদের নাম স্মরণ
+208|শ্রীশ্রীরাধিকাষ্টকম্
+211|শ্রীশ্রীকৃষ্ণনামাষ্টকম্
+214|শ্রীশ্রীব্রহ্মসংহিতা
+220|শ্রীশ্রীদশাবতার স্তোত্রম্`;
+  function bnNum(n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
+  function nhOpen(ch, page) { jump = page; openChapter(ch); }
+  function nhIndex(body, ch) {
+    var line = el('div', 'bh-line'), input = el('input', 'bh-row');
+    input.type = 'number'; input.inputMode = 'numeric'; input.min = 1; input.max = 229;
+    input.placeholder = 'পৃষ্ঠা নম্বর (1-229)';
+    input.style.cssText = '-webkit-user-select:text;user-select:text';
+    line.appendChild(input);
+    line.appendChild(btn('bh-dl', '➜', function () { var n = parseInt(input.value, 10); if (n >= 1 && n <= 229) nhOpen(ch, n); }));
+    body.appendChild(line);
+    NH_INDEX.split('\n').forEach(function (row) {
+      var p = row.split('|');
+      p[1].split(';').forEach(function (name) {
+        body.appendChild(btn('bh-row', bnNum(p[0]) + ' · ' + name, function () { nhOpen(ch, Number(p[0])); }));
+      });
+    });
+  }
+
   function reader(body, ch) {
+    var goTo = jump; jump = 0;
     var alive = true, doc = null, task = null, io = null, key = 'bh-page:' + ch.url;
     cleanup = function () { alive = false; if (io) io.disconnect(); if (task) task.destroy(); };
     var status = el('div', 'bh-info', t().load); body.appendChild(status);
@@ -564,6 +664,7 @@
       }
       store.load(doc.numPages).catch(function () { say('Could not open saved notes'); });
       var last = 0; try { last = Number(localStorage.getItem(key)) || 0; } catch (e) {}
+      if (goTo) { last = goTo - 1 + (doc.numPages === 231 && goTo >= 112 ? 2 : 0); goTo = 0; try { localStorage.setItem(key, last); } catch (e) {} }
       if (pages[last]) body.scrollTop = pages[last].offsetTop - body.offsetTop;
       here = pages[last] ? last + 1 : 1; showMark();
       body.onscroll = function () {
@@ -634,7 +735,11 @@
           var b = this; b.disabled = true;
           try {
             await loadIndex(book); await loadMarks(refresh);
-            go({ title: title, draw: !book.nums ? skandhas : function (body) { markRow(body); chapterList(body, book.list, t().whole, t().askBook); } });
+            go({ title: title, draw: !book.nums ? skandhas : function (body) {
+              markRow(body);
+              var nh = book.list.find(function (c) { return c.id === NH_ID; });
+              if (nh) body.appendChild(btn('bh-act', 'সূচীপত্র · পৃষ্ঠা অনুযায়ী', function () { go({ title: 'সূচীপত্র', draw: function (b) { nhIndex(b, nh); } }); }));
+              chapterList(body, book.list, t().whole, t().askBook); } });
           } catch (e) { say(t().err); }
           b.disabled = false;
         }));

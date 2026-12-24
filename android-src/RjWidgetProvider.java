@@ -256,12 +256,15 @@ public class RjWidgetProvider extends AppWidgetProvider {
         boolean cw = eff % 2 == 0;
         long filled = complete ? 108 : inMala * 108 / ms;
         for (int i = 0; i < 108; i++) {
-            double a = -Math.PI / 2 + 2 * Math.PI * (cw ? i + 1 : -(i + 1)) / 109;
+            // leave a 0.1 rad gap on each side so the Sumeru does not cover bead 1 or bead 108
+            double step = 0.1 + i * (2 * Math.PI - 0.2) / 107;
+            double a = -Math.PI / 2 + (cw ? step : -step);
             float x = cx + 190 * (float) Math.cos(a), y = cy + 190 * (float) Math.sin(a);
             boolean on = i < filled, last = i >= 100;
             oval(g, p, x, y, 4.6f, 4.6f, on ? (last ? 0xFFFFE680 : 0xFFFFC94A) : (last ? 0x8CFFD35A : 0x6EFFE6BE));
         }
-        oval(g, p, cx, cy - 190, 15, 15, 0xFFB9722F);
+        oval(g, p, cx, cy - 190, 13, 13, GOLD);          // Sumeru rim
+        oval(g, p, cx, cy - 190, 11, 11, 0xFF1E5BD8);    // blue Sumeru: milestone only, never counted
         oval(g, p, cx, cy - 210, 5, 7, GOLD);
 
         text(g, p, "Today\u2019s Jap", cx, 232, 40, Color.WHITE);

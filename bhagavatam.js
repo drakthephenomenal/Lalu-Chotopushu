@@ -438,7 +438,9 @@
     function showMark() { var on = marked(ch, here); mark.classList.toggle('on', on); mark.setAttribute('aria-pressed', on); }
     undoList.redo = [];
     var turnKey = 'bh-turn:' + ch.url;                 // some scans are upside down
-    try { body.classList.toggle('bh-turned', localStorage.getItem(turnKey) === '1'); } catch (e) {}
+    var flipped = ch.id >= 1004 && ch.id <= 1006;       // Gita chapters 1-3 (files 04-06) are scanned upside down
+    try { var chosen = localStorage.getItem(turnKey); if (chosen !== null) flipped = chosen === '1'; } catch (e) {}
+    body.classList.toggle('bh-turned', flipped);
     var turn = btn('bh-back', '', function () {
       var on = body.classList.toggle('bh-turned');
       try { localStorage.setItem(turnKey, on ? '1' : '0'); } catch (e) {}

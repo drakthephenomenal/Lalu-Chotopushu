@@ -451,7 +451,7 @@
     var keys = await (await caches.open(CACHE)).keys();
     saved = new Set(keys.map(function (r) { return r.url; }));
   }
-  function has(ch) { return saved.has(new URL(ch.url).href); }
+  function has(ch) { return saved.has(new URL(ch.url, location.href).href); }
 
   function loadPdfJs() {
     if (pdfReady) return pdfReady;
@@ -483,7 +483,7 @@
           var res = await fetch(todo[i].url, { signal: me.stop.signal });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           await cache.put(todo[i].url, res);
-          saved.add(new URL(todo[i].url).href);
+          saved.add(new URL(todo[i].url, location.href).href);
         } catch (e) {
           if (me.stop.signal.aborted) break;
           me.failed++;
@@ -500,7 +500,7 @@
   async function remove(list) {
     if (job || !window.confirm(t().askDel)) return;
     var c = await caches.open(CACHE);
-    for (var i = 0; i < list.length; i++) { await c.delete(list[i].url); saved.delete(new URL(list[i].url).href); }
+    for (var i = 0; i < list.length; i++) { await c.delete(list[i].url); saved.delete(new URL(list[i].url, location.href).href); }
     refresh();
   }
 

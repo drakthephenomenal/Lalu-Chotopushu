@@ -549,7 +549,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v731';
+const CACHE = 'radha-jap-v732';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -610,9 +610,9 @@ const CORE_ASSETS = [
   './cover-bhagavatam.jpg',
   './cover-bhagavat-gp.webp',
   './cover-gita.jpg',
-  './cover-mahapuran.jpg',
-  './cover-sanjivani.jpg',
-  './cover-sanjivani-bn.webp',
+  './cover-mahapuran-hd.webp',
+  './cover-sanjivani-hd.webp',
+  './cover-sanjivani-bn-hd.webp',
   './cover-namahatta.jpg',
   './manifest.json',
   './icon-192.png',

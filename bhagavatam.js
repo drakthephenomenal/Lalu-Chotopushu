@@ -311,17 +311,25 @@
       '.bh-tools .bh-colors{display:flex;gap:10px}.bh-tools .bh-color{width:20px;height:20px}}';
     document.head.appendChild(s);
   }
-  // Book pictures grow for a moment each time their card comes into view, then shrink back.
+  // While a section is open its book pictures take turns growing and shrinking. Only the picture
+  // moves: a transform does not change the layout, so the card stays the same size.
+  var shows = [], turn = 0;
   function showOff(card, img) {
-    if (!window.IntersectionObserver || !img.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var seen = false;
-    new IntersectionObserver(function (es) {
-      var e = es[es.length - 1];
-      if (!e.isIntersecting) { seen = false; return; }
-      if (seen) return;
-      seen = true;
-      img.animate([{ height: '48px' }, { height: '150px', offset: 0.15 }, { height: '150px', offset: 0.85 }, { height: '48px' }], { duration: 2800, easing: 'ease-in-out' });
-    }).observe(card);
+    if (!img.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    img.style.position = 'relative';
+    img.style.transformOrigin = 'left center';
+    shows.push(img);
+    if (shows.timer) return;
+    shows.timer = setInterval(function () {
+      if (document.hidden || root) return;           // not behind the reader
+      var seen = shows.filter(function (i) {
+        var r = i.getBoundingClientRect();
+        return i.isConnected && r.width && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      });
+      if (!seen.length) return;
+      seen[turn++ % seen.length].animate([{ transform: 'scale(1)', zIndex: 5 }, { transform: 'scale(2.6)', zIndex: 5, offset: 0.2 },
+        { transform: 'scale(2.6)', zIndex: 5, offset: 0.8 }, { transform: 'scale(1)', zIndex: 5 }], { duration: 2600, easing: 'ease-in-out' });
+    }, 3200);
   }
   function toolbar(store, undoList, g, body) {
     var bar = el('div', 'bh-tools');
@@ -941,7 +949,7 @@
     var c = el('div', 'st-card');
     c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'));
     c.appendChild(el('div', 'st-sub', 'বাংলা · অধ্যায় ও শ্লোক'));
-    cover(c, 'sanjivani-bn', 'webp');
+    cover(c, 'sanjivani-bn-hd', 'webp');
     var row = el('div', 'st-row'); c.appendChild(row);
     row.appendChild(btn('st-open-btn', t().open, async function () {
       var b = this; b.disabled = true;
@@ -1127,7 +1135,7 @@
         var c = el('div', 'st-card');
         c.appendChild(el('div', 'st-name', d[0]));
         c.appendChild(el('div', 'st-sub', d[1]));
-        cover(c, d[4]);
+        cover(c, d[4] + '-hd', 'webp');
         var row = el('div', 'st-row'); c.appendChild(row);
         row.appendChild(btn('st-open-btn', t().open, async function () {
           var b = this; b.disabled = true;

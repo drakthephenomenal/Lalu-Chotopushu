@@ -963,13 +963,16 @@
     // The book cards shown at the top of the Brahma Madhva Gaudiya folder.
     card: function (list) {
       BOOKS.forEach(function (book) {
-        var title = t() === T.hi ? book.hi : book.bn;
+        if (book.nums && book.nums[0] === 44) return;    // digital edition lives on the scan's card
+        var name = function (bk) { return t() === T.hi ? bk.hi : bk.bn; };
+        var title = name(book);
         var c = el('div', 'st-card');
         c.appendChild(el('div', 'st-name', title));
         c.appendChild(el('div', 'st-sub', book.nums ? t().sub.replace(/^.*?·\s*/, '') : t().sub));
         var row = el('div', 'st-row'); c.appendChild(row);
         cover(c, ['bhagavatam', 'gita', 'namahatta', 'namahatta'][BOOKS.indexOf(book)]);
-        row.appendChild(btn('st-open-btn', t().open, async function () {
+        var opener = function (cls, label, book) { return btn(cls, label, async function () {
+          var title = name(book);
           var b = this; b.disabled = true;
           try {
             await loadIndex(book); await loadMarks(refresh);
@@ -981,7 +984,13 @@
             } });
           } catch (e) { say(t().err); }
           b.disabled = false;
-        }));
+        }); };
+        row.appendChild(opener('st-open-btn', t().open, book));
+        if (book.nums && book.nums[0] === 41) {
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px';
+          var digital = BOOKS.filter(function (x) { return x.nums && x.nums[0] === 44; })[0];
+          row.appendChild(opener('st-open-btn', (t() === T.hi ? 'डिजिटल · ' : 'ডিজিটাল · ') + t().open, digital));
+        }
         list.appendChild(c);
       });
     },

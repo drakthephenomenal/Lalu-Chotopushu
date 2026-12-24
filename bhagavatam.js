@@ -647,11 +647,37 @@
     row('গীতা-মাহাত্ম্য', 1308);
   }
 
-  function cover(card, name) {
+  function cover(card, name, type) {
     if (!name) return;
-    var img = el('img'); img.src = './cover-' + name + '.jpg'; img.alt = '';
-    img.style.cssText = 'display:block;height:120px;margin:0 auto 8px;border-radius:6px';
-    card.insertBefore(img, card.firstChild);
+    var head = el('div'), text = el('div'), img = el('img');
+    head.style.cssText = 'display:flex;align-items:center;gap:12px';
+    text.style.cssText = 'flex:1;min-width:0';
+    img.src = './cover-' + name + '.' + (type || 'jpg'); img.alt = '';
+    img.style.cssText = 'flex:none;height:48px;width:auto;border-radius:4px';
+    var title = card.querySelector('.st-name'), sub = card.querySelector('.st-sub');
+    card.insertBefore(head, title);
+    text.appendChild(title); text.appendChild(sub);
+    head.appendChild(img); head.appendChild(text);
+  }
+
+  function banglaSanjivani(list) {
+    var c = el('div', 'st-card');
+    c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'));
+    c.appendChild(el('div', 'st-sub', 'বাংলা · অধ্যায় ও শ্লোক'));
+    cover(c, 'sanjivani-bn', 'webp');
+    var row = el('div', 'st-row'); c.appendChild(row);
+    row.appendChild(btn('st-open-btn', t().open, async function () {
+      var b = this; b.disabled = true;
+      try {
+        chapters = SBN_PARTS;
+        var keys = await (await caches.open(CACHE)).keys();
+        saved = new Set(keys.map(function (r) { return r.url; }));
+        await loadMarks(refresh);
+        go({ title: 'সাধক-সঞ্জীবনী', draw: sbnIndex });
+      } catch (e) { say(t().err); }
+      b.disabled = false;
+    }));
+    list.appendChild(c);
   }
 
   function reader(body, ch) {
@@ -803,27 +829,10 @@
         }));
         list.appendChild(c);
       });
-      var c = el('div', 'st-card');
-      c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'));
-      c.appendChild(el('div', 'st-sub', 'বাংলা · অধ্যায় ও শ্লোক'));
-      cover(c, 'sanjivani');
-      var row = el('div', 'st-row'); c.appendChild(row);
-      row.appendChild(btn('st-open-btn', t().open, async function () {
-        var b = this; b.disabled = true;
-        try {
-          chapters = SBN_PARTS;
-          var keys = await (await caches.open(CACHE)).keys();
-          saved = new Set(keys.map(function (r) { return r.url; }));
-          await loadMarks(refresh);
-          go({ title: 'সাধক-সঞ্জীবনী', draw: sbnIndex });
-        } catch (e) { say(t().err); }
-        b.disabled = false;
-      }));
-      list.appendChild(c);
     },
-    // Hindi readers only; used in the Sri Krishna and Radha Vallabh folders.
+    // Sri Krishna and Radha Vallabh folders: Hindi books for Hindi readers, the Bangla Sanjivani otherwise.
     hindiCard: function (list) {
-      if (t() !== T.hi) return;
+      if (t() !== T.hi) { banglaSanjivani(list); return; }
       [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome, 'mahapuran'],
        ['श्रीमद्भगवद्गीता · साधक-संजीवनी', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani']].forEach(function (d) {
         var c = el('div', 'st-card');

@@ -24783,6 +24783,7 @@ function renderSt() {
   });
   list.appendChild(backRow);
   if (activeKey === 'bmg' && window.Bhagavatam) window.Bhagavatam.card(list);
+  if ((activeKey === 'krishna' || (activeKey === 'rv' && !window._stRvSub)) && window.Bhagavatam) window.Bhagavatam.hindiCard(list);
 
   if (!group.items.length) {
     const empty = document.createElement('div');

@@ -291,7 +291,13 @@
       // Two fingers scroll. With ☝️ off, one finger scrolls too (palm rest is safe).
       if (Object.keys(fingers).length > 1 || (e.pointerType === 'touch' && !fingerDraws())) { if (live) { live = null; paint(); } return; }
       var use = e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
-      if (use === 'e') { live = null; fingers[e.pointerId].erase = true; erase(e.clientX, e.clientY); return; }
+      if (use === 'e') {
+        live = null;
+        var f = fingers[e.pointerId];
+        if (e.pointerType === 'touch') { f.x0 = e.clientX; f.y0 = e.clientY; }        // may turn out to be a scroll
+        else { f.erase = true; erase(e.clientX, e.clientY); }
+        return;
+      }
       var a = offsetAt(e.clientX, e.clientY);
       if (use === 'p') {
         var box = anchorBox(a), u = em();
@@ -303,8 +309,13 @@
       var f = fingers[e.pointerId];
       if (!f) return;
       var dy = e.clientY - f.y; f.y = e.clientY;
+      if (f.x0 !== undefined && !f.erase) {
+        var across = Math.abs(e.clientX - f.x0);
+        if (across > 8 && across > Math.abs(e.clientY - f.y0)) f.erase = true;
+      }
       if (f.erase) return erase(e.clientX, e.clientY);
-      if (!live) { body.scrollTop -= dy / Math.max(1, Object.keys(fingers).length); return; }
+      // With other tools the browser scrolls by itself; the pencil holds the page, so scroll it here.
+      if (!live) { if (tool === 'p') body.scrollTop -= dy / Math.max(1, Object.keys(fingers).length); return; }
       if (live.id !== e.pointerId) return;
       if (live.t === 'p') {
         var box = anchorBox(live.a), u = em();                    // the page may have scrolled meanwhile
@@ -317,6 +328,8 @@
       paint();
     });
     function end(e) {
+      var f = fingers[e.pointerId];
+      if (f && !f.erase && f.x0 !== undefined && e.type === 'pointerup' && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 8) erase(e.clientX, e.clientY);
       delete fingers[e.pointerId];
       if (!live || live.id !== e.pointerId) return;
       var s = live; live = null;
@@ -328,15 +341,17 @@
     content.addEventListener('pointercancel', end);
 
     var bar = el('div', 'sj-tools'), row = el('div', 'sj-toolrow'), dots = el('div', 'sj-toolrow');
-    var buttons = [['', '✋', 'সরান'], ['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '', 'মুছুন']].map(function (d) {
-      var b = btn('sj-tool', '', function () { pick(d[0]); });
+    var buttons = [['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '', 'মুছুন']].map(function (d) {
+      var b = btn('sj-tool', '', function () { pick(tool === d[0] ? '' : d[0]); });
+      b.setAttribute('aria-label', d[2]);
       var pic = el('i', '', d[1]);
       if (d[0] === 'e') pic.innerHTML = window.RjUI.eraserIcon(17, 26, '5 1 20 31');
       add(b, pic, el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;
     });
-    [['↶', 'আগে', undo, redo], ['↷', 'পরে', redo, undo]].forEach(function (d) {
+    [['M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', 'আগে', undo, redo], ['M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', 'পরে', redo, undo]].forEach(function (d) {
       var b = btn('sj-tool', '', function () { step(d[2], d[3]); });
-      add(b, el('i', '', d[0]), el('span', '', d[1])); add(row, b);
+      var turn = el('i'); turn.innerHTML = window.RjUI.arrow(d[0]);     // drawn, so every device shows it
+      b.setAttribute('aria-label', d[1]); add(b, turn, el('span', '', d[1])); add(row, b);
     });
     var finger = btn('sj-tool', '', function () {
       fingerChoice = !fingerDraws();
@@ -349,7 +364,7 @@
     function pick(name) {
       tool = name;
       buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.tool === name); b.setAttribute('aria-pressed', b.dataset.tool === name); });
-      body.classList.toggle('marking', !!name); dots.hidden = !name || name === 'e';
+      body.classList.toggle('marking', !!name); body.classList.toggle('penning', name === 'p'); dots.hidden = !name || name === 'e';
     }
     var swatches = COLORS.map(function (c) {
       var b = btn('sj-dot' + (c === color ? ' on' : ''), '', function () {
@@ -401,6 +416,7 @@
         return mark;
       },
       draw: function (page, body) {
+        page.classList.add('sj-read');
         var wait = el('p', 'sj-small', 'পাতা খুলছে…'); add(page, wait);
         load(f).then(function (segs) {
           if (!page.isConnected) return;
@@ -579,7 +595,7 @@
     '.sj-hit{background:color-mix(in srgb,var(--brass) 28%,transparent);border-radius:6px}',
     '.sj-content{position:relative}.sj-ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}.sj-ink polyline{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
     '#sj[data-lamp=night] .sj-ink polyline[stroke="#111111"]{stroke:#f2f2f2}',
-    '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:none;cursor:crosshair}',
+    '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:pan-y;cursor:crosshair}.sj-body.penning .sj-content{touch-action:none}',
     '.sj-mk-h{border-radius:3px}.sj-mk-u{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:5px}',
     '.sj-tools{border-top:1px solid var(--brass);background:var(--paper);padding:4px 6px}.sj-toolrow{display:flex;justify-content:center;gap:2px}.sj-toolrow[hidden]{display:none}',
     '.sj-tool{flex:1;max-width:76px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px;height:26px;display:flex;align-items:center}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',
@@ -596,9 +612,9 @@
     '.sj-arch .sj-credit{font-size:15px;line-height:1.7;margin-top:8px}',
     '.sj-capsules{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}',
     '#sj .sj-capsule{min-height:56px;padding:10px 18px;border-radius:999px;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a 0%,#ffc62e 55%,#eda310 100%);box-shadow:inset 0 0 0 3px #ffd95c,inset 0 0 0 4px #a86b00;color:#3a2200;font-size:17px;font-weight:700;line-height:1.45}',
-    '#sj .sj-doors{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}#sj .sj-door{gap:8px;padding:30px 8px 20px;min-height:250px}',
-    '#sj .sj-door b{font-size:42px}#sj .sj-door span{font-size:18px;line-height:1.45;overflow-wrap:anywhere;letter-spacing:-.2px}#sj .sj-door small{font-size:18px;font-weight:700}',
-    '@media (max-width:500px){#sj .sj-doors{grid-template-columns:1fr 1fr;gap:10px}#sj .sj-door{min-height:220px}#sj .sj-door span{font-size:15.5px}#sj .sj-door small{font-size:16px}}',
+    '#sj .sj-doors{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}#sj .sj-door{gap:2px;padding:14px 6px 10px;min-height:0;border-radius:64px 64px 12px 12px}#sj .sj-door img{width:28px!important;height:28px!important}',
+    '#sj .sj-door b{font-size:28px;line-height:1.35}#sj .sj-door span{font-size:18px;line-height:1.45;overflow-wrap:anywhere;letter-spacing:-.2px}#sj .sj-door small{font-size:16px;font-weight:700}',
+    '@media (max-width:500px){#sj .sj-doors{grid-template-columns:1fr 1fr;gap:10px}#sj .sj-door{padding-top:12px}#sj .sj-door span{font-size:15.5px}#sj .sj-door small{font-size:16px}}',
     '#sj .sj-entrance{max-width:440px;padding:16px 16px 10px;margin-bottom:8px;border-radius:110px 110px 14px 14px}',
     '.sj-entrance .sj-om{font-size:22px;line-height:1.3}.sj-entrance .sj-small{margin:0}.sj-entrance h1{font-size:23px;margin:0}.sj-entrance h2{font-size:18px;margin:0}.sj-entrance .sj-credit{font-size:13px;line-height:1.55;margin-top:4px}',
     '.sj-entrance~.sj-seat{margin:8px 0;padding:10px 16px}.sj-entrance~.sj-find{margin-top:8px}.sj-entrance~.sj-find input{padding:9px 16px}.sj-entrance~.sj-rule{margin:14px 0 10px}',

@@ -600,7 +600,7 @@
     '.sj-arch .sj-credit{font-size:15px;line-height:1.7;margin-top:8px}',
     '.sj-capsules{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}',
     '#sj .sj-capsule{min-height:56px;padding:10px 18px;border-radius:999px;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a 0%,#ffc62e 55%,#eda310 100%);box-shadow:inset 0 0 0 3px #ffd95c,inset 0 0 0 4px #a86b00;color:#3a2200;font-size:17px;font-weight:700;line-height:1.45}',
-    '.sj-doors .sj-flank-l{grid-area:1/1}.sj-doors .sj-flank-r{grid-area:1/3}#sj .sj-doors .sj-door:nth-child(3){grid-area:2/1}#sj .sj-doors .sj-door:nth-child(4){grid-area:1/2/span 2;border-radius:50% 50% 10px 10px/46% 46% 10px 10px}#sj .sj-doors .sj-door:nth-child(5){grid-area:2/3}',
+    '.sj-doors .sj-flank-l{grid-area:1/1}.sj-doors .sj-flank-r{grid-area:1/3}#sj .sj-doors .sj-door:nth-child(4) img{width:64px!important;height:64px!important}#sj .sj-doors .sj-door:nth-child(4){justify-content:center}#sj .sj-doors .sj-door:nth-child(3){grid-area:2/1}#sj .sj-doors .sj-door:nth-child(4){grid-area:1/2/span 2;border-radius:50% 50% 10px 10px/46% 46% 10px 10px}#sj .sj-doors .sj-door:nth-child(5){grid-area:2/3}',
     '@media (max-width:500px){.sj-door span{font-size:12px}.sj-door small{font-size:11.5px}}',
     '#sj .sj-entrance{max-width:440px;padding:16px 16px 10px;margin-bottom:8px;border-radius:110px 110px 14px 14px}',
     '.sj-entrance .sj-om{font-size:22px;line-height:1.3}.sj-entrance .sj-small{margin:0}.sj-entrance h1{font-size:23px;margin:0}.sj-entrance h2{font-size:18px;margin:0}.sj-entrance .sj-credit{font-size:13px;line-height:1.55;margin-top:4px}',
@@ -622,6 +622,7 @@
 
   window.Sanjeevani = {
     open: open,
+    icon: function (size) { var i = icon(size); i.style.width = i.style.height = ''; i.width = i.height = size; return i; },
     card: function (list, cover, pdfs) {   // cover: the same picture behaviour as the Bhagavata card
       var c = el('div', 'st-card');
       add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), credit('st-sub'));

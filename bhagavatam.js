@@ -858,6 +858,7 @@
     var page = box.querySelector('.bh-body,.sj-body');
     var grip = el('div', 'rj-grip'); grip.setAttribute('aria-label', 'Move tools'); bar.insertBefore(grip, bar.firstChild);
     bar.classList.add('rj-float');
+    if (/Android/i.test(navigator.userAgent)) bar.classList.add('rj-slim');
     var drag = null, dragged = false, frame = 0;
     function mini() { return bar.classList.contains('min'); }
     function upright() { return spot.open.edge === 'left' || spot.open.edge === 'right'; }
@@ -992,7 +993,10 @@
     // PDF reader
     '.rj-float.rj-float.bh-tools:not(.min) .bh-label,.rj-float.bh-tools:not(.min) small{display:none}',
     '.rj-float.rj-float.bh-tools:not(.min) .bh-item{min-width:0;gap:0}.rj-float.rj-float.bh-tools:not(.min) .bh-rack{gap:0}',
-    '.rj-float.rj-float.bh-tools:not(.min) .bh-tool{width:36px}.rj-float.rj-float.bh-tools:not(.min) .bh-pic{height:40px;zoom:.7}',
+    // Whole tool pictures: none sinks below the edge; the chosen one gets a gold backing.
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-tool{width:38px;padding:3px 0;border-radius:10px}.rj-float.rj-float.bh-tools:not(.min) .bh-tool.on{background:rgba(230,168,0,.35)}',
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-pic{height:48px;zoom:1;align-items:center}.rj-float.rj-float.bh-tools:not(.min) .bh-pic>*{transform:none}',
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-pic>svg{width:26px;height:60px;align-self:flex-start}.rj-float.rj-float.bh-tools:not(.min) .bh-hand{font-size:28px;line-height:48px}',
     '.rj-float.rj-float.bh-tools:not(.min) .bh-round{width:30px;height:30px;font-size:15px}',
     '.rj-float.rj-float.bh-tools:not(.min) .bh-colors{display:flex;gap:7px;padding:3px}.rj-float.rj-float.bh-tools:not(.min) .bh-color{width:22px;height:22px}',
     '.rj-float.rj-float.bh-tools.rj-v .bh-rack,.rj-float.rj-float.bh-tools.rj-v .bh-colors{flex-direction:column}',
@@ -1005,7 +1009,17 @@
     '.sj-tools.rj-float.rj-v .sj-toolrow{flex-direction:column;align-items:center}.sj-tools.rj-float.rj-v .sj-tool{flex:none;width:36px;padding:4px 0}.sj-tools.rj-v .sj-tool span{display:none}',
     '.sj-tool svg{display:block}',
     '.sj-tools.rj-float:not(.min) .sj-dot{width:22px;height:22px;margin:3px;flex:none}',
-    '.bh-tools.rj-float:not(.min){box-shadow:none}'
+    '.bh-tools.rj-float:not(.min){box-shadow:none}',
+    // Android: the same tools in a thinner strip.
+    '.rj-float.rj-float.rj-float.rj-slim.rj-h:not(.min){column-gap:2px;padding:1px 2px}.rj-slim.rj-h>.rj-grip{min-height:24px}.rj-slim.rj-h>.rj-grip:after{height:20px}',
+    '.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-tool{width:28px;padding:1px 0;border-radius:8px}.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-pic{height:30px}',
+    '.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-pic>svg{width:17px;height:40px}.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-hand{font-size:19px;line-height:30px}',
+    '.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-round{width:24px;height:24px;font-size:12px}.rj-slim .bh-round svg{width:16px;height:16px}',
+    '.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-colors{gap:4px;padding:2px}.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-color{width:18px;height:18px}',
+    '.sj-tools.rj-float.rj-slim:not(.min) .sj-tool{padding:0;font-size:9px;line-height:1.3}.sj-tools.rj-float.rj-slim:not(.min) .sj-tool i{font-size:15px;height:19px;line-height:19px}.sj-tools.rj-float.rj-slim:not(.min) .sj-tool i svg{height:19px;width:auto}',
+    '.sj-tools.rj-float.rj-slim:not(.min) .sj-dot{width:18px;height:18px;margin:2px 3px}',
+    // Narrow phones: keep it to one row.
+    '@media (max-width:399px){.rj-float.rj-float.rj-float.rj-slim.rj-h:not(.min){column-gap:1px;padding:1px}.rj-slim.rj-h>.rj-grip{width:14px}.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-tool{width:25px}.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-round{width:22px;height:22px}.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-colors{gap:2px;padding:1px}.rj-float.rj-float.rj-float.bh-tools.rj-slim:not(.min) .bh-color{width:15px;height:15px}}'
   ].join('');
   document.head.appendChild(shared);
 

@@ -100,8 +100,14 @@
     });
     add(page, doors, el('h3', 'sj-rule', 'গ্রন্থের অন্যান্য কক্ষ'));
     add(page, btn('sj-row', 'আরতি ও গীতা-মাহাত্ম্য', function () { go(shelf('back', 'আরতি ও মাহাত্ম্য')); }),
-      btn('sj-row', '🔖 আমার চিহ্ন ও দাগানো পাতা', function () { go(ribbons); }));
+      marksRow());
   } };
+
+  function marksRow() {
+    var b = btn('sj-row rj-row', '', function () { go(ribbons); });
+    b.innerHTML = window.RjUI.bookmarkIcon();
+    return add(b, document.createTextNode('আমার চিহ্ন ও দাগানো পাতা'));
+  }
 
   function hall(c) {
     return { title: 'অধ্যায় ' + bn(c.n), draw: function (page) {
@@ -124,7 +130,7 @@
 
   var placeOf = function (key) { var p = key.split('/'); return { f: p[0], i: +p[1] }; };
   var ribbons = { title: 'চিহ্ন ও দাগ', draw: function (page) {
-    [['b:', 'চিহ্নিত পাতা', 'পাঠের সময় উপরের 🔖 চাপলে পাতাটি এখানে থাকবে।'], ['n:', 'দাগানো পাতা', 'নিচের সরঞ্জাম দিয়ে দাগ দিলে পাতাটি এখানে থাকবে।']].forEach(function (g) {
+    [['b:', 'চিহ্নিত পাতা', 'পাঠের সময় উপরের বুকমার্ক বোতাম চাপলে পাতাটি এখানে থাকবে।'], ['n:', 'দাগানো পাতা', 'নিচের সরঞ্জাম দিয়ে দাগ দিলে পাতাটি এখানে থাকবে।']].forEach(function (g) {
       var list = listed(g[0]);
       add(page, el('h3', 'sj-rule', g[1]));
       if (!list.length) add(page, el('p', 'sj-small', g[2]));
@@ -367,11 +373,12 @@
     return {
       reading: true, title: 'পাঠকক্ষ',
       tool: function () {
-        mark = btn('sj-icon' + (bookmark(key) ? ' on' : ''), '🔖', function () {
+        mark = btn('sj-icon rj-bm' + (bookmark(key) ? ' on' : ''), '', function () {
           if (!data[f]) return;
           save('b:' + key, bookmark(key) ? null : placeName(f, i, data[f][i]));
           mark.classList.toggle('on', !!bookmark(key)); mark.setAttribute('aria-pressed', !!bookmark(key));
         });
+        mark.innerHTML = window.RjUI.bookmarkIcon();
         mark.setAttribute('aria-label', 'পাতা চিহ্নিত করুন'); mark.setAttribute('aria-pressed', !!bookmark(key));
         return mark;
       },
@@ -402,7 +409,9 @@
             b.disabled = !to; add(nav, b);
           });
           add(page, nav);
-          root.appendChild(marker(content, body, key, name));
+          var tools = marker(content, body, key, name);
+          root.appendChild(tools);
+          window.RjUI.floatTools(tools, 'text', { x: 0.5, y: 1 });
           put('last', { f: f, i: i, name: name });
           var seen = get('seen', {}); seen[f + '/' + i] = 1; put('seen', seen);
           if (find) {
@@ -577,15 +586,17 @@
 
   window.Sanjeevani = {
     open: open,
-    card: function (list) {
-      var c = el('div', 'st-card'), top = el('div'), text = el('div'), img = el('img');
-      top.style.cssText = 'display:flex;align-items:center;gap:12px';
-      img.src = './cover-sanjivani-bn-hd.webp'; img.alt = ''; img.style.cssText = 'flex:none;height:64px;border-radius:32px 32px 4px 4px';
-      add(text, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), el('div', 'st-sub', 'বাংলা · পাঠকক্ষ · স্বামী রামসুখদাস'));
-      add(top, img, text);
+    card: function (list, cover) {   // cover: the same picture behaviour as the Bhagavata card
+      var c = el('div', 'st-card');
+      var credit = el('div', 'st-sub', 'Commentary by Swami Sri Raam Sukh Das ji Maharaj (Recommended by ');
+      var guru = el('span', '', 'Parom Pujya Sri Hit Premanand Govinda Saran ji Maharaj Sri');
+      guru.style.cssText = 'color:#ffd700;-webkit-text-fill-color:#ffd700;font-weight:700';
+      add(credit, guru, document.createTextNode(')'));
+      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), credit);
+      cover(c, 'sanjivani-bn-hd', 'webp');
       var row = el('div', 'st-row');
       var b = btn('st-open-btn', 'প্রবেশ করুন', function () { open(b); });
-      add(row, b); add(c, top, row); add(list, c);
+      add(row, b); add(c, row); add(list, c);
     }
   };
 })();

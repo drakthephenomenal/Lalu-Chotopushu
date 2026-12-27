@@ -321,7 +321,7 @@
     shows.push(img);
     if (shows.timer) return;
     shows.timer = setInterval(function () {
-      if (document.hidden || root) return;           // not behind the reader
+      if (document.hidden || root || document.getElementById('sj')) return;          // not behind the reader
       var seen = shows.filter(function (i) {
         var r = i.getBoundingClientRect();
         return i.isConnected && r.width && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
@@ -390,7 +390,8 @@
     var was = false; try { was = localStorage.getItem('bh-min') === '1'; } catch (e) {}
     setMin(was);
     slimStyle();
-    root.insertBefore(bar, body);                       // below the title
+    root.insertBefore(bar, body);
+    floatTools(bar, 'pdf', { x: 0.5, y: 0 });           // starts below the title
   }
 
   function t() { try { return T[secLang('sv') === 'hi' ? 'hi' : 'bn']; } catch (e) { return T.bn; } }
@@ -525,7 +526,10 @@
   }
 
   function markRow(body) {
-    body.appendChild(btn('bh-row', '🔖 ' + t().marks + '  (' + markList().length + ')', function () { go({ title: t().marks, draw: bookmarks }); }));
+    var row = btn('bh-row rj-row', '', function () { go({ title: t().marks, draw: bookmarks }); });
+    row.innerHTML = bookmarkIcon();
+    row.appendChild(document.createTextNode(t().marks + '  (' + markList().length + ')'));
+    body.appendChild(row);
   }
   function skandhas(body) {
     markRow(body);
@@ -835,6 +839,93 @@
     row('গীতা-মাহাত্ম্য', 1308);
   }
 
+  // The bookmark button: a white outline ribbon in a dark pill, filled once the page is marked.
+  function bookmarkIcon() { return '<svg class="rj-ribbon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.6C6 3.7 6.7 3 7.6 3h8.8c.9 0 1.6.7 1.6 1.6V21l-6-5.2L6 21z"/></svg>'; }
+
+  // Tool bars float: drag the grip (or the round button when hidden) to any spot. Dropped at the
+  // left or right side they stand upright. Each place is remembered on this device.
+  function floatTools(bar, name, start) {
+    var box = bar.parentElement, fab = bar.querySelector('.bh-fab,.sj-fab'), key = 'rj-float-' + name;
+    var spot = { open: start, min: { x: 1, y: 1 } };
+    try { var old = JSON.parse(localStorage.getItem(key)); if (old && old.open && old.min) spot = old; } catch (e) {}
+    var grip = el('div', 'rj-grip'); grip.setAttribute('aria-label', 'Move tools'); bar.insertBefore(grip, bar.firstChild);
+    bar.classList.add('rj-float');
+    var drag = null, dragged = false;
+    function now() { return bar.classList.contains('min') ? spot.min : spot.open; }
+    function room() {                                  // the area below the title
+      var r = box.getBoundingClientRect(), top = box.firstElementChild.getBoundingClientRect().bottom;
+      return { left: r.left + 6, top: top + 4, width: r.width - 12, height: r.bottom - top - 10 };
+    }
+    function place() {
+      if (!bar.isConnected || drag) return;
+      var p = now(), a = room();
+      bar.classList.toggle('rj-v', !!p.v && !bar.classList.contains('min'));
+      bar.style.maxHeight = a.height + 'px';
+      bar.style.left = a.left + p.x * Math.max(0, a.width - bar.offsetWidth) + 'px';
+      bar.style.top = a.top + p.y * Math.max(0, a.height - bar.offsetHeight) + 'px';
+    }
+    bar.addEventListener('pointerdown', function (e) {
+      dragged = false;
+      if (e.target !== grip && !(fab && fab.contains(e.target))) return;
+      var r = bar.getBoundingClientRect();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+      listen('addEventListener');                      // a quick flick can leave the bar at once
+    });
+    function listen(how) { window[how]('pointermove', move); window[how]('pointerup', drop); window[how]('pointercancel', drop); }
+    function move(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!dragged) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        dragged = true;
+        try { bar.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      var a = room();
+      bar.style.left = Math.max(a.left, Math.min(e.clientX - drag.dx, a.left + a.width - bar.offsetWidth)) + 'px';
+      bar.style.top = Math.max(a.top, Math.min(e.clientY - drag.dy, a.top + a.height - bar.offsetHeight)) + 'px';
+    }
+    function drop(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null;
+      listen('removeEventListener');
+      if (!dragged) return;
+      var a = room(), p = now(), top = parseFloat(bar.style.top) - a.top;
+      var side = e.clientX < a.left + 64 ? 0 : e.clientX > a.left + a.width - 64 ? 1 : null;
+      if (!bar.classList.contains('min')) { p.v = side !== null; bar.classList.toggle('rj-v', p.v); }
+      var freeX = a.width - bar.offsetWidth, freeY = a.height - bar.offsetHeight;
+      p.x = side !== null ? side : freeX > 0 ? Math.max(0, Math.min(1, (parseFloat(bar.style.left) - a.left) / freeX)) : 0.5;
+      p.y = freeY > 0 ? Math.max(0, Math.min(1, top / freeY)) : 0;
+      try { localStorage.setItem(key, JSON.stringify(spot)); } catch (x) {}
+      place();
+    }
+    // Letting go after a drag must not count as a tap on the round button.
+    bar.addEventListener('click', function (e) { if (dragged && e.detail) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, true);
+    place();
+    if (window.ResizeObserver) {                       // rotation, hide/show, colour row appearing
+      var ro = new ResizeObserver(function () { if (!bar.isConnected) return ro.disconnect(); place(); });
+      ro.observe(bar); ro.observe(box);
+    }
+  }
+  window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools };
+
+  var shared = document.createElement('style');
+  shared.textContent = [
+    '.bh-head .rj-bm,#sj .rj-bm{min-width:56px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:#3a3a3c;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}',
+    '.rj-bm.on .rj-ribbon{fill:currentColor}.bh-head button.rj-bm.on{background:#3a3a3c}.rj-row .rj-ribbon{width:18px;height:18px;vertical-align:-3px;margin-right:8px}',
+    '.rj-grip{flex:0 0 100%;align-self:stretch;height:22px;cursor:grab;touch-action:none;position:relative;grid-column:1/-1}',
+    '.rj-grip:after{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#8e8e93}',
+    '.rj-float.rj-float.rj-float{position:fixed;-webkit-user-select:none;user-select:none;z-index:6;right:auto;bottom:auto;margin:0;width:max-content;max-width:calc(100% - 12px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}',
+    '.rj-float:not(.min){box-shadow:0 6px 20px rgba(0,0,0,.4)}.rj-float.min{overflow:visible}.rj-float.min .rj-grip{display:none}',
+    '.rj-float .bh-fab,.rj-float .sj-fab{position:static;touch-action:none}',
+    '.bh-tools.rj-float:not(.min){padding-bottom:6px}.bh-tools.rj-float.rj-v{flex-direction:column;flex-wrap:nowrap;padding:0 6px 8px;border-radius:30px;gap:6px}',
+    '.rj-v.bh-tools>*{flex-shrink:0}.bh-tools.rj-v .rj-grip{flex-basis:22px}.bh-tools.rj-v .bh-rack{flex-direction:column}.bh-tools.rj-v .bh-colors{display:grid;grid-template-columns:repeat(2,22px);gap:8px}.bh-tools.rj-v .bh-color{width:22px;height:22px}',
+    '.sj-tools.rj-float:not(.min){border:1px solid var(--brass);border-radius:22px;padding:0 6px 6px}',
+    '.sj-tools.rj-float .sj-toolrow{flex-wrap:wrap}.sj-tools.rj-float .sj-tool{flex:none;width:46px}',
+    '.sj-tools.rj-float.rj-v:not(.min){display:grid;grid-template-columns:auto auto;align-content:start;align-items:start;justify-items:center;column-gap:4px}',
+    '.sj-tools.rj-v .sj-toolrow{flex-direction:column;flex-wrap:nowrap;align-items:center}',
+    '#bh .bh-body{padding-bottom:150px}#sj .sj-page{padding-bottom:220px}'
+  ].join('');
+  document.head.appendChild(shared);
+
   function enlarge(src) {
     var shade = el('div'), big = el('img');
     shade.id = 'bh-big';
@@ -976,7 +1067,8 @@
     var store = notes(ch, function () { if (alive && g) g.repaintAll(); });
     g = gestures(body, store, undoList);
     var here = 1;
-    var mark = btn('bh-back', '🔖', function () { setMark(ch, here, !marked(ch, here)); showMark(); });
+    var mark = btn('bh-back rj-bm', '', function () { setMark(ch, here, !marked(ch, here)); showMark(); });
+    mark.innerHTML = bookmarkIcon();
     mark.setAttribute('aria-label', 'Bookmark this page');
     function showMark() { var on = marked(ch, here); mark.classList.toggle('on', on); mark.setAttribute('aria-pressed', on); }
     undoList.redo = [];
@@ -1134,7 +1226,7 @@
     // Sri Krishna and Radha Vallabh folders: Hindi books for Hindi readers, the Bangla Sanjivani otherwise.
     hindiCard: function (list) {
       // The old page-scan Sanjivani is hidden (SHOW_OLD_SANJIVANI = true brings it back).
-      if (t() !== T.hi) { bnCard(list); if (SHOW_OLD_SANJIVANI || !window.Sanjeevani) banglaSanjivani(list); else window.Sanjeevani.card(list); return; }
+      if (t() !== T.hi) { bnCard(list); if (SHOW_OLD_SANJIVANI || !window.Sanjeevani) banglaSanjivani(list); else window.Sanjeevani.card(list, cover); return; }
       [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome, 'mahapuran'],
        ['श्रीमद्भगवद्गीता · साधक-संजीवनी · गीता प्रेस', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani', 'Swami Sri Ram Sukh Das Ji']].forEach(function (d) {
         var c = el('div', 'st-card');

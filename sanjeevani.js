@@ -622,13 +622,20 @@
 
   window.Sanjeevani = {
     open: open,
-    card: function (list, cover) {   // cover: the same picture behaviour as the Bhagavata card
+    card: function (list, cover, pdfs) {   // cover: the same picture behaviour as the Bhagavata card
       var c = el('div', 'st-card');
       add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), credit('st-sub'));
       cover(c, 'sanjivani-bn-hd', 'webp');
       var row = el('div', 'st-row');
-      var b = btn('st-open-btn', 'প্রবেশ করুন', function () { open(b); });
-      add(row, b); add(c, row); add(list, c);
+      row.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end';
+      [['Ebook', open]].concat(pdfs || []).forEach(function (d) {
+        var col = el('div'), b = btn('st-open-btn', 'Open', function () { d[1](b); });
+        col.style.cssText = 'display:flex;flex-direction:column;gap:4px;text-align:center';
+        b.style.cssText = 'width:100%;margin:0';
+        b.setAttribute('aria-label', 'Open ' + d[0]);
+        add(col, el('div', 'st-sub', d[0]), b); add(row, col);
+      });
+      add(c, row); add(list, c);
     }
   };
 })();

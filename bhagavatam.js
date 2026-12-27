@@ -1119,26 +1119,78 @@
     }));
     list.appendChild(c);
   }
-  var SHOW_OLD_SANJIVANI = false;
-  function banglaSanjivani(list) {
-    var c = el('div', 'st-card');
-    c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী · গীতা প্রেস'));
-    c.appendChild(el('div', 'st-sub', 'বাংলা · অধ্যায় ও শ্লোক'));
-    c.appendChild(el('div', 'st-sub', 'Author: Swami Sri Ram Sukh Das Ji'));
-    cover(c, 'sanjivani-bn-hd', 'webp');
-    var row = el('div', 'st-row'); c.appendChild(row);
-    row.appendChild(btn('st-open-btn', t().open, async function () {
-      var b = this; b.disabled = true;
-      try {
-        chapters = SBN_PARTS;
-        var keys = await (await caches.open(CACHE)).keys();
-        saved = new Set(keys.map(function (r) { return r.url; }));
-        await loadMarks(refresh);
-        go({ title: 'সাধক-সঞ্জীবনী', draw: sbnIndex });
-      } catch (e) { say(t().err); }
-      b.disabled = false;
-    }));
-    list.appendChild(c);
+  // Sadhak Sanjivani, digital (typed) edition: 1370 pages in five files, split at chapter starts.
+  var SBD_PARTS = [[1,271],[272,615],[616,852],[853,1078],[1079,1370]].map(function (r, i) {
+    return { id: 3201 + i, from: r[0], to: r[1], name: 'সাধক-সঞ্জীবনী ডিজিটাল ভাগ ' + (i + 1),
+      where: function (page) { return 'পৃষ্ঠা ' + bnNum(page + r[0] - 1); },
+      url: 'https://raw.githubusercontent.com/radhanamejapcounter-svg/mass-downloader/main/Sadhak-Sanjeevani-Bangla-Digital-' + (i + 1) + '.pdf' };
+  });
+  var SBD_FRONT = [["শিরোনাম পৃষ্ঠা",1],["ভূমিকা",2],["অনুবাদিকার নিবেদন",4],["নব সংস্করণ সম্পর্কে দুটি কথা",5],["প্রকাশকের নিবেদন",6],["সাধক-সঞ্জীবনী পরিশিষ্টের বিনীত নিবেদন",7],["পরিশিষ্ট সম্পর্কে",10],["৩৪ তম সংস্করণের নম্র নিবেদন",11],["কৃষ্ণং বন্দে জগদ্‌গুরুম্",12],["প্রাক্কথন",12],["গীতার মহিমা",12],["গীতার মূল উদ্দেশ্য",14],["গীতার যোগ",14],["সাধনার দুটি শৈলী",16],["এই টীকা সম্পর্কে",20],["করন্যাস, ধ্যান ও মঙ্গলাচরণ",23]];
+  var SBD_BACK = [["আরতি",1367],["মহাভারতে গীতার মাহাত্ম্য",1367],["গীতা-মাহাত্ম্য",1368]];
+  var SBD_NAMES = ["অর্জুনবিষাদযোগ","সাংখ্যযোগ","কর্মযোগ","জ্ঞানকর্মসন্ন্যাসযোগ","কর্মসন্ন্যাসযোগ","আত্মসংযমযোগ","জ্ঞানবিজ্ঞানযোগ","অক্ষরব্রহ্মযোগ","রাজবিদ্যারাজগুহ্যযোগ","বিভূতিযোগ","বিশ্বরূপদর্শনযোগ","ভক্তিযোগ","ক্ষেত্রক্ষেত্রজ্ঞবিভাগযোগ","গুণত্রয়বিভাগযোগ","পুরুষোত্তমযোগ","দৈবাসুরসম্পদ্বিভাগযোগ","শ্রদ্ধাত্রয়বিভাগযোগ","মোক্ষসন্ন্যাসযোগ"];
+  // Per chapter: first page, then the page of every shloka in order.
+  var SBD_CH = [[26,[26,29,30,31,31,31,33,34,35,35,37,37,38,39,40,41,41,41,42,43,44,44,45,46,46,47,48,49,49,49,50,50,51,52,52,53,54,55,55,56,57,57,58,58,59,60,61]],[64,[64,65,66,67,68,70,71,72,73,74,75,78,80,82,84,86,89,90,92,93,94,95,97,98,100,100,101,102,103,105,108,109,109,110,110,111,111,112,114,115,118,119,119,120,121,122,123,126,128,129,131,132,133,135,136,138,139,140,141,143,143,145,145,146,146,148,149,150,151,153,154,157]],[162,[164,164,166,168,170,172,174,176,179,182,182,187,190,193,193,195,197,199,202,207,210,213,215,215,217,217,221,223,227,229,233,236,237,240,247,253,254,258,260,263,264,266,266]],[272,[273,277,278,282,282,284,289,290,294,298,300,304,306,306,309,310,313,315,318,320,322,324,326,329,331,331,332,333,334,334,337,338,339,341,343,345,346,347,350,352,354,355]],[357,[357,359,363,366,367,369,370,373,373,378,380,382,385,387,389,391,393,394,398,400,402,404,406,408,409,410,412,412,414]],[418,[418,421,422,424,428,432,433,436,437,441,443,444,446,447,449,450,451,453,454,455,457,459,460,463,464,470,472,473,473,475,477,479,482,483,484,486,489,490,491,492,495,497,498,500,502,504,505]],[510,[510,515,518,522,522,530,533,535,537,538,540,542,547,549,552,555,563,565,568,580,582,584,585,587,589,591,594,597,601,603]],[616,[616,616,617,618,622,625,628,631,632,633,634,636,636,637,639,641,644,645,645,648,649,650,652,653,654,657,658,659]],[661,[661,663,665,668,668,672,674,676,677,678,680,681,683,685,687,688,688,688,690,692,694,695,696,697,700,702,704,706,708,712,715,719,721,725]],[731,[731,733,735,736,736,738,740,743,745,747,749,751,751,752,754,755,756,757,758,760,761,762,763,763,764,765,766,766,767,768,768,769,770,771,773,774,775,776,777,779,781,784]],[787,[787,788,789,790,791,792,793,795,796,797,797,799,799,800,801,802,803,804,805,806,807,808,809,810,811,812,812,814,815,816,817,818,819,821,822,823,825,826,827,828,829,829,831,832,833,835,836,838,839,843,844,845,846,848,849]],[853,[853,856,860,860,866,871,873,874,879,881,882,884,891,891,896,899,903,905,905,909]],[914,[914,917,919,920,921,922,924,929,931,932,935,936,938,940,941,943,944,946,947,947,951,952,953,954,955,957,958,959,961,962,963,965,966,968]],[970,[970,972,973,976,977,979,981,982,984,985,986,987,988,990,990,992,993,994,996,997,998,999,1001,1002,1002,1004,1005]],[1008,[1008,1012,1015,1019,1022,1026,1028,1034,1036,1039,1042,1048,1051,1053,1055,1062,1065,1067,1070,1072]],[1079,[1080,1086,1092,1098,1102,1112,1117,1120,1121,1122,1124,1126,1128,1129,1130,1131,1132,1135,1136,1138,1140,1142,1144,1146]],[1149,[1149,1151,1152,1156,1158,1158,1161,1162,1163,1164,1169,1171,1173,1174,1178,1179,1180,1182,1183,1183,1185,1185,1189,1189,1190,1191,1192,1193]],[1196,[1197,1199,1199,1201,1202,1202,1205,1206,1208,1209,1210,1212,1228,1229,1230,1232,1234,1236,1238,1239,1241,1241,1242,1243,1244,1245,1246,1248,1249,1251,1253,1254,1255,1256,1257,1258,1258,1261,1263,1267,1269,1271,1272,1273,1282,1284,1287,1291,1292,1293,1294,1295,1295,1297,1299,1302,1303,1308,1310,1312,1314,1316,1318,1320,1322,1324,1345,1347,1348,1349,1352,1354,1355,1361,1362,1363,1364,1365]]];
+  function sbdOpen(page) {
+    var part = SBD_PARTS.find(function (p) { return page <= p.to; });
+    nhOpen(part, page - part.from + 1);
+  }
+  function sbdRow(body, label, page) { body.appendChild(btn('bh-row', label + ' · ' + bnNum(page), function () { sbdOpen(page); })); }
+  function sbdChapter(body, n) {
+    var pages = SBD_CH[n][1];
+    sbdRow(body, 'অধ্যায়ের শুরু', SBD_CH[n][0]);
+    body.appendChild(el('div', 'bh-info', 'বিষয়'));
+    SBN_INDEX.split('\n')[n].split(/,(?=[০-৯])/).forEach(function (item) {      // same topics as the scan
+      var label = item.slice(0, item.lastIndexOf(' '));
+      var first = Number(label.match(/^[০-৯]+/)[0].replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); }));
+      sbdRow(body, label, pages[first - 1]);
+    });
+    body.appendChild(el('div', 'bh-info', 'শ্লোক'));
+    var grid = el('div', 'bh-grid');
+    pages.forEach(function (page, i) { grid.appendChild(btn('bh-num', bnNum(i + 1), function () { sbdOpen(page); })); });
+    body.appendChild(grid);
+  }
+  function sbdIndex(body) {
+    markRow(body);
+    actions(body, SBD_PARTS, '⬇ সম্পূর্ণ বই ডাউনলোড (প্রায় 29 MB)');
+    var line = el('div', 'bh-line'), input = el('input', 'bh-row');
+    input.type = 'number'; input.inputMode = 'numeric'; input.min = 1; input.max = 1370;
+    input.placeholder = 'পৃষ্ঠা নম্বর (1-1370)';
+    input.style.cssText = '-webkit-user-select:text;user-select:text';
+    line.appendChild(input);
+    line.appendChild(btn('bh-dl', '➜', function () { var n = parseInt(input.value, 10); if (n >= 1 && n <= 1370) sbdOpen(n); }));
+    body.appendChild(line);
+    body.appendChild(el('div', 'bh-info', 'প্রারম্ভিক অংশ'));
+    SBD_FRONT.forEach(function (f) { sbdRow(body, f[0], f[1]); });
+    body.appendChild(el('div', 'bh-info', 'অষ্টাদশ অধ্যায়'));
+    SBD_NAMES.forEach(function (name, i) {
+      var title = 'অধ্যায় ' + bnNum(i + 1);
+      body.appendChild(btn('bh-row', bnNum(i + 1) + '. ' + name + ' · ' + bnNum(SBD_CH[i][0]), function () {
+        go({ title: title + ' · ' + name, draw: function (b) { sbdChapter(b, i); } });
+      }));
+    });
+    body.appendChild(el('div', 'bh-info', 'পরিশেষ'));
+    SBD_BACK.forEach(function (f) { sbdRow(body, f[0], f[1]); });
+  }
+
+  // Opens one of the Sanjivani PDF editions (scanned or digital).
+  async function sbOpen(button, parts, title, draw) {
+    button.disabled = true;
+    try {
+      chapters = parts;
+      var keys = await (await caches.open(CACHE)).keys();
+      saved = new Set(keys.map(function (r) { return r.url; }));
+      await loadMarks(refresh);
+      go({ title: title, draw: draw });
+    } catch (e) { say(t().err); }
+    button.disabled = false;
+  }
+  // One card for the three editions.
+  function sanjivaniCard(list) {
+    var pdfs = [
+      ['Digital PDF', function (b) { sbOpen(b, SBD_PARTS, 'সাধক-সঞ্জীবনী · Digital PDF', sbdIndex); }],
+      ['Scanned PDF', function (b) { sbOpen(b, SBN_PARTS, 'সাধক-সঞ্জীবনী · Scanned PDF', sbnIndex); }]
+    ];
+    window.Sanjeevani.card(list, cover, pdfs);
   }
 
   function reader(body, ch) {
@@ -1308,8 +1360,7 @@
     },
     // Sri Krishna and Radha Vallabh folders: Hindi books for Hindi readers, the Bangla Sanjivani otherwise.
     hindiCard: function (list) {
-      // The old page-scan Sanjivani is hidden (SHOW_OLD_SANJIVANI = true brings it back).
-      if (t() !== T.hi) { bnCard(list); if (SHOW_OLD_SANJIVANI || !window.Sanjeevani) banglaSanjivani(list); else window.Sanjeevani.card(list, cover); return; }
+      if (t() !== T.hi) { bnCard(list); sanjivaniCard(list); return; }
       [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome, 'mahapuran'],
        ['श्रीमद्भगवद्गीता · साधक-संजीवनी · गीता प्रेस', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani', 'Swami Sri Ram Sukh Das Ji']].forEach(function (d) {
         var c = el('div', 'st-card');

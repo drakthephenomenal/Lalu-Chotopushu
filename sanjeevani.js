@@ -98,7 +98,7 @@
     });
     add(page, doors, el('h3', 'sj-rule', 'গ্রন্থের অন্যান্য কক্ষ'));
     add(page, btn('sj-row', 'আরতি ও গীতা-মাহাত্ম্য', function () { go(shelf('back', 'আরতি ও মাহাত্ম্য')); }),
-      btn('sj-row', '🔖 আমার চিহ্নিত পাতা (' + bn(get('marks', []).length) + ')', function () { go(ribbons); }));
+      btn('sj-row', '🔖 আমার চিহ্ন ও দাগানো পাতা', function () { go(ribbons); }));
   } };
 
   function hall(c) {
@@ -119,11 +119,223 @@
     } };
   }
 
-  var ribbons = { title: 'চিহ্নিত পাতা', draw: function (page) {
-    var list = get('marks', []);
-    if (!list.length) add(page, el('p', 'sj-small', 'পাঠের সময় উপরের 🔖 চাপলে পাতাটি এখানে থাকবে।'));
-    list.forEach(function (m) { add(page, btn('sj-row', m.name, function () { openPlace(m); })); });
+  var placeOf = function (key) { var p = key.split('/'); return { f: p[0], i: +p[1] }; };
+  var ribbons = { title: 'চিহ্ন ও দাগ', draw: function (page) {
+    [['b:', 'চিহ্নিত পাতা', 'পাঠের সময় উপরের 🔖 চাপলে পাতাটি এখানে থাকবে।'], ['n:', 'দাগানো পাতা', 'নিচের সরঞ্জাম দিয়ে দাগ দিলে পাতাটি এখানে থাকবে।']].forEach(function (g) {
+      var list = listed(g[0]);
+      add(page, el('h3', 'sj-rule', g[1]));
+      if (!list.length) add(page, el('p', 'sj-small', g[2]));
+      list.forEach(function (key) {
+        var at = placeOf(key), line = el('div', 'sj-line'), row = btn('sj-row', '…', function () { openPlace(at); });
+        load(at.f).then(function (segs) { row.textContent = placeName(at.f, at.i, segs[at.i]); });
+        var x = btn('sj-icon', '✕', function () {
+          if (!window.confirm(g[0] === 'b:' ? 'এই চিহ্নটি মুছবেন?' : 'এই পাতার সব দাগ মুছবেন?')) return;
+          save(g[0] + key, g[0] === 'b:' ? null : []); render();
+        });
+        x.setAttribute('aria-label', 'মুছুন'); add(line, row, x); add(page, line);
+      });
+    });
   } };
+
+  /* ── marking: highlight, underline, pencil, eraser, bookmarks ──
+     Marks are tied to the words (character positions), so they stay put when the letter size changes.
+     Kept on the device; signed-in readers also sync to users/{uid}/bhagavatamNotes (ch 3100). */
+  var SYNC = 3100, owner = null, notes = {}, tool = '', color = get('color', '#f9a825'), penSeen = false;
+  var COLORS = ['#f9a825', '#2e7d32', '#1565c0', '#d32f2f', '#8e24aa', '#111111'];
+  function uid() { try { return (fbUser && fbUser.uid) || ''; } catch (e) { return ''; } }
+  function cloud() { try { return owner && uid() === owner && fbDb ? fbDb.collection('users').doc(owner).collection('bhagavatamNotes') : null; } catch (e) { return null; } }
+  function say(msg) { if (window.toast) window.toast(msg); }
+  function keep() { try { localStorage.setItem('sj-notes-' + owner, JSON.stringify(notes)); } catch (e) { say('দাগ সংরক্ষণ করা গেল না — জায়গা ভরে গেছে'); } }
+  function push(key) { var c = cloud(); if (c) c.doc('sj_' + key.replace(/[\/:]/g, '_')).set({ ch: SYNC, k: key, v: notes[key].v, u: notes[key].u }).catch(function () {}); }
+  function save(key, value) { notes[key] = { v: value, u: Date.now() }; keep(); push(key); }
+  // Keys: "n:ch02/5" holds a page's strokes, "b:ch02/5" its bookmark.
+  function loadNotes() {
+    var who = uid() || 'guest';
+    if (who !== owner) {
+      var mine = get('notes-' + who, {});
+      if (who !== 'guest') {                                    // notes made before signing in move to the account
+        var guest = get('notes-guest', {});
+        Object.keys(guest).forEach(function (k) { if (!mine[k] || guest[k].u > mine[k].u) mine[k] = guest[k]; });
+        try { localStorage.removeItem('sj-notes-guest'); } catch (e) {}
+      }
+      owner = who; notes = mine; keep();
+    }
+    var c = cloud();
+    if (c) c.where('ch', '==', SYNC).get().then(function (snap) {
+      var far = {};
+      snap.forEach(function (d) { var x = d.data(); far[x.k] = x.u; if (!notes[x.k] || x.u > notes[x.k].u) notes[x.k] = { v: x.v, u: x.u }; });
+      Object.keys(notes).forEach(function (k) { if (!far[k] || notes[k].u > far[k]) push(k); });
+      keep();
+    }).catch(function () {});
+  }
+  var strokes = function (key) { return (notes['n:' + key] || {}).v || []; };
+  var bookmark = function (key) { return (notes['b:' + key] || {}).v || null; };
+  function listed(prefix) {
+    return Object.keys(notes).filter(function (k) { var v = notes[k].v; return k.indexOf(prefix) === 0 && v && v.length !== 0; })
+      .sort(function (a, b) { return notes[b].u - notes[a].u; }).map(function (k) { return k.slice(2); });
+  }
+
+  // Attaches the tools to one reading page. Returns the toolbar.
+  function marker(content, body, key, title) {
+    var undo = [], redo = [], live = null, fingers = {}, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'sj-ink');
+    function texts() {
+      var w = document.createTreeWalker(content, NodeFilter.SHOW_TEXT), out = [], n, at = 0;
+      while ((n = w.nextNode())) {
+        if (n.parentElement.closest('.sj-note,.sj-foot,summary,svg')) continue;
+        out.push({ n: n, a: at }); at += n.length;
+      }
+      return out;
+    }
+    function offsetAt(x, y) {
+      var node, off;
+      if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+      else if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+      var hit = node && texts().find(function (t) { return t.n === node; });
+      return hit ? hit.a + off : -1;
+    }
+    function anchorBox(a) {
+      if (a >= 0) {
+        var t = texts().find(function (t) { return a >= t.a && a < t.a + t.n.length; });
+        if (t) { var r = document.createRange(); r.setStart(t.n, a - t.a); r.setEnd(t.n, a - t.a + 1); return r.getBoundingClientRect(); }
+      }
+      return content.getBoundingClientRect();
+    }
+    var em = function () { return parseFloat(getComputedStyle(content).fontSize); };
+    function screenPoints(s) {                                   // pencil stroke → screen coordinates
+      var box = anchorBox(s.a), u = em(), out = [];
+      if (!box.width && !box.height) return out;                 // hidden inside a closed drawer
+      for (var i = 0; i < s.p.length; i += 2) out.push([box.left + s.p[i] * u, box.top + s.p[i + 1] * u]);
+      return out;
+    }
+    function paint() {
+      content.querySelectorAll('.sj-mk').forEach(function (m) { while (m.firstChild) m.parentNode.insertBefore(m.firstChild, m); m.remove(); });
+      content.normalize();
+      var list = strokes(key).concat(live ? [live] : []);
+      list.forEach(function (s, n) {
+        if (s.t === 'p') return;
+        texts().forEach(function (t) {
+          var from = Math.max(s.a, t.a), to = Math.min(s.b, t.a + t.n.length);
+          if (from >= to) return;
+          var node = t.n;
+          if (to - t.a < node.length) node.splitText(to - t.a);
+          if (from > t.a) node = node.splitText(from - t.a);
+          var m = el('span', 'sj-mk sj-mk-' + s.t);
+          m.dataset.n = n;
+          if (s.t === 'h') m.style.backgroundColor = s.c + '59'; else m.style.textDecorationColor = s.c;
+          node.parentNode.insertBefore(m, node); m.appendChild(node);
+        });
+      });
+      svg.textContent = '';
+      var base = content.getBoundingClientRect();
+      list.forEach(function (s) {
+        if (s.t !== 'p') return;
+        var pts = screenPoints(s);
+        if (!pts.length) return;
+        if (pts.length === 1) pts.push([pts[0][0] + 0.5, pts[0][1]]);
+        var line = document.createElementNS(svg.namespaceURI, 'polyline');
+        line.setAttribute('points', pts.map(function (p) { return (p[0] - base.left).toFixed(1) + ',' + (p[1] - base.top).toFixed(1); }).join(' '));
+        line.setAttribute('stroke', s.c); svg.appendChild(line);
+      });
+    }
+    function change(next) { undo.push(strokes(key)); redo.length = 0; save('n:' + key, next); paint(); }
+    function step(from, to) { if (!from.length) return; to.push(strokes(key)); save('n:' + key, from.pop()); paint(); }
+    function erase(x, y) {
+      var list = strokes(key), at = offsetAt(x, y);
+      var under = document.elementFromPoint(x, y), on = under && under.closest('.sj-mk');
+      var next = list.filter(function (s, n) {
+        if (s.t === 'p') return !screenPoints(s).some(function (p, i, all) {
+          var q = all[i + 1] || p, dx = q[0] - p[0], dy = q[1] - p[1];
+          var k = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1)));
+          return Math.hypot(x - p[0] - k * dx, y - p[1] - k * dy) < 14;
+        });
+        return !(on && at >= s.a && at <= s.b) && !(on && +on.dataset.n === n);
+      });
+      if (next.length !== list.length) change(next);
+    }
+
+    content.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'pen') penSeen = true;
+      if (!tool || e.target.closest('button,summary') || (e.pointerType === 'mouse' && e.button)) return;
+      fingers[e.pointerId] = { y: e.clientY, type: e.pointerType };
+      try { content.setPointerCapture(e.pointerId); } catch (x) {}
+      // Two fingers scroll. Once a stylus has been used, one finger scrolls too (palm rest is safe).
+      if (Object.keys(fingers).length > 1 || (penSeen && e.pointerType === 'touch')) { if (live) { live = null; paint(); } return; }
+      var use = e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
+      if (use === 'e') { live = null; fingers[e.pointerId].erase = true; erase(e.clientX, e.clientY); return; }
+      var a = offsetAt(e.clientX, e.clientY);
+      if (use === 'p') {
+        var box = anchorBox(a), u = em();
+        live = { t: 'p', c: color, a: a, p: [], id: e.pointerId, ox: box.left, oy: box.top };
+        live.p.push(+((e.clientX - box.left) / u).toFixed(2), +((e.clientY - box.top) / u).toFixed(2));
+      } else if (a >= 0) live = { t: use, c: color, a: a, b: a, from: a, id: e.pointerId };
+    });
+    content.addEventListener('pointermove', function (e) {
+      var f = fingers[e.pointerId];
+      if (!f) return;
+      var dy = e.clientY - f.y; f.y = e.clientY;
+      if (f.erase) return erase(e.clientX, e.clientY);
+      if (!live) { body.scrollTop -= dy / Math.max(1, Object.keys(fingers).length); return; }
+      if (live.id !== e.pointerId) return;
+      if (live.t === 'p') {
+        var box = anchorBox(live.a), u = em();                    // the page may have scrolled meanwhile
+        live.p.push(+((e.clientX - box.left) / u).toFixed(2), +((e.clientY - box.top) / u).toFixed(2));
+      } else {
+        var at = offsetAt(e.clientX, e.clientY);
+        if (at < 0) return;
+        live.a = Math.min(live.from, at); live.b = Math.max(live.from, at);
+      }
+      paint();
+    });
+    function end(e) {
+      delete fingers[e.pointerId];
+      if (!live || live.id !== e.pointerId) return;
+      var s = live; live = null;
+      if (e.type !== 'pointerup' || (s.t !== 'p' && s.b <= s.a)) return paint();
+      var item = s.t === 'p' ? { t: 'p', c: s.c, a: s.a, p: s.p } : { t: s.t, c: s.c, a: s.a, b: s.b };
+      change(strokes(key).concat([item]));
+    }
+    content.addEventListener('pointerup', end);
+    content.addEventListener('pointercancel', end);
+
+    var bar = el('div', 'sj-tools'), row = el('div', 'sj-toolrow'), dots = el('div', 'sj-toolrow');
+    var buttons = [['', '✋', 'সরান'], ['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '🧽', 'মুছুন']].map(function (d) {
+      var b = btn('sj-tool', '', function () { pick(d[0]); });
+      add(b, el('i', '', d[1]), el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;
+    });
+    [['↶', 'আগে', undo, redo], ['↷', 'পরে', redo, undo]].forEach(function (d) {
+      var b = btn('sj-tool', '', function () { step(d[2], d[3]); });
+      add(b, el('i', '', d[0]), el('span', '', d[1])); add(row, b);
+    });
+    function pick(name) {
+      tool = name;
+      buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.tool === name); b.setAttribute('aria-pressed', b.dataset.tool === name); });
+      body.classList.toggle('marking', !!name); dots.hidden = !name || name === 'e';
+    }
+    var swatches = COLORS.map(function (c) {
+      var b = btn('sj-dot' + (c === color ? ' on' : ''), '', function () {
+        color = c; put('color', c);
+        swatches.forEach(function (s) { s.classList.toggle('on', s === b); });
+      });
+      b.style.background = c; b.setAttribute('aria-label', 'রং ' + c); add(dots, b); return b;
+    });
+    var hide = btn('sj-tool', '', function () { setMin(true); });
+    add(hide, el('i', '', '▾'), el('span', '', 'লুকান')); add(row, hide);
+    var fab = btn('sj-fab', '✏️', function () { setMin(false); }); fab.setAttribute('aria-label', 'সরঞ্জাম দেখান');
+    function setMin(on) { bar.classList.toggle('min', on); put('min', on); if (on) pick(''); }   // hidden tools never draw
+    add(bar, dots, row, fab); pick(tool); setMin(get('min', false));
+    content.appendChild(svg);
+    paint();
+    if (window.ResizeObserver) {
+      var seen = '', ro = new ResizeObserver(function () {
+        if (!content.isConnected) return ro.disconnect();
+        var now = content.clientWidth + 'x' + content.clientHeight + 'x' + em();
+        if (now !== seen && !live) { seen = now; paint(); }
+      });
+      ro.observe(content);
+    }
+    return bar;
+  }
 
   /* ── পাঠকক্ষ: reading room ── */
   var placeName = function (f, i, seg) {
@@ -136,18 +348,16 @@
     if (stack.length && stack[stack.length - 1].reading) swap(view); else go(view);
   }
   function room(f, i, find) {
-    var here = { f: f, i: i }, mark = null;
-    var isMarked = function () { return get('marks', []).some(function (m) { return m.f === f && m.i === i; }); };
+    var key = f + '/' + i, mark = null;
     return {
       reading: true, title: 'পাঠকক্ষ',
       tool: function () {
-        mark = btn('sj-icon' + (isMarked() ? ' on' : ''), '🔖', function () {
+        mark = btn('sj-icon' + (bookmark(key) ? ' on' : ''), '🔖', function () {
           if (!data[f]) return;
-          var list = get('marks', []).filter(function (m) { return !(m.f === f && m.i === i); });
-          if (!isMarked()) list.unshift({ f: f, i: i, name: placeName(f, i, data[f][i]) });
-          put('marks', list); mark.classList.toggle('on', isMarked()); mark.setAttribute('aria-pressed', isMarked());
+          save('b:' + key, bookmark(key) ? null : placeName(f, i, data[f][i]));
+          mark.classList.toggle('on', !!bookmark(key)); mark.setAttribute('aria-pressed', !!bookmark(key));
         });
-        mark.setAttribute('aria-label', 'পাতা চিহ্নিত করুন'); mark.setAttribute('aria-pressed', isMarked());
+        mark.setAttribute('aria-label', 'পাতা চিহ্নিত করুন'); mark.setAttribute('aria-pressed', !!bookmark(key));
         return mark;
       },
       draw: function (page, body) {
@@ -158,7 +368,7 @@
           wait.remove();
           root.querySelector('.sj-where').textContent = name;
           if (seg.k === 'v') add(page, el('div', 'sj-small', index.chapters[+f.slice(2) - 1].name + (seg.p ? ' · পৃষ্ঠা ' + bn(seg.p) : '')));
-          blocks(page, seg.b, seg.f);
+          var content = el('div', 'sj-content'); blocks(content, seg.b, seg.f); add(page, content);
           var nav = el('div', 'sj-nav');
           var step = function (d) {
             var j = i + d;
@@ -177,6 +387,7 @@
             b.disabled = !to; add(nav, b);
           });
           add(page, nav);
+          root.appendChild(marker(content, body, key, name));
           put('last', { f: f, i: i, name: name });
           var seen = get('seen', {}); seen[f + '/' + i] = 1; put('seen', seen);
           if (find) {
@@ -324,13 +535,23 @@
     '.sj-foot{border:0;background:none;color:var(--brass)!important;vertical-align:super;font-size:.7em;padding:4px 6px}.sj-note{display:block;margin:6px 0;padding:8px 12px;border-radius:10px;background:var(--paper);color:var(--soft);font-size:.82em;text-align:left}',
     '.sj-wide{overflow-x:auto}.sj-wide table{border-collapse:collapse;width:100%;font-size:.85em}.sj-wide td{border:1px solid var(--brass);padding:4px 8px;vertical-align:top}.sj-wide p{margin:0!important}',
     '.sj-hit{background:color-mix(in srgb,var(--brass) 28%,transparent);border-radius:6px}',
+    '.sj-content{position:relative}.sj-ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}.sj-ink polyline{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
+    '#sj[data-lamp=night] .sj-ink polyline[stroke="#111111"]{stroke:#f2f2f2}',
+    '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:none;cursor:crosshair}',
+    '.sj-mk-h{border-radius:3px}.sj-mk-u{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:5px}',
+    '.sj-tools{border-top:1px solid var(--brass);background:var(--paper);padding:4px 6px}.sj-toolrow{display:flex;justify-content:center;gap:2px}.sj-toolrow[hidden]{display:none}',
+    '.sj-tool{flex:1;max-width:76px;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',
+    '.sj-dot{width:28px;height:28px;margin:4px 7px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--brass)}.sj-dot.on{box-shadow:0 0 0 3px var(--ink)}',
+    '.sj-line{display:flex;align-items:center;gap:6px}',
+    '.sj-fab{display:none;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:1px solid var(--brass);background:var(--paper);font-size:22px}',
+    '.sj-tools.min{border:0;padding:0;background:none}.sj-tools.min .sj-toolrow{display:none}.sj-tools.min .sj-fab{display:block}',
     '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');
   document.head.appendChild(style);
 
   async function open(button) {
     if (button) button.disabled = true;
-    try { index = await load('index'); go(home); }
+    try { index = await load('index'); loadNotes(); go(home); }
     catch (e) { alert('বইটি খোলা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); }
     if (button) button.disabled = false;
   }

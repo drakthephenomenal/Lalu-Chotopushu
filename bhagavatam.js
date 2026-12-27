@@ -945,6 +945,7 @@
     }));
     list.appendChild(c);
   }
+  var SHOW_OLD_SANJIVANI = false;
   function banglaSanjivani(list) {
     var c = el('div', 'st-card');
     c.appendChild(el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী · গীতা প্রেস'));
@@ -1132,7 +1133,8 @@
     },
     // Sri Krishna and Radha Vallabh folders: Hindi books for Hindi readers, the Bangla Sanjivani otherwise.
     hindiCard: function (list) {
-      if (t() !== T.hi) { bnCard(list); banglaSanjivani(list); return; }
+      // The old page-scan Sanjivani is hidden (SHOW_OLD_SANJIVANI = true brings it back).
+      if (t() !== T.hi) { bnCard(list); if (SHOW_OLD_SANJIVANI || !window.Sanjeevani) banglaSanjivani(list); else window.Sanjeevani.card(list); return; }
       [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome, 'mahapuran'],
        ['श्रीमद्भगवद्गीता · साधक-संजीवनी · गीता प्रेस', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani', 'Swami Sri Ram Sukh Das Ji']].forEach(function (d) {
         var c = el('div', 'st-card');

@@ -393,7 +393,7 @@
     setMin(was);
     slimStyle();
     root.insertBefore(bar, body);
-    floatTools(bar, 'pdf', { x: 0.5, y: 0 });           // starts below the title
+    floatTools(bar, 'pdf', 'top');
   }
 
   function t() { try { return T[secLang('sv') === 'hi' ? 'hi' : 'bn']; } catch (e) { return T.bn; } }
@@ -844,32 +844,64 @@
   // The bookmark button: a white outline ribbon in a dark pill, filled once the page is marked.
   function bookmarkIcon() { return '<svg class="rj-ribbon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.6C6 3.7 6.7 3 7.6 3h8.8c.9 0 1.6.7 1.6 1.6V21l-6-5.2L6 21z"/></svg>'; }
 
-  // Tool bars float: drag the grip (or the round button when hidden) to any spot. Dropped at the
-  // left or right side they stand upright. Each place is remembered on this device.
+  // Tool bars dock to an edge: a flat strip at the top or bottom, a narrow upright one at the left or
+  // right. The page shrinks to make room, so no text is covered. The hidden round button can sit
+  // anywhere along the four edges. Both places are remembered on this device.
   function floatTools(bar, name, start) {
     var box = bar.parentElement, key = 'rj-float-' + name;
-    var spot = { open: start, min: { x: 1, y: 1 } };
-    try { var old = JSON.parse(localStorage.getItem(key)); if (old && old.open && old.min) spot = old; } catch (e) {}
+    var spot = { open: { edge: start }, min: { x: 1, y: 1 } };
+    try {
+      var old = JSON.parse(localStorage.getItem(key));
+      if (old && old.min) spot.min = old.min;
+      if (old && old.open && old.open.edge) spot.open = old.open;
+    } catch (e) {}
+    var page = box.querySelector('.bh-body,.sj-body');
     var grip = el('div', 'rj-grip'); grip.setAttribute('aria-label', 'Move tools'); bar.insertBefore(grip, bar.firstChild);
     bar.classList.add('rj-float');
     var drag = null, dragged = false, frame = 0;
     function mini() { return bar.classList.contains('min'); }
-    function now() { return mini() ? spot.min : spot.open; }
+    function upright() { return spot.open.edge === 'left' || spot.open.edge === 'right'; }
     function room() {        // open bar: below the title. Hidden button: the whole screen, to all four edges
       var r = box.getBoundingClientRect(), css = getComputedStyle(box);
-      var top = mini() ? r.top + (parseFloat(css.paddingTop) || 0) : box.firstElementChild.getBoundingClientRect().bottom;
       var bottom = r.bottom - (parseFloat(css.paddingBottom) || 0);
-      return { left: r.left + 6, top: top + 4, width: r.width - 12, height: bottom - top - 10 };
+      if (mini()) {
+        var safe = r.top + (parseFloat(css.paddingTop) || 0);
+        return { left: r.left + 4, top: safe + 4, width: r.width - 8, height: bottom - safe - 8 };
+      }
+      var top = page.getBoundingClientRect().top - (parseFloat(page.style.marginTop) || 0);
+      return { left: r.left, top: top, width: r.width, height: bottom - top };
     }
     function clamp(v, max) { return Math.max(0, Math.min(v, Math.max(0, max))); }
+    function reserve(edge, size) {           // give the bar its own strip beside the page
+      var now = ['top', 'bottom', 'left', 'right'].map(function (e) { return e === edge ? size + 'px' : ''; });
+      var was = [page.style.marginTop, page.style.marginBottom, page.style.marginLeft, page.style.marginRight];
+      if (now.join() === was.join()) return;
+      var at = page.scrollTop / (page.scrollHeight || 1);
+      page.style.marginTop = now[0]; page.style.marginBottom = now[1]; page.style.marginLeft = now[2]; page.style.marginRight = now[3];
+      page.scrollTop = at * page.scrollHeight;                // stay at the same place in the text
+    }
     function place() {
       if (!bar.isConnected || drag) return;
-      bar.classList.toggle('rj-v', !!spot.open.v && !mini());
-      var p = now(), a = room();
+      var v = upright() && !mini(), edge = spot.open.edge;
+      bar.classList.toggle('rj-v', v);
+      bar.classList.toggle('rj-h', !v && !mini());
+      ['top', 'bottom', 'left', 'right'].forEach(function (e) { bar.classList.toggle('rj-at-' + e, e === edge && !mini()); });
+      var a = room();
+      bar.style.width = bar.style.height = '';
       bar.style.maxHeight = a.height + 'px';
-      bar.classList.toggle('rj-scroll', bar.scrollHeight > bar.clientHeight + 4 && !mini());   // very short screens
-      bar.style.left = a.left + p.x * Math.max(0, a.width - bar.offsetWidth) + 'px';
-      bar.style.top = a.top + p.y * Math.max(0, a.height - bar.offsetHeight) + 'px';
+      if (mini()) {
+        reserve('', 0);
+        bar.classList.remove('rj-scroll');
+        bar.style.left = a.left + spot.min.x * Math.max(0, a.width - bar.offsetWidth) + 'px';
+        bar.style.top = a.top + spot.min.y * Math.max(0, a.height - bar.offsetHeight) + 'px';
+        return;
+      }
+      if (v) bar.style.height = a.height + 'px'; else bar.style.width = a.width + 'px';
+      bar.classList.toggle('rj-scroll', bar.scrollHeight > bar.clientHeight + 4);   // very short screens
+      var w = bar.offsetWidth, h = bar.offsetHeight;
+      reserve(edge, v ? w : h);
+      bar.style.left = (edge === 'right' ? a.left + a.width - w : a.left) + 'px';
+      bar.style.top = (edge === 'bottom' ? a.top + a.height - h : a.top) + 'px';
     }
     bar.addEventListener('pointerdown', function (e) {
       dragged = false;
@@ -893,8 +925,11 @@
         try { bar.setPointerCapture(e.pointerId); } catch (x) {}
       }
       var a = drag.area;
-      drag.tx = a.left + clamp(drag.left + e.clientX - drag.x - a.left, a.width - drag.w) - drag.left;
-      drag.ty = a.top + clamp(drag.top + e.clientY - drag.y - a.top, a.height - drag.h) - drag.top;
+      drag.tx = e.clientX - drag.x; drag.ty = e.clientY - drag.y;
+      if (mini()) {
+        drag.tx = a.left + clamp(drag.left + drag.tx - a.left, a.width - drag.w) - drag.left;
+        drag.ty = a.top + clamp(drag.top + drag.ty - a.top, a.height - drag.h) - drag.top;
+      }
       if (!frame) frame = requestAnimationFrame(paint);
     }
     function drop(e) {
@@ -902,21 +937,21 @@
       var d = drag; drag = null;
       listen('removeEventListener');
       if (!dragged) return;
-      var a = d.area, p = now(), x = d.left + d.tx, y = d.top + d.ty;
+      var a = d.area, x = d.left + d.tx, y = d.top + d.ty;
       bar.style.left = x + 'px'; bar.style.top = y + 'px'; bar.style.transform = '';
-      p.x = a.width > d.w ? clamp(x - a.left, a.width - d.w) / (a.width - d.w) : 0.5;
-      p.y = a.height > d.h ? clamp(y - a.top, a.height - d.h) / (a.height - d.h) : 0;
       if (mini()) {                                    // slide to whichever of the four edges is closest
+        var p = spot.min;
+        p.x = a.width > d.w ? clamp(x - a.left, a.width - d.w) / (a.width - d.w) : 0.5;
+        p.y = a.height > d.h ? clamp(y - a.top, a.height - d.h) / (a.height - d.h) : 0;
         var gap = [x - a.left, a.left + a.width - x - d.w, y - a.top, a.top + a.height - y - d.h];
-        var edge = gap.indexOf(Math.min.apply(Math, gap));
-        if (edge < 2) p.x = edge; else p.y = edge - 2;
-      } else {
-        var side = e.clientX < a.left + 64 ? 0 : e.clientX > a.left + a.width - 64 ? 1 : null;
-        p.v = side !== null;
-        if (p.v) p.x = side;
+        var near = gap.indexOf(Math.min.apply(Math, gap));
+        if (near < 2) p.x = near; else p.y = near - 2;
+      } else {                                         // the edge nearest the finger
+        var far = [e.clientX - a.left, a.left + a.width - e.clientX, e.clientY - a.top, a.top + a.height - e.clientY];
+        spot.open.edge = ['left', 'right', 'top', 'bottom'][far.indexOf(Math.min.apply(Math, far))];
       }
       try { localStorage.setItem(key, JSON.stringify(spot)); } catch (x2) {}
-      void bar.offsetWidth; bar.classList.add('rj-glide');
+      void bar.offsetWidth; if (mini()) bar.classList.add('rj-glide');
       place();
       setTimeout(function () { bar.classList.remove('rj-glide'); }, 250);
     }
@@ -925,7 +960,7 @@
     place();
     if (window.ResizeObserver) {                       // rotation, hide/show, colour row appearing
       var ro = new ResizeObserver(function () { if (!bar.isConnected) return ro.disconnect(); place(); });
-      ro.observe(bar); ro.observe(box);
+      ro.observe(bar); ro.observe(box); ro.observe(page);
     }
   }
   window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools, eraserIcon: eraserIcon };
@@ -934,20 +969,35 @@
   shared.textContent = [
     '.bh-head .rj-bm,#sj .rj-bm{min-width:56px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:#3a3a3c;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}',
     '.rj-bm.on .rj-ribbon{fill:currentColor}.bh-head button.rj-bm.on{background:#3a3a3c}.rj-row .rj-ribbon{width:18px;height:18px;vertical-align:-3px;margin-right:8px}',
-    '.rj-grip{flex:0 0 100%;align-self:stretch;height:22px;cursor:grab;touch-action:none;position:relative;grid-column:1/-1}',
-    '.rj-grip:after{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#8e8e93}',
-    '.rj-float.rj-float.rj-float{position:fixed;-webkit-user-select:none;user-select:none;z-index:6;right:auto;bottom:auto;margin:0;width:max-content;max-width:calc(100% - 12px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}',
-    '.rj-float:not(.min){box-shadow:0 6px 20px rgba(0,0,0,.4)}.rj-float.min{overflow:visible}.rj-float.min .rj-grip{display:none}',
-    '.rj-float .bh-fab,.rj-float .sj-fab{position:static}',
+    '.rj-grip{cursor:grab;touch-action:none;position:relative;flex:none}',
+    '.rj-grip:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:3px;background:#8e8e93}',
+    '.rj-h>.rj-grip{width:20px;align-self:stretch;min-height:30px}.rj-h>.rj-grip:after{width:5px;height:28px}',
+    '.rj-v>.rj-grip{width:100%;height:18px}.rj-v>.rj-grip:after{width:28px;height:5px}',
+    '.rj-float.rj-float.rj-float{position:fixed;-webkit-user-select:none;user-select:none;z-index:6;right:auto;bottom:auto;margin:0;max-width:100%;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}',
+    '.rj-float.min{width:max-content;overflow:visible;opacity:.75}.rj-float.min .rj-grip{display:none}',
+    '.rj-float .bh-fab,.rj-float .sj-fab{position:static}.rj-float.min .bh-fab,.rj-float.min .sj-fab{width:44px;height:44px}',
     '.rj-float,.rj-float *{touch-action:none;-webkit-touch-callout:none}.rj-float.rj-scroll,.rj-float.rj-scroll *{touch-action:pan-y}.rj-float.rj-scroll .rj-grip{touch-action:none}',
     '.rj-float.rj-glide{transition:left .2s ease-out,top .2s ease-out}',
-    '.bh-tools.rj-float:not(.min){padding-bottom:6px}.bh-tools.rj-float.rj-v{flex-direction:column;flex-wrap:nowrap;padding:0 6px 8px;border-radius:30px;gap:6px}',
-    '.rj-v.bh-tools>*{flex-shrink:0}.bh-tools.rj-v .rj-grip{flex-basis:22px}.bh-tools.rj-v .bh-rack{flex-direction:column}.bh-tools.rj-v .bh-colors{display:grid;grid-template-columns:repeat(2,22px);gap:8px}.bh-tools.rj-v .bh-color{width:22px;height:22px}',
-    '.sj-tools.rj-float:not(.min){border:1px solid var(--brass);border-radius:22px;padding:0 6px 6px}',
-    '.sj-tools.rj-float .sj-toolrow{flex-wrap:wrap}.sj-tools.rj-float .sj-tool{flex:none;width:46px}',
-    '.sj-tools.rj-float.rj-v:not(.min){display:grid;grid-template-columns:auto auto;align-content:start;align-items:start;justify-items:center;column-gap:4px}',
-    '.sj-tools.rj-v .sj-toolrow{flex-direction:column;flex-wrap:nowrap;align-items:center}',
-    '#bh .bh-body{padding-bottom:150px}#sj .sj-page{padding-bottom:220px}'
+    // both readers: one slim line, wrapping only when the screen is too narrow
+    '.rj-float.rj-h{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:6px;row-gap:0;padding:2px 4px;border-radius:0}',
+    '.rj-float.rj-v{display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:center;width:max-content;gap:4px;padding:0 3px 6px;border-radius:0}',
+    '.rj-float.rj-v>*{flex-shrink:0}',
+    // PDF reader
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-label,.rj-float.bh-tools:not(.min) small{display:none}',
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-item{min-width:0;gap:0}.rj-float.rj-float.bh-tools:not(.min) .bh-rack{gap:0}',
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-tool{width:36px}.rj-float.rj-float.bh-tools:not(.min) .bh-pic{height:40px;zoom:.7}',
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-round{width:30px;height:30px;font-size:15px}',
+    '.rj-float.rj-float.bh-tools:not(.min) .bh-colors{display:flex;gap:7px;padding:3px}.rj-float.rj-float.bh-tools:not(.min) .bh-color{width:22px;height:22px}',
+    '.rj-float.rj-float.bh-tools.rj-v .bh-rack,.rj-float.rj-float.bh-tools.rj-v .bh-colors{flex-direction:column}',
+    // text reader
+    '.sj-tools.rj-float:not(.min){background:var(--paper);border:0 solid var(--brass)}',
+    '.sj-tools.rj-at-top{border-bottom-width:1px!important}.sj-tools.rj-at-bottom{border-top-width:1px!important}.sj-tools.rj-at-left{border-right-width:1px!important}.sj-tools.rj-at-right{border-left-width:1px!important}',
+    '.sj-tools.rj-float:not(.min) .sj-tool{flex:0 1 46px;width:46px;font-size:10px;padding:2px 0;white-space:nowrap}',
+    '.sj-tools.rj-float:not(.min) .sj-tool i{font-size:18px;height:24px;line-height:24px}',
+    '.sj-tools.rj-float.rj-h .sj-toolrow{max-width:calc(100% - 26px);align-items:center}',
+    '.sj-tools.rj-float.rj-v .sj-toolrow{flex-direction:column;align-items:center}.sj-tools.rj-float.rj-v .sj-tool{flex:none}',
+    '.sj-tools.rj-float:not(.min) .sj-dot{width:22px;height:22px;margin:3px;flex:none}',
+    '.bh-tools.rj-float:not(.min){box-shadow:none}'
   ].join('');
   document.head.appendChild(shared);
 

@@ -69,8 +69,8 @@
 
   /* ── তোরণ: entrance ── */
   var home = { title: 'সাধক-সঞ্জীবনী', draw: function (page) {
-    var arch = el('div', 'sj-arch');
-    add(arch, icon(84), el('div', 'sj-om', 'ওঁ'), el('div', 'sj-small', '॥ শ্রীপরমাত্মনে নমঃ ॥'), el('h1', '', 'শ্রীমদ্ভগবদ্গীতা'),
+    var arch = el('div', 'sj-arch sj-entrance');   // kept small so the chapters show on opening
+    add(arch, icon(40), el('div', 'sj-om', 'ওঁ'), el('div', 'sj-small', '॥ শ্রীপরমাত্মনে নমঃ ॥'), el('h1', '', 'শ্রীমদ্ভগবদ্গীতা'),
       el('h2', '', 'সাধক-সঞ্জীবনী'), credit('sj-small sj-credit'));
     add(page, arch);
     var last = get('last', null);
@@ -100,8 +100,10 @@
       add(doors, d);
     });
     add(page, doors, el('h3', 'sj-rule', 'গ্রন্থের অন্যান্য কক্ষ'));
-    add(page, btn('sj-row', 'আরতি ও গীতা-মাহাত্ম্য', function () { go(shelf('back', 'আরতি ও মাহাত্ম্য')); }),
-      marksRow());
+    var ends = el('div', 'sj-pair');                        // Arati on one side, the Mahatmya on the other
+    add(ends, btn('sj-capsule sj-blue', 'আরতি', function () { openPlace({ f: 'back', i: 0 }); }),
+      btn('sj-capsule sj-blue', 'গীতা-মাহাত্ম্য', function () { go(mahatmya); }));
+    add(page, ends, marksRow());
   } };
 
   // The commentator and Gurudev's recommendation; Gurudev's name is in gold.
@@ -110,6 +112,12 @@
     add(line, el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ শ্রী'), document.createTextNode(')'));
     return line;
   }
+
+  var mahatmya = { title: 'গীতা-মাহাত্ম্য', draw: function (page) {
+    index.back.forEach(function (name, i) {
+      if (i) add(page, btn('sj-capsule sj-blue sj-wide-capsule', name, function () { openPlace({ f: 'back', i: i }); }));
+    });
+  } };
 
   function marksRow() {
     var b = btn('sj-row rj-row', '', function () { go(ribbons); });
@@ -421,7 +429,7 @@
           add(page, nav);
           var tools = marker(content, body, key, name);
           root.appendChild(tools);
-          window.RjUI.floatTools(tools, 'text', { x: 0.5, y: 1 });
+          window.RjUI.floatTools(tools, 'text', 'bottom');
           put('last', { f: f, i: i, name: name });
           var seen = get('seen', {}); seen[f + '/' + i] = 1; put('seen', seen);
           if (find) {
@@ -589,8 +597,16 @@
     '.sj-capsules{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}',
     '#sj .sj-capsule{min-height:56px;padding:10px 18px;border-radius:999px;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a 0%,#ffc62e 55%,#eda310 100%);box-shadow:inset 0 0 0 3px #ffd95c,inset 0 0 0 4px #a86b00;color:#3a2200;font-size:17px;font-weight:700;line-height:1.45}',
     '#sj .sj-doors{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}#sj .sj-door{gap:8px;padding:30px 8px 20px;min-height:250px}',
-    '#sj .sj-door b{font-size:42px}#sj .sj-door span{font-size:21px;line-height:1.45;overflow-wrap:anywhere}#sj .sj-door small{font-size:18px;font-weight:700}',
-    '@media (max-width:500px){#sj .sj-doors{grid-template-columns:1fr 1fr;gap:10px}#sj .sj-door{min-height:220px}#sj .sj-door span{font-size:18px}#sj .sj-door small{font-size:16px}}',
+    '#sj .sj-door b{font-size:42px}#sj .sj-door span{font-size:18px;line-height:1.45;overflow-wrap:anywhere;letter-spacing:-.2px}#sj .sj-door small{font-size:18px;font-weight:700}',
+    '@media (max-width:500px){#sj .sj-doors{grid-template-columns:1fr 1fr;gap:10px}#sj .sj-door{min-height:220px}#sj .sj-door span{font-size:15.5px}#sj .sj-door small{font-size:16px}}',
+    '#sj .sj-entrance{max-width:440px;padding:16px 16px 10px;margin-bottom:8px;border-radius:110px 110px 14px 14px}',
+    '.sj-entrance .sj-om{font-size:22px;line-height:1.3}.sj-entrance .sj-small{margin:0}.sj-entrance h1{font-size:23px;margin:0}.sj-entrance h2{font-size:18px;margin:0}.sj-entrance .sj-credit{font-size:13px;line-height:1.55;margin-top:4px}',
+    '.sj-entrance~.sj-seat{margin:8px 0;padding:10px 16px}.sj-entrance~.sj-find{margin-top:8px}.sj-entrance~.sj-find input{padding:9px 16px}.sj-entrance~.sj-rule{margin:14px 0 10px}',
+    '#sj .sj-capsules{gap:8px}#sj .sj-capsules .sj-capsule{min-height:48px;padding:6px 14px;font-size:16px;line-height:1.35}',
+    '.sj-capsules .sj-capsule:last-child{grid-column-end:-1}',       // the last one sits at the far side
+    '.sj-pair{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}.sj-pair>button{width:46%;max-width:240px}',
+    '#sj .sj-blue{background:linear-gradient(165deg,#3f7fe0 0%,#1f5bbd 55%,#0b3d91 100%);border-color:#082c6b;box-shadow:inset 0 0 0 3px #2f6fd0,inset 0 0 0 4px #bcd3fa;color:#fff}',
+    '#sj .sj-wide-capsule{display:block;width:100%;margin:10px 0}',
     '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');
   document.head.appendChild(style);

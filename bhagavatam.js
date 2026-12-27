@@ -288,12 +288,14 @@
     return '<svg viewBox="0 0 30 70" width="30" height="70" aria-hidden="true">' + tip + '</svg>';
   }
   var BARREL = '<path d="M7 34H23V70H7Z" fill="#2b2b2e" stroke="#6a6a70"/>';
+  // Flat pink rubber on a black holder, as in the iPad's markup tools.
+  function eraserIcon(w, h, view) { return '<svg viewBox="' + view + '" width="' + w + '" height="' + h + '" aria-hidden="true"><path d="M7 21V6q0-3 3-3h10q3 0 3 3v15Z" fill="#eaa3a0"/><path d="M19 3.1q4 .2 4 3V21h-4Z" fill="#cf8784"/><rect x="7" y="21" width="16" height="35" fill="#1d1d1f" stroke="#66666a" stroke-width=".8"/><rect x="10.5" y="22" width="3" height="34" fill="#48484c"/></svg>'; }
   var ICONS = {
     '': art(BARREL + '<path d="M10 34V17a2.5 2.5 0 015 0V8a2.5 2.5 0 015 0v11l4-2c3 0 3 3 1 6l-5 11Z" fill="#f1d3b5" stroke="#8a6a50"/>'),
     p: art(BARREL + '<path d="M7 34L13 10H17L23 34Z" fill="#3a3a3e" stroke="#6a6a70"/><path d="M13 10L15 3L17 10Z" fill="currentColor"/><rect x="7" y="42" width="16" height="4" fill="currentColor"/>'),
     u: art(BARREL + '<path d="M9 34V22H21V34Z" fill="#3a3a3e" stroke="#6a6a70"/><rect x="12" y="14" width="6" height="8" fill="#55555a"/><rect x="14" y="4" width="2" height="10" fill="currentColor"/><rect x="7" y="46" width="16" height="9" fill="currentColor"/>'),
     h: art(BARREL + '<path d="M7 34L10 20H20L23 34Z" fill="#3a3a3e" stroke="#6a6a70"/><path d="M10 20V12L20 5V20Z" fill="currentColor"/><rect x="7" y="44" width="16" height="11" fill="currentColor"/>'),
-    e: art(BARREL + '<path d="M7 34V14Q7 6 15 6T23 14V34Z" fill="#e8a19d" stroke="#b66"/><rect x="7" y="30" width="16" height="6" fill="#55555a"/>')
+    e: eraserIcon(30, 56, '0 0 30 56')
   };
   var drawTool = 'p';
   function arrow(d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
@@ -845,57 +847,78 @@
   // Tool bars float: drag the grip (or the round button when hidden) to any spot. Dropped at the
   // left or right side they stand upright. Each place is remembered on this device.
   function floatTools(bar, name, start) {
-    var box = bar.parentElement, fab = bar.querySelector('.bh-fab,.sj-fab'), key = 'rj-float-' + name;
+    var box = bar.parentElement, key = 'rj-float-' + name;
     var spot = { open: start, min: { x: 1, y: 1 } };
     try { var old = JSON.parse(localStorage.getItem(key)); if (old && old.open && old.min) spot = old; } catch (e) {}
     var grip = el('div', 'rj-grip'); grip.setAttribute('aria-label', 'Move tools'); bar.insertBefore(grip, bar.firstChild);
     bar.classList.add('rj-float');
-    var drag = null, dragged = false;
-    function now() { return bar.classList.contains('min') ? spot.min : spot.open; }
-    function room() {                                  // the area below the title
-      var r = box.getBoundingClientRect(), top = box.firstElementChild.getBoundingClientRect().bottom;
-      return { left: r.left + 6, top: top + 4, width: r.width - 12, height: r.bottom - top - 10 };
+    var drag = null, dragged = false, frame = 0;
+    function mini() { return bar.classList.contains('min'); }
+    function now() { return mini() ? spot.min : spot.open; }
+    function room() {        // open bar: below the title. Hidden button: the whole screen, to all four edges
+      var r = box.getBoundingClientRect(), css = getComputedStyle(box);
+      var top = mini() ? r.top + (parseFloat(css.paddingTop) || 0) : box.firstElementChild.getBoundingClientRect().bottom;
+      var bottom = r.bottom - (parseFloat(css.paddingBottom) || 0);
+      return { left: r.left + 6, top: top + 4, width: r.width - 12, height: bottom - top - 10 };
     }
+    function clamp(v, max) { return Math.max(0, Math.min(v, Math.max(0, max))); }
     function place() {
       if (!bar.isConnected || drag) return;
+      bar.classList.toggle('rj-v', !!spot.open.v && !mini());
       var p = now(), a = room();
-      bar.classList.toggle('rj-v', !!p.v && !bar.classList.contains('min'));
       bar.style.maxHeight = a.height + 'px';
+      bar.classList.toggle('rj-scroll', bar.scrollHeight > bar.clientHeight + 4 && !mini());   // very short screens
       bar.style.left = a.left + p.x * Math.max(0, a.width - bar.offsetWidth) + 'px';
       bar.style.top = a.top + p.y * Math.max(0, a.height - bar.offsetHeight) + 'px';
     }
     bar.addEventListener('pointerdown', function (e) {
       dragged = false;
-      if (e.target !== grip && !(fab && fab.contains(e.target))) return;
+      if (drag || (e.pointerType === 'mouse' && e.button)) return;
       var r = bar.getBoundingClientRect();
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+      bar.classList.remove('rj-glide');
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top };
       listen('addEventListener');                      // a quick flick can leave the bar at once
     });
     function listen(how) { window[how]('pointermove', move); window[how]('pointerup', drop); window[how]('pointercancel', drop); }
+    function paint() {         // moved by transform, once per screen frame: no re-layout while dragging
+      frame = 0;
+      if (drag) bar.style.transform = 'translate3d(' + drag.tx + 'px,' + drag.ty + 'px,0)';
+    }
     function move(e) {
       if (!drag || e.pointerId !== drag.id) return;
       if (!dragged) {
         if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
         dragged = true;
+        drag.area = room(); drag.w = bar.offsetWidth; drag.h = bar.offsetHeight;
         try { bar.setPointerCapture(e.pointerId); } catch (x) {}
       }
-      var a = room();
-      bar.style.left = Math.max(a.left, Math.min(e.clientX - drag.dx, a.left + a.width - bar.offsetWidth)) + 'px';
-      bar.style.top = Math.max(a.top, Math.min(e.clientY - drag.dy, a.top + a.height - bar.offsetHeight)) + 'px';
+      var a = drag.area;
+      drag.tx = a.left + clamp(drag.left + e.clientX - drag.x - a.left, a.width - drag.w) - drag.left;
+      drag.ty = a.top + clamp(drag.top + e.clientY - drag.y - a.top, a.height - drag.h) - drag.top;
+      if (!frame) frame = requestAnimationFrame(paint);
     }
     function drop(e) {
       if (!drag || e.pointerId !== drag.id) return;
-      drag = null;
+      var d = drag; drag = null;
       listen('removeEventListener');
       if (!dragged) return;
-      var a = room(), p = now(), top = parseFloat(bar.style.top) - a.top;
-      var side = e.clientX < a.left + 64 ? 0 : e.clientX > a.left + a.width - 64 ? 1 : null;
-      if (!bar.classList.contains('min')) { p.v = side !== null; bar.classList.toggle('rj-v', p.v); }
-      var freeX = a.width - bar.offsetWidth, freeY = a.height - bar.offsetHeight;
-      p.x = side !== null ? side : freeX > 0 ? Math.max(0, Math.min(1, (parseFloat(bar.style.left) - a.left) / freeX)) : 0.5;
-      p.y = freeY > 0 ? Math.max(0, Math.min(1, top / freeY)) : 0;
-      try { localStorage.setItem(key, JSON.stringify(spot)); } catch (x) {}
+      var a = d.area, p = now(), x = d.left + d.tx, y = d.top + d.ty;
+      bar.style.left = x + 'px'; bar.style.top = y + 'px'; bar.style.transform = '';
+      p.x = a.width > d.w ? clamp(x - a.left, a.width - d.w) / (a.width - d.w) : 0.5;
+      p.y = a.height > d.h ? clamp(y - a.top, a.height - d.h) / (a.height - d.h) : 0;
+      if (mini()) {                                    // slide to whichever of the four edges is closest
+        var gap = [x - a.left, a.left + a.width - x - d.w, y - a.top, a.top + a.height - y - d.h];
+        var edge = gap.indexOf(Math.min.apply(Math, gap));
+        if (edge < 2) p.x = edge; else p.y = edge - 2;
+      } else {
+        var side = e.clientX < a.left + 64 ? 0 : e.clientX > a.left + a.width - 64 ? 1 : null;
+        p.v = side !== null;
+        if (p.v) p.x = side;
+      }
+      try { localStorage.setItem(key, JSON.stringify(spot)); } catch (x2) {}
+      void bar.offsetWidth; bar.classList.add('rj-glide');
       place();
+      setTimeout(function () { bar.classList.remove('rj-glide'); }, 250);
     }
     // Letting go after a drag must not count as a tap on the round button.
     bar.addEventListener('click', function (e) { if (dragged && e.detail) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, true);
@@ -905,7 +928,7 @@
       ro.observe(bar); ro.observe(box);
     }
   }
-  window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools };
+  window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools, eraserIcon: eraserIcon };
 
   var shared = document.createElement('style');
   shared.textContent = [
@@ -915,7 +938,9 @@
     '.rj-grip:after{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#8e8e93}',
     '.rj-float.rj-float.rj-float{position:fixed;-webkit-user-select:none;user-select:none;z-index:6;right:auto;bottom:auto;margin:0;width:max-content;max-width:calc(100% - 12px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}',
     '.rj-float:not(.min){box-shadow:0 6px 20px rgba(0,0,0,.4)}.rj-float.min{overflow:visible}.rj-float.min .rj-grip{display:none}',
-    '.rj-float .bh-fab,.rj-float .sj-fab{position:static;touch-action:none}',
+    '.rj-float .bh-fab,.rj-float .sj-fab{position:static}',
+    '.rj-float,.rj-float *{touch-action:none;-webkit-touch-callout:none}.rj-float.rj-scroll,.rj-float.rj-scroll *{touch-action:pan-y}.rj-float.rj-scroll .rj-grip{touch-action:none}',
+    '.rj-float.rj-glide{transition:left .2s ease-out,top .2s ease-out}',
     '.bh-tools.rj-float:not(.min){padding-bottom:6px}.bh-tools.rj-float.rj-v{flex-direction:column;flex-wrap:nowrap;padding:0 6px 8px;border-radius:30px;gap:6px}',
     '.rj-v.bh-tools>*{flex-shrink:0}.bh-tools.rj-v .rj-grip{flex-basis:22px}.bh-tools.rj-v .bh-rack{flex-direction:column}.bh-tools.rj-v .bh-colors{display:grid;grid-template-columns:repeat(2,22px);gap:8px}.bh-tools.rj-v .bh-color{width:22px;height:22px}',
     '.sj-tools.rj-float:not(.min){border:1px solid var(--brass);border-radius:22px;padding:0 6px 6px}',

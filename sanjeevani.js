@@ -71,7 +71,7 @@
   var home = { title: 'সাধক-সঞ্জীবনী', draw: function (page) {
     var arch = el('div', 'sj-arch');
     add(arch, icon(84), el('div', 'sj-om', 'ওঁ'), el('div', 'sj-small', '॥ শ্রীপরমাত্মনে নমঃ ॥'), el('h1', '', 'শ্রীমদ্ভগবদ্গীতা'),
-      el('h2', '', 'সাধক-সঞ্জীবনী'), el('div', 'sj-small', 'স্বামী রামসুখদাস'));
+      el('h2', '', 'সাধক-সঞ্জীবনী'), credit('sj-small sj-credit'));
     add(page, arch);
     var last = get('last', null);
     if (last) add(page, btn('sj-seat', 'যেখানে থেমেছিলেন  ·  ' + last.name + '  →', function () { openPlace(last); }));
@@ -89,8 +89,9 @@
     };
     add(find, input, send); add(page, find, note);
 
-    add(page, el('h3', 'sj-rule', 'অধ্যায়ের আগে'),
-      btn('sj-row', 'শিরোনাম, ভূমিকা, প্রাক্কথন ও ধ্যান (' + bn(index.front.length) + 'টি অংশ)', function () { go(shelf('front', 'অধ্যায়ের আগে')); }));
+    var front = el('div', 'sj-capsules');                   // every front page, straight on the entrance
+    index.front.forEach(function (name, i) { add(front, btn('sj-capsule', name, function () { openPlace({ f: 'front', i: i }); })); });
+    add(page, el('h3', 'sj-rule', 'অধ্যায়ের আগে'), front);
     add(page, el('h3', 'sj-rule', 'অষ্টাদশ অধ্যায়'));
     var doors = el('div', 'sj-doors');
     index.chapters.forEach(function (c) {
@@ -102,6 +103,13 @@
     add(page, btn('sj-row', 'আরতি ও গীতা-মাহাত্ম্য', function () { go(shelf('back', 'আরতি ও মাহাত্ম্য')); }),
       marksRow());
   } };
+
+  // The commentator and Gurudev's recommendation; Gurudev's name is in gold.
+  function credit(cls) {
+    var line = el('div', cls, 'Commentary by স্বামী শ্রী রামসুখদাস জী মহারাজ (Recommended by ');
+    add(line, el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ শ্রী'), document.createTextNode(')'));
+    return line;
+  }
 
   function marksRow() {
     var b = btn('sj-row rj-row', '', function () { go(ribbons); });
@@ -312,9 +320,11 @@
     content.addEventListener('pointercancel', end);
 
     var bar = el('div', 'sj-tools'), row = el('div', 'sj-toolrow'), dots = el('div', 'sj-toolrow');
-    var buttons = [['', '✋', 'সরান'], ['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '🧽', 'মুছুন']].map(function (d) {
+    var buttons = [['', '✋', 'সরান'], ['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '', 'মুছুন']].map(function (d) {
       var b = btn('sj-tool', '', function () { pick(d[0]); });
-      add(b, el('i', '', d[1]), el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;
+      var pic = el('i', '', d[1]);
+      if (d[0] === 'e') pic.innerHTML = window.RjUI.eraserIcon(17, 26, '5 1 20 31');
+      add(b, pic, el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;
     });
     [['↶', 'আগে', undo, redo], ['↷', 'পরে', redo, undo]].forEach(function (d) {
       var b = btn('sj-tool', '', function () { step(d[2], d[3]); });
@@ -564,7 +574,7 @@
     '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:none;cursor:crosshair}',
     '.sj-mk-h{border-radius:3px}.sj-mk-u{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:5px}',
     '.sj-tools{border-top:1px solid var(--brass);background:var(--paper);padding:4px 6px}.sj-toolrow{display:flex;justify-content:center;gap:2px}.sj-toolrow[hidden]{display:none}',
-    '.sj-tool{flex:1;max-width:76px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',
+    '.sj-tool{flex:1;max-width:76px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px;height:26px;display:flex;align-items:center}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',
     '.sj-dot{width:28px;height:28px;margin:4px 7px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--brass)}.sj-dot.on{box-shadow:0 0 0 3px var(--ink)}',
     '.sj-line{display:flex;align-items:center;gap:6px}',
     '.sj-fab{display:none;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:1px solid var(--brass);background:var(--paper);font-size:22px}',
@@ -573,6 +583,14 @@
     '#sj .sj-door,#sj .sj-gold,#sj .sj-tile{background:linear-gradient(165deg,#ffe27a 0%,#ffc62e 55%,#eda310 100%);border-color:#a86b00;color:#3a2200}',
     '#sj .sj-door{padding-top:18px;box-shadow:inset 0 0 0 4px #ffd95c,inset 0 0 0 5px #a86b00}#sj .sj-door b,#sj .sj-num,#sj .sj-tile{color:#0b3d91}#sj .sj-num{font-size:22px;font-weight:700}',
     '#sj .sj-door span,#sj .sj-gold h2{color:#6e1208}#sj .sj-door small{color:#4a2f00}#sj .sj-tile{font-weight:700}#sj .sj-tile.seen{background:#d99a16}',
+    // Gold letters: bright on the dark book card, deeper gold on the light arch.
+    '.sj-guru{color:#ffd700;-webkit-text-fill-color:#ffd700;font-weight:700}#sj .sj-guru{color:#a87400;-webkit-text-fill-color:#a87400}#sj[data-lamp=night] .sj-guru{color:#ffd700;-webkit-text-fill-color:#ffd700}',
+    '.sj-arch .sj-credit{font-size:15px;line-height:1.7;margin-top:8px}',
+    '.sj-capsules{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}',
+    '#sj .sj-capsule{min-height:56px;padding:10px 18px;border-radius:999px;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a 0%,#ffc62e 55%,#eda310 100%);box-shadow:inset 0 0 0 3px #ffd95c,inset 0 0 0 4px #a86b00;color:#3a2200;font-size:17px;font-weight:700;line-height:1.45}',
+    '#sj .sj-doors{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}#sj .sj-door{gap:8px;padding:30px 8px 20px;min-height:250px}',
+    '#sj .sj-door b{font-size:42px}#sj .sj-door span{font-size:21px;line-height:1.45;overflow-wrap:anywhere}#sj .sj-door small{font-size:18px;font-weight:700}',
+    '@media (max-width:500px){#sj .sj-doors{grid-template-columns:1fr 1fr;gap:10px}#sj .sj-door{min-height:220px}#sj .sj-door span{font-size:18px}#sj .sj-door small{font-size:16px}}',
     '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');
   document.head.appendChild(style);
@@ -588,11 +606,7 @@
     open: open,
     card: function (list, cover) {   // cover: the same picture behaviour as the Bhagavata card
       var c = el('div', 'st-card');
-      var credit = el('div', 'st-sub', 'Commentary by Swami Sri Raam Sukh Das ji Maharaj (Recommended by ');
-      var guru = el('span', '', 'Parom Pujya Sri Hit Premanand Govinda Saran ji Maharaj Sri');
-      guru.style.cssText = 'color:#ffd700;-webkit-text-fill-color:#ffd700;font-weight:700';
-      add(credit, guru, document.createTextNode(')'));
-      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), credit);
+      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), credit('st-sub'));
       cover(c, 'sanjivani-bn-hd', 'webp');
       var row = el('div', 'st-row');
       var b = btn('st-open-btn', 'প্রবেশ করুন', function () { open(b); });

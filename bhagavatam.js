@@ -207,17 +207,12 @@
       var use = lastPen && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
       cur = { box: box, id: e.pointerId, s: use === 'e' ? null : { t: use, c: color, p: at(e, box) }, press: [],
         x: e.clientX, y: e.clientY, time: e.timeStamp, far: 0, before: store.get(+box.dataset.n), depth: history_.length };
-      cur.swipe = e.pointerType === 'touch' && use !== 'p';     // may turn out to be a scroll
-      if (cur.s) { pressure(e); repaint(box, cur.s); } else if (!cur.swipe) erase(e);
+      if (cur.s) { pressure(e); repaint(box, cur.s); } else erase(e);
     });
     body.addEventListener('pointermove', function (e) {
       if (!cur || e.pointerId !== cur.id) return;
       cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.x, e.clientY - cur.y));
-      if (!cur.s) {
-        if (cur.swipe && (cur.far < 8 || Math.abs(e.clientY - cur.y) > Math.abs(e.clientX - cur.x))) return;
-        cur.swipe = false;
-        return erase(e);
-      }
+      if (!cur.s) return erase(e);
       pressure(e);
       if (cur.s.t === 'p') {
         var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
@@ -229,7 +224,6 @@
     });
     function end(e) {
       if (!cur || e.pointerId !== cur.id) return;
-      if (cur.swipe && !cur.s && e.type === 'pointerup' && cur.far < 8) erase(e);     // a tap with the eraser
       var done = cur; cur = null;
       // Two quick pencil taps in one spot switch between eraser and the last drawing tool.
       if (e.type === 'pointerup' && e.pointerType === 'pen' && !(e.button === 2 || e.button === 5) && done.far < 14 && e.timeStamp - done.time < 320) {
@@ -264,15 +258,7 @@
       }
       stopScroll(e);
     }, { passive: false });
-    var from = null, sideways = null;
     function stopScroll(e) {
-      var touch = e.changedTouches[0];
-      if (e.type === 'touchstart') { from = { x: touch.clientX, y: touch.clientY }; sideways = null; }
-      if (tool !== 'p' && touch.touchType !== 'stylus' && !lastPen) {
-        if (e.type === 'touchstart' || !from) return;
-        if (sideways === null) sideways = Math.abs(touch.clientX - from.x) >= Math.abs(touch.clientY - from.y);
-        if (!sideways) return;                              // up or down: scroll the page
-      }
       var stylus = e.changedTouches[0].touchType === 'stylus' || lastPen;
       if (tool && e.target.closest('.bh-page') && (stylus || fingerDraws())) e.preventDefault();
     }
@@ -349,7 +335,7 @@
   }
   function toolbar(store, undoList, g, body) {
     var bar = el('div', 'bh-tools');
-    function pick(list, b) { list.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); if (b) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); } }
+    function pick(list, b) { list.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
     function step(from, to) {                          // undo and redo
       var last = from.pop(); if (!last) return;
       to.push([last[0], store.get(last[0])]); store.set(last[0], last[1]); g.repaintAll();
@@ -360,11 +346,11 @@
       var b = btn('bh-round', '', d[2]); b.innerHTML = arrow(d[0]); b.setAttribute('aria-label', d[1]); bar.appendChild(named(names[i], b));
     });
     var rack = el('div', 'bh-rack'); bar.appendChild(rack);
-    var tools = [['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d, i) {
-      var b = btn('bh-tool', '', function () { body.pick(tool === d[0] ? '' : d[0]); });
+    var tools = [['', 'Scroll'], ['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d, i) {
+      var b = btn('bh-tool', '', function () { body.pick(d[0]); });
       var pic = el('span', 'bh-pic');
-      pic.innerHTML = ICONS[d[0]];
-      b.appendChild(el('span', 'bh-label', names[i + 3])); b.appendChild(pic);
+      if (d[0]) pic.innerHTML = ICONS[d[0]]; else pic.appendChild(el('span', 'bh-hand', '✋'));
+      b.appendChild(el('span', 'bh-label', names[i + 2])); b.appendChild(pic);
       b.setAttribute('aria-label', d[1]); b.dataset.tool = d[0]; rack.appendChild(b); return b;
     });
     var finger = btn('bh-round', '☝️', function () {
@@ -397,7 +383,7 @@
     bar.appendChild(hide); bar.appendChild(fab);
     function setMin(on) {
       if (on) {
-        fab.innerHTML = tools.find(function (b) { return b.dataset.tool === (tool || drawTool); }).querySelector('.bh-pic').innerHTML;
+        fab.innerHTML = tools.find(function (b) { return b.dataset.tool === tool; }).querySelector('.bh-pic').innerHTML;
         fab.style.color = color;
       }
       bar.classList.toggle('min', on);

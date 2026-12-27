@@ -291,13 +291,7 @@
       // Two fingers scroll. With ☝️ off, one finger scrolls too (palm rest is safe).
       if (Object.keys(fingers).length > 1 || (e.pointerType === 'touch' && !fingerDraws())) { if (live) { live = null; paint(); } return; }
       var use = e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
-      if (use === 'e') {
-        live = null;
-        var f = fingers[e.pointerId];
-        if (e.pointerType === 'touch') { f.x0 = e.clientX; f.y0 = e.clientY; }        // may turn out to be a scroll
-        else { f.erase = true; erase(e.clientX, e.clientY); }
-        return;
-      }
+      if (use === 'e') { live = null; fingers[e.pointerId].erase = true; erase(e.clientX, e.clientY); return; }
       var a = offsetAt(e.clientX, e.clientY);
       if (use === 'p') {
         var box = anchorBox(a), u = em();
@@ -309,13 +303,8 @@
       var f = fingers[e.pointerId];
       if (!f) return;
       var dy = e.clientY - f.y; f.y = e.clientY;
-      if (f.x0 !== undefined && !f.erase) {
-        var across = Math.abs(e.clientX - f.x0);
-        if (across > 8 && across > Math.abs(e.clientY - f.y0)) f.erase = true;
-      }
       if (f.erase) return erase(e.clientX, e.clientY);
-      // With other tools the browser scrolls by itself; the pencil holds the page, so scroll it here.
-      if (!live) { if (tool === 'p') body.scrollTop -= dy / Math.max(1, Object.keys(fingers).length); return; }
+      if (!live) { body.scrollTop -= dy / Math.max(1, Object.keys(fingers).length); return; }
       if (live.id !== e.pointerId) return;
       if (live.t === 'p') {
         var box = anchorBox(live.a), u = em();                    // the page may have scrolled meanwhile
@@ -328,8 +317,6 @@
       paint();
     });
     function end(e) {
-      var f = fingers[e.pointerId];
-      if (f && !f.erase && f.x0 !== undefined && e.type === 'pointerup' && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 8) erase(e.clientX, e.clientY);
       delete fingers[e.pointerId];
       if (!live || live.id !== e.pointerId) return;
       var s = live; live = null;
@@ -341,9 +328,8 @@
     content.addEventListener('pointercancel', end);
 
     var bar = el('div', 'sj-tools'), row = el('div', 'sj-toolrow'), dots = el('div', 'sj-toolrow');
-    var buttons = [['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '', 'মুছুন']].map(function (d) {
-      var b = btn('sj-tool', '', function () { pick(tool === d[0] ? '' : d[0]); });
-      b.setAttribute('aria-label', d[2]);
+    var buttons = [['', '✋', 'সরান'], ['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '', 'মুছুন']].map(function (d) {
+      var b = btn('sj-tool', '', function () { pick(d[0]); });
       var pic = el('i', '', d[1]);
       if (d[0] === 'e') pic.innerHTML = window.RjUI.eraserIcon(17, 26, '5 1 20 31');
       add(b, pic, el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;
@@ -364,7 +350,7 @@
     function pick(name) {
       tool = name;
       buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.tool === name); b.setAttribute('aria-pressed', b.dataset.tool === name); });
-      body.classList.toggle('marking', !!name); body.classList.toggle('penning', name === 'p'); dots.hidden = !name || name === 'e';
+      body.classList.toggle('marking', !!name); dots.hidden = !name || name === 'e';
     }
     var swatches = COLORS.map(function (c) {
       var b = btn('sj-dot' + (c === color ? ' on' : ''), '', function () {
@@ -595,7 +581,7 @@
     '.sj-hit{background:color-mix(in srgb,var(--brass) 28%,transparent);border-radius:6px}',
     '.sj-content{position:relative}.sj-ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}.sj-ink polyline{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
     '#sj[data-lamp=night] .sj-ink polyline[stroke="#111111"]{stroke:#f2f2f2}',
-    '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:pan-y;cursor:crosshair}.sj-body.penning .sj-content{touch-action:none}',
+    '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:none;cursor:crosshair}',
     '.sj-mk-h{border-radius:3px}.sj-mk-u{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:5px}',
     '.sj-tools{border-top:1px solid var(--brass);background:var(--paper);padding:4px 6px}.sj-toolrow{display:flex;justify-content:center;gap:2px}.sj-toolrow[hidden]{display:none}',
     '.sj-tool{flex:1;max-width:76px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px;height:26px;display:flex;align-items:center}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',

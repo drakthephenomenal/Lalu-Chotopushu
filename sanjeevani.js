@@ -433,6 +433,9 @@
       if (d[0] === 'e') window.RjUI.holdPress(b,            // tap: on, tap again: back to scrolling
         function () { pick(tool === 'e' ? '' : 'e'); },
         function () { pick('e'); window.RjUI.eraserPanel(bar, b); });
+      else if (d[0]) window.RjUI.holdPress(b,
+        function () { pick(d[0]); },
+        function () { pick(d[0]); window.RjUI.tipPanel(bar, b, d[0]); });
       var pic = el('i', '', d[1]);
       if (d[0] === 'e') pic.innerHTML = window.RjUI.eraserIcon(17, 26, '5 1 20 31');
       add(b, pic, el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;

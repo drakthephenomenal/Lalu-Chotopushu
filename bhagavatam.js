@@ -370,8 +370,10 @@
     var r = size || rubRadius();
     ringEl.style.cssText = 'left:' + (x - r) + 'px;top:' + (y - r) + 'px;width:' + 2 * r + 'px;height:' + 2 * r + 'px';
   }
-  // A finger or pencil on the page shows a small circle where it is writing; the pixel eraser keeps its chosen size.
-  function fingerRing(x, y, erasing, t) { ring(x, y, erasing ? (pixelMode() ? undefined : 18) : t === 'p' || t === 'u' ? 6 : 18); }   // small for pencil and underline
+  // A finger or pencil on the page shows a circle where it is writing. Hold a tool for half a second to choose its size.
+  var TIP = [6, 12, 18, 26, 34], tip = { p: 0, u: 0, h: 2 };
+  try { var was = JSON.parse(localStorage.getItem('rj-tip')); Object.keys(tip).forEach(function (k) { if (was && TIP[was[k]]) tip[k] = was[k]; }); } catch (e) {}
+  function fingerRing(x, y, erasing, t) { ring(x, y, erasing ? (pixelMode() ? undefined : 18) : TIP[tip[t] === undefined ? tip.h : tip[t]]); }
   function holdPress(button, tap, hold) {
     var timer = 0, held = false, x = 0, y = 0;
     function stop() { clearTimeout(timer); }
@@ -406,16 +408,32 @@
     });
     panel.appendChild(tabs); panel.appendChild(sizes);
     bar.parentElement.appendChild(panel);
-    function place() {                                  // on the page side of the tool bar
-      var b = bar.getBoundingClientRect(), a = button.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight;
-      var x = a.left + a.width / 2 - w / 2, y = b.bottom + 8;
-      if (bar.classList.contains('rj-at-bottom')) y = b.top - h - 8;
-      if (bar.classList.contains('rj-at-left')) { x = b.right + 8; y = a.top + a.height / 2 - h / 2; }
-      if (bar.classList.contains('rj-at-right')) { x = b.left - w - 8; y = a.top + a.height / 2 - h / 2; }
-      panel.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
-      panel.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
-    }
+    function place() { placePanel(panel, bar, button); }
     show(); place();
+  }
+
+  function placePanel(panel, bar, button) {             // on the page side of the tool bar
+    var b = bar.getBoundingClientRect(), a = button.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight;
+    var x = a.left + a.width / 2 - w / 2, y = b.bottom + 8;
+    if (bar.classList.contains('rj-at-bottom')) y = b.top - h - 8;
+    if (bar.classList.contains('rj-at-left')) { x = b.right + 8; y = a.top + a.height / 2 - h / 2; }
+    if (bar.classList.contains('rj-at-right')) { x = b.left - w - 8; y = a.top + a.height / 2 - h / 2; }
+    panel.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+    panel.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+  }
+  // Five circle sizes for the pencil, underline and highlighter.
+  function tipPanel(bar, button, t) {
+    hidePanel();
+    var panel = el('div', 'rj-er'), head = el('div', 'rj-er-head', 'Circle size'), sizes = el('div', 'rj-er-sizes');
+    function show() { [].forEach.call(sizes.children, function (b, i) { b.classList.toggle('on', i === tip[t]); b.setAttribute('aria-pressed', i === tip[t]); }); }
+    TIP.forEach(function (r, i) {
+      var b = btn('', '', function () { tip[t] = i; try { localStorage.setItem('rj-tip', JSON.stringify(tip)); } catch (e) {} show(); });
+      var dot = el('i'); dot.style.width = dot.style.height = 12 + i * 5.5 + 'px';
+      b.appendChild(dot); b.setAttribute('aria-label', 'Circle size ' + (i + 1)); sizes.appendChild(b);
+    });
+    panel.appendChild(head); panel.appendChild(sizes);
+    bar.parentElement.appendChild(panel);
+    show(); placePanel(panel, bar, button);
   }
 
   // Flat pink rubber on a black holder, as in the iPad's markup tools.
@@ -459,8 +477,17 @@
         return i.isConnected && r.width && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
       });
       if (!seen.length) return;
-      seen[turn++ % seen.length].animate([{ transform: 'scale(1)', zIndex: 5 }, { transform: 'scale(2.6)', zIndex: 5, offset: 0.2 },
-        { transform: 'scale(2.6)', zIndex: 5, offset: 0.8 }, { transform: 'scale(1)', zIndex: 5 }], { duration: 2600, easing: 'ease-in-out' });
+      var pic = seen[turn++ % seen.length], big = 2.6, box = pic.closest('.st-card');
+      // On the wide Gita card the picture grows downwards and only as far as the card, so no edge cuts it off.
+      var wide = box && box.classList.contains('sj-wide') && getComputedStyle(box).display === 'grid';
+      pic.style.transformOrigin = wide ? 'left top' : 'left center';
+      if (wide) {
+        var r = pic.getBoundingClientRect();
+        big = Math.max(1, Math.min(big, (box.getBoundingClientRect().bottom - r.top - 8) / r.height));
+      }
+      var grown = 'scale(' + big + ')';
+      pic.animate([{ transform: 'scale(1)', zIndex: 5 }, { transform: grown, zIndex: 5, offset: 0.2 },
+        { transform: grown, zIndex: 5, offset: 0.8 }, { transform: 'scale(1)', zIndex: 5 }], { duration: 2600, easing: 'ease-in-out' });
     }, 3200);
   }
   function toolbar(store, undoList, g, body) {
@@ -481,6 +508,9 @@
       if (d[0] === 'e') holdPress(b,                        // tap: on, tap again: back to scrolling
         function () { hidePanel(); body.pick(tool === 'e' ? '' : 'e'); },
         function () { body.pick('e'); eraserPanel(bar, b); });
+      else if (d[0]) holdPress(b,
+        function () { hidePanel(); body.pick(d[0]); },
+        function () { body.pick(d[0]); tipPanel(bar, b, d[0]); });
       var pic = el('span', 'bh-pic');
       if (d[0]) pic.innerHTML = ICONS[d[0]]; else pic.appendChild(el('span', 'bh-hand', '✋'));
       b.appendChild(el('span', 'bh-label', names[i + 2])); b.appendChild(pic);
@@ -1104,12 +1134,13 @@
     }
   }
   window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools, eraserIcon: eraserIcon, arrow: arrow,
-    pixelMode: pixelMode, rubRadius: rubRadius, cutLine: cutLine, trail: trail, ring: ring, fingerRing: fingerRing, eraserPanel: eraserPanel, hidePanel: hidePanel, holdPress: holdPress };
+    pixelMode: pixelMode, rubRadius: rubRadius, cutLine: cutLine, trail: trail, ring: ring, fingerRing: fingerRing, eraserPanel: eraserPanel, tipPanel: tipPanel, hidePanel: hidePanel, holdPress: holdPress };
 
   var shared = document.createElement('style');
   shared.textContent = [
     '.rj-er{position:fixed;z-index:8;box-sizing:border-box;width:320px;max-width:calc(100% - 16px);padding:10px;border-radius:24px;background:#242426;box-shadow:0 8px 28px rgba(0,0,0,.5);-webkit-user-select:none;user-select:none}',
     '.rj-er button{border:0;padding:0;font:inherit;cursor:pointer;background:none!important;color:#fff!important}',
+    '.rj-er-head{text-align:center;color:#fff;font-size:14px;font-weight:700}',
     '.rj-er-tabs{display:flex;padding:3px;border-radius:999px;background:#3a3a3c}.rj-er-tabs button{flex:1;height:36px;border-radius:999px;font-size:14px;font-weight:700}.rj-er-tabs button.on{background:#636366!important}',
     '.rj-er-sizes{display:flex;justify-content:space-between;padding-top:10px}.rj-er-sizes[hidden]{display:none}.rj-er-sizes button{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center}',
     '.rj-er-sizes i{display:block;box-sizing:border-box;border-radius:50%;border:2.5px solid #77777c}.rj-er-sizes button.on{background:#fff!important}.rj-er-sizes button.on i{border-color:#111}',

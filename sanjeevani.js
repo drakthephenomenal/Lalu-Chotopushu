@@ -121,7 +121,7 @@
   // Favourite shlokas are kept on this device as "chapter/place".
   var favourites = { title: 'প্রিয় শ্লোক', draw: function (page) {
     var list = get('fav', []).map(function (k) { return k.split('/').map(Number); }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
-    if (!list.length) add(page, el('p', 'sj-small', 'শ্লোক পড়ার সময় উপরের 💙💛 চাপলে শ্লোকটি এখানে থাকবে।'));
+    if (!list.length) add(page, el('p', 'sj-small', 'শ্লোক পড়ার সময় উপরের ＋ প্রিয় চাপলে শ্লোকটি এখানে থাকবে।'));
     list.forEach(function (at) {
       var c = index.chapters[at[0] - 1], line = el('div', 'sj-line');
       var row = btn('sj-row', 'শ্লোক ' + bn(c.n) + '.' + label(c.groups[at[1] - 1]), function () { openPlace({ f: chName(c.n), i: at[1] }); });
@@ -498,17 +498,20 @@
     var key = f + '/' + i, mark = null;
     return {
       reading: true, title: 'পাঠকক্ষ',
-      lead: function () {                                    // 💙💛 on a shloka's page
-        if (f.indexOf('ch') !== 0 || i < 1) return;
+      lead: function () {                       // 💙💛 opens the priyo list; ＋প্রিয় marks this shloka
+        var box = el('span', 'sj-priyo');
+        var list = btn('sj-icon sj-heart', '💙💛', function () { go(favourites); });
+        list.setAttribute('aria-label', 'প্রিয় শ্লোকের তালিকা'); add(box, list);
+        if (f.indexOf('ch') !== 0 || i < 1) return box;
         var fav = +f.slice(2) + '/' + i;
-        var heart = btn('sj-icon sj-heart', '💙💛', function () {
-          var list = get('fav', []), at = list.indexOf(fav);
-          if (at < 0) list.push(fav); else list.splice(at, 1);
-          put('fav', list); show();
+        var mark = btn('sj-icon sj-heart', '', function () {
+          var all = get('fav', []), at = all.indexOf(fav);
+          if (at < 0) all.push(fav); else all.splice(at, 1);
+          put('fav', all); show();
         });
-        function show() { var on = get('fav', []).indexOf(fav) >= 0; heart.classList.toggle('on', on); heart.setAttribute('aria-pressed', on); }
-        heart.setAttribute('aria-label', 'প্রিয় শ্লোক'); show();
-        return heart;
+        function show() { var on = get('fav', []).indexOf(fav) >= 0; mark.textContent = on ? '✓ প্রিয়' : '＋ প্রিয়'; mark.classList.toggle('on', on); mark.setAttribute('aria-pressed', on); }
+        show(); add(box, mark);
+        return box;
       },
       tool: function () {
         mark = btn('sj-icon rj-bm' + (bookmark(key) ? ' on' : ''), '', function () {
@@ -727,7 +730,7 @@
     '#sj .sj-blue{background:linear-gradient(165deg,#3f7fe0 0%,#1f5bbd 55%,#0b3d91 100%);border-color:#082c6b;box-shadow:inset 0 0 0 3px #2f6fd0,inset 0 0 0 4px #bcd3fa;color:#fff}',
     '.sj-sides{display:flex;justify-content:space-between;margin-top:6px}#sj .sj-round{height:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:700;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a,#eda310);color:#3a2200;font-size:15px}.sj-round svg{width:19px;height:19px}',
     '.sj-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#sj .sj-three .sj-capsule{padding:6px 10px;font-size:15px}@media (max-width:500px){#sj .sj-three .sj-capsule{font-size:12.5px;padding:6px}}',
-    '#sj .sj-head .sj-heart{width:auto;min-width:52px;padding:0 8px;border-radius:999px;border:1px solid #a86b00;background:#fff3c4;font-size:14px;white-space:nowrap}#sj .sj-head .sj-heart.on{background:#ffd54a;border-width:3px}#sj .sj-tile.fav{background:#8a1c10;color:#ffd700}',
+    '.sj-priyo{display:flex;gap:6px;flex:none}#sj .sj-head .sj-heart{width:auto;min-width:52px;padding:0 8px;border-radius:999px;border:1px solid #a86b00;background:#fff3c4;font-size:14px;white-space:nowrap}#sj .sj-head .sj-heart.on{background:#ffd54a;border-width:3px}#sj .sj-tile.fav{background:#8a1c10;color:#ffd700}',
     '#sj .sj-wide-capsule{display:block;width:100%;margin:10px 0}',
     '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');

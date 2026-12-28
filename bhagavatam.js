@@ -377,7 +377,7 @@
     function stop() { clearTimeout(timer); }
     button.addEventListener('pointerdown', function (e) {
       held = false; x = e.clientX; y = e.clientY; stop();
-      timer = setTimeout(function () { held = true; hold(); }, 2000);
+      timer = setTimeout(function () { held = true; hold(); }, 800);
     });
     button.addEventListener('pointermove', function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 24) stop(); });   // a resting finger or pencil wobbles
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { button.addEventListener(n, stop); });
@@ -1379,14 +1379,14 @@
   // 💙💛 in the reader's header: pick the shloka being read.
   function sbdHeart(ch, pageNow) {
     var from = SBD_PARTS[ch.id - 3201].from, box = null;
-    var heart = btn('bh-back sbd-heart', '💙💛', function () {
+    var heart = btn('bh-back sbd-heart', '＋ প্রিয়', function () {
       if (box) { close(); return; }
       box = el('div', 'sbd-pop'); box.style.top = (root.firstChild.offsetHeight + 6) + 'px';
       var keys = sbdOnPage(from + pageNow() - 1);
       box.appendChild(el('div', '', keys.length ? 'প্রিয় শ্লোক বাছুন' : 'এই পাতায় কোনো শ্লোক নেই'));
       keys.forEach(function (key) {
         var b = btn('', '', function () { sbdToggleFav(key); label(); show(); });
-        function label() { var on = sbdFavs().indexOf(key) >= 0; b.textContent = 'শ্লোক ' + sbdName(key) + (on ? '  💙💛' : ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+        function label() { var on = sbdFavs().indexOf(key) >= 0; b.textContent = 'শ্লোক ' + sbdName(key) + (on ? '  ✓' : ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
         label(); box.appendChild(b);
       });
       root.appendChild(box);
@@ -1394,11 +1394,14 @@
     function close() { if (box) { box.remove(); box = null; } }
     function show() {
       var favs = sbdFavs(), on = sbdOnPage(from + pageNow() - 1).some(function (k) { return favs.indexOf(k) >= 0; });
-      heart.classList.toggle('on', on);
+      heart.classList.toggle('on', on); heart.textContent = on ? '✓ প্রিয়' : '＋ প্রিয়';
     }
-    heart.setAttribute('aria-label', 'প্রিয় শ্লোক');
+    heart.setAttribute('aria-label', 'প্রিয় চিহ্ন দিন');
+    var list = btn('bh-back sbd-heart', '💙💛', function () { close(); go(sbdView('প্রিয় শ্লোক', sbdFavList)); });
+    list.setAttribute('aria-label', 'প্রিয় শ্লোকের তালিকা');
+    var both = el('span'); both.style.cssText = 'display:flex;gap:6px;flex:none'; both.appendChild(list); both.appendChild(heart);
     sbdStyle();
-    return { el: heart, moved: function () { close(); show(); } };
+    return { el: both, moved: function () { close(); show(); } };
   }
   function sbdTools(head) {
     var n = SBD_PARTS.filter(has).length, all = n === SBD_PARTS.length;
@@ -1435,7 +1438,7 @@
   }
   function sbdFavList(body) {
     var page = sbdPage(body), favs = sbdFavs().sort(function (a, b) { return sbdPageOf(a) - sbdPageOf(b); });
-    if (!favs.length) page.appendChild(el('div', 'sbd-note', 'শ্লোক পড়ার সময় উপরের 💙💛 চাপলে শ্লোকটি এখানে থাকবে।'));
+    if (!favs.length) page.appendChild(el('div', 'sbd-note', 'শ্লোক পড়ার সময় উপরের ＋ প্রিয় চাপলে শ্লোকটি এখানে থাকবে।'));
     favs.forEach(function (key) {
       var row = el('div', 'sbd-find'), open = sbdCap('শ্লোক ' + sbdName(key), sbdPageOf(key));
       var del = btn('sbd-cap', '✕', function () { sbdToggleFav(key); render(true); });

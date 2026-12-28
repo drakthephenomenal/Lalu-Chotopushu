@@ -207,6 +207,7 @@
     }
     function erase(e) {
       if (pixelMode()) return rub(e);
+      ring(e.clientX, e.clientY, 0.015 * cur.box.getBoundingClientRect().width);
       var n = +cur.box.dataset.n, p = at(e, cur.box), old = store.get(n);
       var next = old.filter(function (s) { return !near(s, p[0], p[1]); });
       if (next.length !== old.length) { change(n, next); repaint(cur.box); }
@@ -221,19 +222,25 @@
     body.addEventListener('pointerdown', function (e) {
       lastPen = e.pointerType === 'pen';
       hidePanel();
-      if (lastPen) { penSeen = true; if (body.showFinger) body.showFinger(); }
+      if (lastPen) { if (!penSeen) fingerChoice = false; penSeen = true; if (body.showFinger) body.showFinger(); }
       var box = e.target.closest('.bh-page');
       if (!tool || !box || cur || pinch || (e.pointerType === 'touch' && !fingerDraws()) || (e.pointerType === 'mouse' && e.button)) return;
       // S Pen and other styluses: side button held, or the pen's eraser end, erases.
       var use = lastPen && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
       cur = { box: box, id: e.pointerId, s: use === 'e' ? null : { t: use, c: color, p: at(e, box) }, press: [],
         x: e.clientX, y: e.clientY, time: e.timeStamp, far: 0, before: store.get(+box.dataset.n), depth: history_.length };
-      if (cur.s) { pressure(e); repaint(box, cur.s); } else erase(e);
+      cur.pen = lastPen;
+      cur.wait = e.pointerType === 'touch' && !cur.s;     // eraser: a second finger may follow, to scroll
+      if (cur.s) { pressure(e); repaint(box, cur.s); } else if (!cur.wait) erase(e);
     });
     body.addEventListener('pointermove', function (e) {
       if (!cur || e.pointerId !== cur.id) return;
       cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.x, e.clientY - cur.y));
-      if (!cur.s) return erase(e);
+      if (!cur.s) {
+        if (cur.wait && cur.far < 8) return;
+        cur.wait = false;
+        return erase(e);
+      }
       pressure(e);
       if (cur.s.t === 'p') {
         var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
@@ -245,6 +252,7 @@
     });
     function end(e) {
       if (!cur || e.pointerId !== cur.id) return;
+      if (cur.wait && e.type === 'pointerup') erase(e);                          // a tap
       var done = cur; cur = null; ring();
       // Two quick pencil taps in one spot switch between eraser and the last drawing tool.
       if (e.type === 'pointerup' && e.pointerType === 'pen' && !(e.button === 2 || e.button === 5) && done.far < 14 && e.timeStamp - done.time < 320) {
@@ -263,6 +271,7 @@
     body.addEventListener('pointerup', end);
     body.addEventListener('pointercancel', end);
 
+    function fingersOf(e) { return [].filter.call(e.touches, function (t) { return t.touchType !== 'stylus'; }); }
     function span(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
     function setZoom(z, mx, my) {
       z = Math.max(1, Math.min(4, z));
@@ -272,10 +281,11 @@
       body.scrollLeft = left; body.scrollTop = top;
     }
     body.addEventListener('touchstart', function (e) {
-      if (e.touches.length === 2) {
+      var t = fingersOf(e);
+      if (t.length === 2 && !(cur && cur.pen)) {
         e.preventDefault();
         if (cur) { var b = cur.box; cur = null; ring(); repaint(b); }
-        pinch = { d: span(e.touches), z: zoom, x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
+        pinch = { d: span(t), z: zoom, x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 };
         return;
       }
       stopScroll(e);
@@ -285,10 +295,11 @@
       if (tool && e.target.closest('.bh-page') && (stylus || fingerDraws())) e.preventDefault();
     }
     body.addEventListener('touchmove', function (e) {
-      if (pinch && e.touches.length === 2) {
+      var t = fingersOf(e);
+      if (pinch && t.length === 2) {
         e.preventDefault();
-        var mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        setZoom(pinch.z * span(e.touches) / pinch.d, mx, my);
+        var mx = (t[0].clientX + t[1].clientX) / 2, my = (t[0].clientY + t[1].clientY) / 2;
+        setZoom(pinch.z * span(t) / pinch.d, mx, my);
         body.scrollLeft -= mx - pinch.x; body.scrollTop -= my - pinch.y;      // two fingers also scroll
         pinch.x = mx; pinch.y = my;
       } else if (!pinch) stopScroll(e);
@@ -348,11 +359,23 @@
     return out;
   }
   var ringEl = null;                                    // shows where the pixel eraser is rubbing
-  function ring(x, y) {
+  function ring(x, y, size) {
     if (x === undefined) { if (ringEl) ringEl.remove(); ringEl = null; return; }
     if (!ringEl) { ringEl = el('div', 'rj-ring'); document.body.appendChild(ringEl); }
-    var r = rubRadius();
+    var r = size || rubRadius();
     ringEl.style.cssText = 'left:' + (x - r) + 'px;top:' + (y - r) + 'px;width:' + 2 * r + 'px;height:' + 2 * r + 'px';
+  }
+  function holdPress(button, tap, hold) {
+    var timer = 0, held = false, x = 0, y = 0;
+    function stop() { clearTimeout(timer); }
+    button.addEventListener('pointerdown', function (e) {
+      held = false; x = e.clientX; y = e.clientY; stop();
+      timer = setTimeout(function () { held = true; hold(); }, 2000);
+    });
+    button.addEventListener('pointermove', function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { button.addEventListener(n, stop); });
+    button.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    button.onclick = function () { if (held) { held = false; return; } tap(); };   // letting go after a hold is not a tap
   }
   function hidePanel() { var p = document.querySelector('.rj-er'); if (p) p.remove(); return !!p; }
   // The chooser: Pixel / Object, and five sizes for Pixel. It opens beside the eraser button.
@@ -386,7 +409,6 @@
       panel.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
     }
     show(); place();
-    bar.addEventListener('pointermove', function (e) { if (e.buttons) hidePanel(); });   // the bar is being moved
   }
 
   // Flat pink rubber on a black holder, as in the iPad's markup tools.
@@ -448,11 +470,10 @@
     });
     var rack = el('div', 'bh-rack'); bar.appendChild(rack);
     var tools = [['', 'Scroll'], ['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d, i) {
-      var b = btn('bh-tool', '', function () {
-        var open = hidePanel();
-        body.pick(d[0]);
-        if (d[0] === 'e' && !open) eraserPanel(bar, b);       // tap the eraser to choose; tap again to close
-      });
+      var b = btn('bh-tool', '', function () { hidePanel(); body.pick(d[0]); });
+      if (d[0] === 'e') holdPress(b,                        // tap: on, tap again: back to scrolling
+        function () { hidePanel(); body.pick(tool === 'e' ? '' : 'e'); },
+        function () { body.pick('e'); eraserPanel(bar, b); });
       var pic = el('span', 'bh-pic');
       if (d[0]) pic.innerHTML = ICONS[d[0]]; else pic.appendChild(el('span', 'bh-hand', '✋'));
       b.appendChild(el('span', 'bh-label', names[i + 2])); b.appendChild(pic);
@@ -1030,6 +1051,7 @@
       if (!dragged) {
         if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
         dragged = true;
+        hidePanel();                                   // the bar is being moved
         drag.area = room(); drag.w = bar.offsetWidth; drag.h = bar.offsetHeight;
         try { bar.setPointerCapture(e.pointerId); } catch (x) {}
       }
@@ -1075,7 +1097,7 @@
     }
   }
   window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools, eraserIcon: eraserIcon, arrow: arrow,
-    pixelMode: pixelMode, rubRadius: rubRadius, cutLine: cutLine, trail: trail, ring: ring, eraserPanel: eraserPanel, hidePanel: hidePanel };
+    pixelMode: pixelMode, rubRadius: rubRadius, cutLine: cutLine, trail: trail, ring: ring, eraserPanel: eraserPanel, hidePanel: hidePanel, holdPress: holdPress };
 
   var shared = document.createElement('style');
   shared.textContent = [
@@ -1281,7 +1303,7 @@
       '.sbd-rule{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-size:15px;color:#8a5c12;font-weight:700}.sbd-rule:before,.sbd-rule:after{content:"";flex:1;border-top:1px solid #a9782a}',
       '.sbd-capsules{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.sbd .sbd-cap{min-height:42px;padding:5px 12px;border-radius:999px;font-size:14.5px;line-height:1.3}',
       '.sbd-wide{display:block;width:100%;margin:8px 0}',
-      '.sbd-sides{display:flex;justify-content:space-between;margin-top:2px}.sbd .sbd-sides .sbd-round{height:40px;min-height:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-size:15px}#bh .sbd-heart{padding:0 8px;font-size:14px;white-space:nowrap;filter:grayscale(1);opacity:.55}#bh .bh-head .sbd-heart.on{filter:none;opacity:1;background:#fff6d0}#bh .sbd-pop{position:absolute;left:8px;z-index:20;display:flex;flex-direction:column;gap:8px;min-width:180px;padding:10px;border-radius:14px;border:2px solid #e6b93c;background:#163f8f;color:#ffd700;font-weight:700;text-align:center}#bh .sbd-pop button{min-height:40px;border-radius:999px;border:1px solid #e6b93c;background:#2a5dbd;color:#ffd700;font-weight:700;font-size:15px}#bh .sbd-pop button.on{background:#fff6d0;color:#163f8f}.sbd-round svg{width:19px;height:19px}',
+      '.sbd-sides{display:flex;justify-content:space-between;margin-top:2px}.sbd .sbd-sides .sbd-round{height:40px;min-height:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-size:15px}#bh .sbd-heart{padding:0 8px;font-size:14px;white-space:nowrap}#bh .bh-head .sbd-heart.on{background:#ffd54a;border:3px solid #a86b00}#bh .sbd-pop{position:absolute;left:8px;z-index:20;display:flex;flex-direction:column;gap:8px;min-width:180px;padding:10px;border-radius:14px;border:2px solid #e6b93c;background:#163f8f;color:#ffd700;font-weight:700;text-align:center}#bh .sbd-pop button{min-height:40px;border-radius:999px;border:1px solid #e6b93c;background:#2a5dbd;color:#ffd700;font-weight:700;font-size:15px}#bh .sbd-pop button.on{background:#fff6d0;color:#163f8f}.sbd-round svg{width:19px;height:19px}',
       '.sbd-front{grid-template-columns:repeat(4,minmax(0,1fr))}.sbd-front .sbd-cap:nth-last-child(-n+2){grid-column:span 2}@media (max-width:600px){.sbd-front{grid-template-columns:repeat(2,minmax(0,1fr))}.sbd-front .sbd-cap:nth-last-child(-n+2){grid-column:auto}}.sbd-ends{grid-template-columns:repeat(3,minmax(0,1fr))}',
       '.sbd-topics{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.sbd-topics .sbd-cap{width:calc((100% - 24px) / 4)}@media (max-width:600px){.sbd-topics .sbd-cap{width:calc((100% - 8px) / 2)}}',
       '.sbd-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px;margin:8px auto 0}',

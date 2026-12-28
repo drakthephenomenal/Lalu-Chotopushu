@@ -336,6 +336,7 @@
     }
     function erase(x, y, f) {
       if (window.RjUI.pixelMode()) return rub(x, y, f);
+      window.RjUI.ring(x, y, 14);
       var list = strokes(key), at = offsetAt(x, y);
       var under = document.elementFromPoint(x, y), on = under && under.closest('.sj-mk');
       var next = list.filter(function (s, n) {
@@ -349,16 +350,32 @@
       if (next.length !== list.length) change(next);
     }
 
+    function touching() { return Object.keys(fingers).filter(function (k) { return fingers[k].type === 'touch'; }).length; }
+    function twoFingers() {
+      Object.keys(fingers).forEach(function (k) { var f = fingers[k]; if (f.type === 'touch') { f.multi = true; f.wait = f.erase = false; } });
+      live = work = null; window.RjUI.ring(); paint();
+    }
+    // Where the browser can tell a pencil from a finger (iPad), the finger scrolls natively and the pencil is held.
+    function holdPencil(e) { if (tool && e.changedTouches[0].touchType === 'stylus') e.preventDefault(); }
+    content.addEventListener('touchstart', holdPencil, { passive: false });
+    content.addEventListener('touchmove', holdPencil, { passive: false });
     content.addEventListener('pointerdown', function (e) {
       window.RjUI.hidePanel();
-      if (e.pointerType === 'pen') { penSeen = true; showFinger(); }
+      if (e.pointerType === 'pen') { if (!penSeen) fingerChoice = false; penSeen = true; showFinger(); }
       if (!tool || e.target.closest('button,summary') || (e.pointerType === 'mouse' && e.button)) return;
-      fingers[e.pointerId] = { y: e.clientY, type: e.pointerType };
+      var f = fingers[e.pointerId] = { y: e.clientY, y0: e.clientY, x: e.clientX, type: e.pointerType };
       try { content.setPointerCapture(e.pointerId); } catch (x) {}
-      // Two fingers scroll. With ☝️ off, one finger scrolls too (palm rest is safe).
-      if (Object.keys(fingers).length > 1 || (e.pointerType === 'touch' && !fingerDraws())) { if (live) { live = null; paint(); } return; }
+      if (e.pointerType === 'touch') {
+        if (!fingerDraws()) return;                            // scrolls; a pencil line in progress is left alone
+        if (touching() > 1) return twoFingers();               // two fingers scroll, and leave no mark
+      }
       var use = e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
-      if (use === 'e') { live = null; fingers[e.pointerId].erase = true; erase(e.clientX, e.clientY, fingers[e.pointerId]); return; }
+      if (use === 'e') {
+        live = null;
+        if (e.pointerType === 'touch') f.wait = true;       // rubs once it moves or lifts: a second finger may follow
+        else { f.erase = true; erase(e.clientX, e.clientY, f); }
+        return;
+      }
       var a = offsetAt(e.clientX, e.clientY);
       if (use === 'p') {
         var box = anchorBox(a), u = em();
@@ -370,8 +387,13 @@
       var f = fingers[e.pointerId];
       if (!f) return;
       var dy = e.clientY - f.y; f.y = e.clientY;
+      if (f.type === 'touch' && (f.multi || !fingerDraws())) {
+        if (!body.classList.contains('freefinger')) body.scrollTop -= dy / Math.max(1, touching());   // else the browser scrolls
+        return;
+      }
+      if (f.wait && Math.hypot(e.clientX - f.x, e.clientY - f.y0) > 8) { f.wait = false; f.erase = true; }
       if (f.erase) return erase(e.clientX, e.clientY, f);
-      if (!live) { body.scrollTop -= dy / Math.max(1, Object.keys(fingers).length); return; }
+      if (!live) return;
       if (live.id !== e.pointerId) return;
       if (live.t === 'p') {
         var box = anchorBox(live.a), u = em();                    // the page may have scrolled meanwhile
@@ -386,6 +408,7 @@
     function end(e) {
       var f = fingers[e.pointerId];
       delete fingers[e.pointerId];
+      if (f && f.wait && e.type === 'pointerup') { erase(e.clientX, e.clientY, f); f.erase = true; }   // a tap
       if (f && f.erase) {                               // one swipe of the pixel eraser is one undo step
         window.RjUI.ring();
         if (work) { var done = work; work = null; change(done); }
@@ -401,11 +424,10 @@
 
     var bar = el('div', 'sj-tools'), row = el('div', 'sj-toolrow'), dots = el('div', 'sj-toolrow');
     var buttons = [['', '✋', 'সরান'], ['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '', 'মুছুন']].map(function (d) {
-      var b = btn('sj-tool', '', function () {
-        var open = window.RjUI.hidePanel();
-        pick(d[0]);
-        if (d[0] === 'e' && !open) window.RjUI.eraserPanel(bar, b);     // tap the eraser to choose
-      });
+      var b = btn('sj-tool', '', function () { pick(d[0]); });
+      if (d[0] === 'e') window.RjUI.holdPress(b,            // tap: on, tap again: back to scrolling
+        function () { pick(tool === 'e' ? '' : 'e'); },
+        function () { pick('e'); window.RjUI.eraserPanel(bar, b); });
       var pic = el('i', '', d[1]);
       if (d[0] === 'e') pic.innerHTML = window.RjUI.eraserIcon(17, 26, '5 1 20 31');
       add(b, pic, el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;
@@ -421,7 +443,10 @@
       showFinger();
     });
     add(finger, el('i', '', '☝️'), el('span', '', 'আঙুল')); add(row, finger);
-    function showFinger() { finger.classList.toggle('on', fingerDraws()); finger.setAttribute('aria-pressed', String(fingerDraws())); }
+    function showFinger() {
+      finger.classList.toggle('on', fingerDraws()); finger.setAttribute('aria-pressed', String(fingerDraws()));
+      body.classList.toggle('freefinger', !fingerDraws() && !!window.Touch && 'touchType' in window.Touch.prototype);
+    }
     showFinger();
     function pick(name) {
       tool = name;
@@ -670,7 +695,7 @@
     '.sj-hit{background:color-mix(in srgb,var(--brass) 28%,transparent);border-radius:6px}',
     '.sj-content{position:relative}.sj-ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}.sj-ink polyline{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
     '#sj[data-lamp=night] .sj-ink polyline[stroke="#111111"]{stroke:#f2f2f2}',
-    '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:none;cursor:crosshair}',
+    '.sj-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sj-body.marking .sj-content{touch-action:none;cursor:crosshair}.sj-body.marking.freefinger .sj-content{touch-action:auto}',
     '.sj-mk-h{border-radius:3px}.sj-mk-u{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:5px}',
     '.sj-tools{border-top:1px solid var(--brass);background:var(--paper);padding:4px 6px}.sj-toolrow{display:flex;justify-content:center;gap:2px}.sj-toolrow[hidden]{display:none}',
     '.sj-tool{flex:1;max-width:76px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px;height:26px;display:flex;align-items:center}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',
@@ -697,7 +722,7 @@
     '#sj .sj-blue{background:linear-gradient(165deg,#3f7fe0 0%,#1f5bbd 55%,#0b3d91 100%);border-color:#082c6b;box-shadow:inset 0 0 0 3px #2f6fd0,inset 0 0 0 4px #bcd3fa;color:#fff}',
     '.sj-sides{display:flex;justify-content:space-between;margin-top:6px}#sj .sj-round{height:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:700;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a,#eda310);color:#3a2200;font-size:15px}.sj-round svg{width:19px;height:19px}',
     '.sj-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#sj .sj-three .sj-capsule{padding:6px 10px;font-size:15px}@media (max-width:500px){#sj .sj-three .sj-capsule{font-size:12.5px;padding:6px}}',
-    '#sj .sj-head .sj-heart{width:auto;min-width:52px;padding:0 8px;border-radius:999px;border:1px solid #a86b00;background:#fff3c4;font-size:14px;white-space:nowrap;filter:grayscale(1);opacity:.5}#sj .sj-head .sj-heart.on{filter:none;opacity:1;border-width:2px}#sj .sj-tile.fav{background:#8a1c10;color:#ffd700}',
+    '#sj .sj-head .sj-heart{width:auto;min-width:52px;padding:0 8px;border-radius:999px;border:1px solid #a86b00;background:#fff3c4;font-size:14px;white-space:nowrap}#sj .sj-head .sj-heart.on{background:#ffd54a;border-width:3px}#sj .sj-tile.fav{background:#8a1c10;color:#ffd700}',
     '#sj .sj-wide-capsule{display:block;width:100%;margin:10px 0}',
     '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');

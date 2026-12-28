@@ -24871,6 +24871,7 @@ function renderSt() {
       const fc = document.createElement('div');
       fc.className = 'st-card';
       fc.dataset.stids = fd.ids || '';
+      fc.dataset.folder = fd.folder;
       fc.style.cssText = '--sgc:' + gcF + ';--spd:' + (2.8 + (idx % 5) * 0.45).toFixed(1) + 's;--scd:' + (9 + (idx % 4) * 1.5).toFixed(1) + 's;--sad:' + (idx * 0.055).toFixed(2) + 's;--sod:-' + (idx * 0.7).toFixed(1) + 's;--sfd:' + (idx * 0.055).toFixed(2) + 's;cursor:pointer;';
       let iconF = '';
       if (fd.poet && RV_POET_IMG[fd.poet]) {
@@ -24919,6 +24920,7 @@ function renderSt() {
     if (st.vedFolder) {
       const tile = document.createElement('div');
       tile.className = 'st-folder-tile';
+      tile.dataset.tile = st.id;
       tile.innerHTML =
         '<span class="st-folder-tile-icon">🪔</span>' +
         '<span class="st-folder-tile-title">' + escHtml(stName(st)) +
@@ -24937,6 +24939,7 @@ function renderSt() {
     if (st.sevaFolder) {
       const tile = document.createElement('div');
       tile.className = 'st-folder-tile';
+      tile.dataset.tile = st.id;
       tile.innerHTML =
         '<span class="st-folder-tile-icon">🪔</span>' +
         '<span class="st-folder-tile-title">' + escHtml(stName(st)) +
@@ -25048,6 +25051,83 @@ function renderSt() {
     idx++;
   });
 
+  if (activeKey === 'rv' && !window._stRvSub) _rvTopRows(list, backRow);
+}
+
+// Radha Vallabh top level: Sudha Nidhi + Chaurasi side by side above the Gita /
+// Bhagavatam cards, with the 4 Ved + Ashtayam Seva capsules (one line) just below.
+function _rvTopRows(list, backRow) {
+  if (!document.getElementById('rv-top-css')) {
+    const css = document.createElement('style');
+    css.id = 'rv-top-css';
+    css.textContent =
+      '.rv-pair,.rv-caps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}' +
+      '.rv-caps{margin-bottom:14px}' +
+      '.rv-pair>.st-card{animation:none!important;margin:0!important;padding:14px 10px 10px!important;border-radius:18px!important;border:1px solid rgba(255,215,0,.28)!important;background:linear-gradient(180deg,rgba(255,193,7,.10),rgba(255,193,7,.015) 60%)!important;display:flex;flex-direction:column;position:relative;min-width:0;text-align:center}' +
+      '.rv-pair>.st-card>div:first-child{flex-direction:column;align-items:center!important;justify-content:flex-start!important;gap:8px!important}' +
+      '.rv-pair>.st-card>div:first-child>div{max-width:100%}' +
+      '.rv-pair img{width:48px!important;height:48px!important}' +
+      '.rv-pair .st-name{font-size:15px;line-height:1.4}' +
+      '.rv-pair .st-sub{display:none}' +
+      '.rv-pair .st-req{display:block!important;margin-top:2px!important;padding:0!important;background:none!important;box-shadow:none!important;color:rgba(255,226,130,.65)!important;font-size:10.5px!important;font-weight:500!important;line-height:1.5}' +
+      '.rv-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin-top:auto;padding-top:10px;min-height:30px}' +
+      '.rv-tools button,.rv-tools select{box-sizing:border-box;height:30px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;font-size:12px!important;line-height:1!important;border-radius:999px!important;border:1px solid rgba(255,215,0,.35)!important;background-color:rgba(255,215,0,.07)!important;box-shadow:none!important;color:#ffe9b0!important}' +
+      '.rv-tools select{padding-left:8px!important;padding-right:2px!important;max-width:64px}' +
+      '.rv-tools .st-pick-wrap{width:98px;margin:0!important}' +
+      '.rv-tools .st-pick{width:100%;padding-left:26px!important;padding-right:24px!important}' +
+      '.rv-tools .st-pick-wrap::after{display:none}' +
+      '.rv-tools .st-pick-n{right:6px}' +
+      '.rv-pair .rv-done{position:absolute!important;top:8px;right:8px;margin:0!important;min-width:28px;height:28px!important;min-height:0!important;padding:0 4px!important;border-radius:999px!important}' +
+      '.rv-pair .st-row{display:block!important;margin-top:8px!important}' +
+      '.rv-pair .st-open-btn{width:100%;height:34px;min-height:0!important;margin:0!important;padding:0!important;border-radius:999px!important;font-size:13px!important;box-shadow:none!important}' +
+      '.rv-caps>.st-folder-tile{margin:0!important;padding:6px 8px!important;border-radius:999px!important;border:0!important;background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%)!important;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}' +
+      '.rv-caps .st-folder-tile-title{color:#2a1a00!important;-webkit-text-fill-color:#2a1a00!important;background:none!important;text-shadow:none!important;animation:none!important;font-weight:700}' +
+      '.rv-caps .st-folder-tile-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.6}' +
+      '.rv-caps .asp-sub,.rv-caps .st-folder-tile-count,.rv-caps .st-folder-tile-arrow{display:none!important}' +
+      '@media (max-width:499px){.rv-caps .st-folder-tile-icon{display:none!important}}';
+    document.head.appendChild(css);
+  }
+  const row = (cls, selectors) => {
+    const els = selectors.map((q) => list.querySelector(':scope > ' + q)).filter(Boolean);
+    if (!els.length) return null;
+    const d = document.createElement('div');
+    d.className = cls;
+    els.forEach((e) => d.appendChild(e));
+    return d;
+  };
+  const pair = row('rv-pair', ['.st-card[data-folder="hc"]', '.st-card[data-stids="rsn"]']);
+  const caps = row('rv-caps', ['[data-tile="asp"]', '[data-tile="ved4"]']);
+  // Sevak Vani keeps its full-width card, right below the capsules.
+  const sevak = list.querySelector(':scope > .st-card[data-folder="sev"]');
+  backRow.after(...[pair, caps, sevak].filter(Boolean));
+  // Language and audio share one centred row (label hidden); Open gets the full width.
+  if (pair) pair.querySelectorAll(':scope > .st-card').forEach((card) => {
+    const head = card.firstElementChild, bar = card.querySelector('.st-row');
+    if (!bar) return;
+    const tools = document.createElement('div');
+    tools.className = 'rv-tools';
+    const last = head.lastElementChild;
+    if (last && !last.querySelector('.st-name') && (last.matches('select') || last.querySelector('select'))) {
+      Array.from(last.children).forEach((k) => { if (!k.matches('select') && !k.querySelector('select')) k.style.display = 'none'; });
+      tools.appendChild(last);
+    }
+    Array.from(bar.children).forEach((k) => {
+      if (k.classList.contains('st-open-btn')) return;
+      if (k.matches('.st-pick-wrap,.st-pick-add')) { tools.appendChild(k); return; }
+      k.classList.add('rv-done');   // daily done tick sits in the card's corner
+      card.appendChild(k);
+    });
+    card.insertBefore(tools, bar);
+  });
+  if (!caps || !window.ResizeObserver) return;
+  // Keep each capsule title on one line: shrink the text until it fits.
+  const fit = () => caps.querySelectorAll('.st-folder-tile-title').forEach((t) => {
+    let size = 15;
+    t.style.fontSize = size + 'px';
+    while (size > 9 && t.scrollWidth > t.clientWidth) t.style.fontSize = (size -= 0.5) + 'px';
+  });
+  new ResizeObserver(fit).observe(caps);
+  if (document.fonts) document.fonts.ready.then(fit);
 }
 
 // ─────────────────────────────────────────────────────────

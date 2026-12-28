@@ -231,15 +231,20 @@
         x: e.clientX, y: e.clientY, time: e.timeStamp, far: 0, before: store.get(+box.dataset.n), depth: history_.length };
       cur.pen = lastPen;
       cur.wait = e.pointerType === 'touch' && !cur.s;     // eraser: a second finger may follow, to scroll
+      cur.touch = e.pointerType === 'touch';
       if (cur.s) { pressure(e); repaint(box, cur.s); } else if (!cur.wait) erase(e);
+      if (cur.touch) fingerRing(e.clientX, e.clientY, !cur.s);
     });
     body.addEventListener('pointermove', function (e) {
       if (!cur || e.pointerId !== cur.id) return;
       cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.x, e.clientY - cur.y));
+      if (cur.touch) fingerRing(e.clientX, e.clientY, !cur.s);
       if (!cur.s) {
         if (cur.wait && cur.far < 8) return;
         cur.wait = false;
-        return erase(e);
+        erase(e);
+        if (cur.touch) fingerRing(e.clientX, e.clientY, true);
+        return;
       }
       pressure(e);
       if (cur.s.t === 'p') {
@@ -365,6 +370,8 @@
     var r = size || rubRadius();
     ringEl.style.cssText = 'left:' + (x - r) + 'px;top:' + (y - r) + 'px;width:' + 2 * r + 'px;height:' + 2 * r + 'px';
   }
+  // A finger on the page shows a small circle where it is writing; the pixel eraser keeps its chosen size.
+  function fingerRing(x, y, erasing) { ring(x, y, erasing && pixelMode() ? undefined : 18); }
   function holdPress(button, tap, hold) {
     var timer = 0, held = false, x = 0, y = 0;
     function stop() { clearTimeout(timer); }
@@ -372,7 +379,7 @@
       held = false; x = e.clientX; y = e.clientY; stop();
       timer = setTimeout(function () { held = true; hold(); }, 2000);
     });
-    button.addEventListener('pointermove', function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(); });
+    button.addEventListener('pointermove', function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 24) stop(); });   // a resting finger or pencil wobbles
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { button.addEventListener(n, stop); });
     button.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     button.onclick = function () { if (held) { held = false; return; } tap(); };   // letting go after a hold is not a tap
@@ -1038,7 +1045,7 @@
       bar.style.transform = '';
       var r = bar.getBoundingClientRect();
       bar.classList.remove('rj-glide');
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top, slop: e.target.closest('button') && !mini() ? 24 : 6 };
       listen('addEventListener');                      // a quick flick can leave the bar at once
     });
     function listen(how) { window[how]('pointermove', move); window[how]('pointerup', drop); window[how]('pointercancel', drop); }
@@ -1049,7 +1056,7 @@
     function move(e) {
       if (!drag || e.pointerId !== drag.id) return;
       if (!dragged) {
-        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < drag.slop) return;
         dragged = true;
         hidePanel();                                   // the bar is being moved
         drag.area = room(); drag.w = bar.offsetWidth; drag.h = bar.offsetHeight;
@@ -1097,7 +1104,7 @@
     }
   }
   window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools, eraserIcon: eraserIcon, arrow: arrow,
-    pixelMode: pixelMode, rubRadius: rubRadius, cutLine: cutLine, trail: trail, ring: ring, eraserPanel: eraserPanel, hidePanel: hidePanel, holdPress: holdPress };
+    pixelMode: pixelMode, rubRadius: rubRadius, cutLine: cutLine, trail: trail, ring: ring, fingerRing: fingerRing, eraserPanel: eraserPanel, hidePanel: hidePanel, holdPress: holdPress };
 
   var shared = document.createElement('style');
   shared.textContent = [
@@ -1106,7 +1113,7 @@
     '.rj-er-tabs{display:flex;padding:3px;border-radius:999px;background:#3a3a3c}.rj-er-tabs button{flex:1;height:36px;border-radius:999px;font-size:14px;font-weight:700}.rj-er-tabs button.on{background:#636366!important}',
     '.rj-er-sizes{display:flex;justify-content:space-between;padding-top:10px}.rj-er-sizes[hidden]{display:none}.rj-er-sizes button{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center}',
     '.rj-er-sizes i{display:block;box-sizing:border-box;border-radius:50%;border:2.5px solid #77777c}.rj-er-sizes button.on{background:#fff!important}.rj-er-sizes button.on i{border-color:#111}',
-    '.rj-ring{position:fixed;z-index:10001;box-sizing:border-box;border-radius:50%;border:1.5px solid #555;background:rgba(160,160,160,.25);pointer-events:none}',
+    '.rj-ring{position:fixed;z-index:10001;box-sizing:border-box;border-radius:50%;border:2px solid #333;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);background:rgba(160,160,160,.25);pointer-events:none}',
     '.bh-head .rj-bm,#sj .rj-bm{min-width:56px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:#3a3a3c;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}',
     '.rj-bm.on .rj-ribbon{fill:currentColor}.bh-head button.rj-bm.on{background:#3a3a3c}.rj-row .rj-ribbon{width:18px;height:18px;vertical-align:-3px;margin-right:8px}',
     '.rj-grip{cursor:grab;touch-action:none;position:relative;flex:none}',

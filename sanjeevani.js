@@ -370,6 +370,7 @@
         if (touching() > 1) return twoFingers();               // two fingers scroll, and leave no mark
       }
       var use = e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
+      if (e.pointerType === 'touch') window.RjUI.fingerRing(e.clientX, e.clientY, use === 'e');
       if (use === 'e') {
         live = null;
         if (e.pointerType === 'touch') f.wait = true;       // rubs once it moves or lifts: a second finger may follow
@@ -391,9 +392,12 @@
         if (!body.classList.contains('freefinger')) body.scrollTop -= dy / Math.max(1, touching());   // else the browser scrolls
         return;
       }
+      var rubbing = f.wait || f.erase;
+      if (f.type === 'touch' && !rubbing) window.RjUI.fingerRing(e.clientX, e.clientY, false);
       if (f.wait && Math.hypot(e.clientX - f.x, e.clientY - f.y0) > 8) { f.wait = false; f.erase = true; }
-      if (f.erase) return erase(e.clientX, e.clientY, f);
-      if (!live) return;
+      if (f.erase) erase(e.clientX, e.clientY, f);
+      if (f.type === 'touch' && rubbing) window.RjUI.fingerRing(e.clientX, e.clientY, true);
+      if (f.erase || !live) return;
       if (live.id !== e.pointerId) return;
       if (live.t === 'p') {
         var box = anchorBox(live.a), u = em();                    // the page may have scrolled meanwhile
@@ -409,6 +413,7 @@
       var f = fingers[e.pointerId];
       delete fingers[e.pointerId];
       if (f && f.wait && e.type === 'pointerup') { erase(e.clientX, e.clientY, f); f.erase = true; }   // a tap
+      if (f && f.type === 'touch') window.RjUI.ring();
       if (f && f.erase) {                               // one swipe of the pixel eraser is one undo step
         window.RjUI.ring();
         if (work) { var done = work; work = null; change(done); }

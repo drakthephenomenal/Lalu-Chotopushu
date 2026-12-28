@@ -656,9 +656,9 @@
 #vc-dv .dv-note{font-size:11px;color:var(--td,#8089B8);margin-top:2px}
 #vc-dv .dv-none{text-align:center;color:var(--td,#8089B8);font-size:12.5px;padding:8px 0 14px}
 #vc-dv .vc-card>h4,#vc-dv .vc-ev{display:none}
-#vc-dv .dv-desc{margin-top:12px;text-align:left}
-#vc-dv .dv-desc summary{text-align:center;cursor:pointer;padding:10px;border-radius:12px;border:1px solid rgba(245,209,122,.55);color:#f5d17a;font-size:14px;font-weight:700;list-style:none}
-#vc-dv .dv-desc summary::-webkit-details-marker{display:none}
+#vc-dv .dv-desc{margin-top:12px;text-align:left;padding:12px;border-radius:18px;border:1px solid rgba(245,209,122,.35);background:rgba(245,209,122,.06)}
+#vc-dv .dv-desc h3{margin:0;text-align:center;font-size:15px;font-weight:700;color:#f5d17a}
+#vc-dv .dv-desc h3 small{display:block;margin-top:2px;font-size:13px;font-weight:600}
 #vc-dv .dv-desc div{white-space:pre-wrap;overflow-wrap:break-word;font-size:16px;line-height:1.85;color:var(--tl,#ECEEFB);padding:12px 2px 0;-webkit-user-select:text;user-select:text}
 `;
   // All descriptions are one file, fetched the first time a reader opens one, then kept for offline use.
@@ -679,7 +679,7 @@
   }
   function fillDesc(box) {
     const out = box.querySelector('div');
-    if (!box.open || box.dataset.done) return;
+    if (box.dataset.done) return;
     out.textContent = 'খুলছে…';
     loadDesc().then(all => {
       out.textContent = box.dataset.d.split(' ').map(k => all[k]).join('\n\n❖ ❖ ❖\n\n');
@@ -711,8 +711,7 @@
       const im = M[f.k];
       const fs = (typeof fastSub === 'function') ? fastSub(f, o, c) : '';
       body += '<div class="dv-hero">' + (im ? '<img class="dv-img" src="' + im + '" alt="" ' + IMG_ERR + '>' : '') +
-        '<div class="dv-name">' + (f.n[LG] || f.n.en) + '</div>' + (fs ? '<div class="dv-fast">' + fs + '</div>' : '') +
-        (f.d && LG !== 'hi' ? '<details class="dv-desc" data-d="' + f.d.join(' ') + '"><summary>📖 বিস্তারিত বিবরণ</summary><div></div></details>' : '') + '</div>';
+        '<div class="dv-name">' + (f.n[LG] || f.n.en) + '</div>' + (fs ? '<div class="dv-fast">' + fs + '</div>' : '') + '</div>';
     });
     if (o.ek) {
       const r = o.ek, start = r.fastDay.srD, w = r.win;
@@ -740,9 +739,12 @@
       '<div class="dv-top"><button class="dv-x" id="dv-x">✕ ' + D.close + '</button>' +
       '<div class="dv-date">' + head + '</div>' +
       '<button id="dv-p" aria-label="' + D.prev + '">‹</button><button id="dv-n" aria-label="' + D.next + '">›</button></div>' +
-      body + detailHTML(o, c);
+      body + detailHTML(o, c) +
+      // Descriptions sit under the tithi box, already open.
+      (LG === 'hi' ? '' : o.fests.filter(f => f.d).map(f => '<section class="dv-desc" data-d="' + f.d.join(' ') + '"><h3>📖 বিস্তারিত বিবরণ<small>' +
+        (f.n[LG] || f.n.en) + '</small></h3><div></div></section>').join(''));
     el.scrollTop = 0;
-    el.querySelectorAll('.dv-desc').forEach(box => box.addEventListener('toggle', () => fillDesc(box)));
+    el.querySelectorAll('.dv-desc').forEach(fillDesc);
     el.querySelector('#dv-x').addEventListener('click', vcCloseDay);
     el.querySelector('#dv-p').addEventListener('click', () => vcOpenDay(idx - 1));
     el.querySelector('#dv-n').addEventListener('click', () => vcOpenDay(idx + 1));

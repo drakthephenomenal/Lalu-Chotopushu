@@ -25069,6 +25069,15 @@ function _rvTopRows(list, backRow) {
       '.rv-pair img{width:48px!important;height:48px!important}' +
       '.rv-pair .st-name{font-size:15px;line-height:1.4}' +
       '.rv-pair .st-sub{display:none}' +
+      '.rv-pair>.st-card:not(:has(.st-req)) .st-sub{display:block;font-size:10.5px;line-height:1.5}' +
+      '.rv-tools:empty{min-height:0}' +
+      '.rv-pair>.rv-book img{width:auto!important;height:84px!important;align-self:center;border-radius:6px;cursor:pointer}' +
+      '.rv-book-text{margin-top:8px}' +
+      '.rv-pair>.rv-book .st-name{font-size:14px!important;line-height:1.4!important;margin:0 0 3px!important;white-space:normal!important;overflow:visible!important;text-align:center!important}' +
+      '.rv-pair>.rv-book .st-sub{display:block!important;font-size:10.5px!important;line-height:1.5!important;margin:0!important;white-space:normal!important;overflow:visible!important;text-align:center!important}' +
+      '.rv-pair>.rv-book .st-row{margin-top:auto!important;padding-top:10px}' +
+      '.rv-pair>.rv-book .rv-tools{margin-top:0;padding-top:6px;flex-wrap:nowrap}' +
+      '.rv-pair>.rv-book .rv-tools button{flex:1 1 0;min-width:0;height:34px!important;padding-left:3px!important;padding-right:3px!important;font-size:11px!important;font-weight:700;border:0!important;background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%)!important;color:#2a1a00!important}' +
       '.rv-pair .st-req{display:block!important;margin-top:2px!important;padding:0!important;background:none!important;box-shadow:none!important;color:rgba(255,226,130,.65)!important;font-size:10.5px!important;font-weight:500!important;line-height:1.5}' +
       '.rv-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin-top:auto;padding-top:10px;min-height:30px}' +
       '.rv-tools button,.rv-tools select{box-sizing:border-box;height:30px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;font-size:12px!important;line-height:1!important;border-radius:999px!important;border:1px solid rgba(255,215,0,.35)!important;background-color:rgba(255,215,0,.07)!important;box-shadow:none!important;color:#ffe9b0!important}' +
@@ -25084,7 +25093,8 @@ function _rvTopRows(list, backRow) {
       '.rv-caps .st-folder-tile-title{color:#2a1a00!important;-webkit-text-fill-color:#2a1a00!important;background:none!important;text-shadow:none!important;animation:none!important;font-weight:700}' +
       '.rv-caps .st-folder-tile-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.6}' +
       '.rv-caps .asp-sub,.rv-caps .st-folder-tile-count,.rv-caps .st-folder-tile-arrow{display:none!important}' +
-      '@media (max-width:499px){.rv-caps .st-folder-tile-icon{display:none!important}}';
+      '.rv-caps .st-folder-tile-icon{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#14100a}' +
+      '.rv-caps .st-folder-tile-icon img{width:24px;height:24px}';
     document.head.appendChild(css);
   }
   const row = (cls, selectors) => {
@@ -25097,11 +25107,11 @@ function _rvTopRows(list, backRow) {
   };
   const pair = row('rv-pair', ['.st-card[data-folder="hc"]', '.st-card[data-stids="rsn"]']);
   const caps = row('rv-caps', ['[data-tile="asp"]', '[data-tile="ved4"]']);
-  // Sevak Vani keeps its full-width card, right below the capsules.
-  const sevak = list.querySelector(':scope > .st-card[data-folder="sev"]');
-  backRow.after(...[pair, caps, sevak].filter(Boolean));
+  // Second pair below the capsules: Sevak Vani + Hit Harivansh's other writings.
+  const pair2 = row('rv-pair', ['.st-card[data-folder="sev"]', '.st-card[data-folder="hh"]']);
+  backRow.after(...[pair, caps, pair2].filter(Boolean));
   // Language and audio share one centred row (label hidden); Open gets the full width.
-  if (pair) pair.querySelectorAll(':scope > .st-card').forEach((card) => {
+  list.querySelectorAll(':scope > .rv-pair > .st-card').forEach((card) => {
     const head = card.firstElementChild, bar = card.querySelector('.st-row');
     if (!bar) return;
     const tools = document.createElement('div');
@@ -25119,6 +25129,49 @@ function _rvTopRows(list, backRow) {
     });
     card.insertBefore(tools, bar);
   });
+  // Bhagavatam + Gita side by side in one layout: cover, title, credits, extra editions, main button.
+  const cards = Array.from(list.querySelectorAll(':scope > .st-card'));
+  const byCover = (names) => cards.find((c) => names.some((n) => c.querySelector('img[src*="cover-' + n + '"]')));
+  const books = [byCover(['bhagavat-gp', 'mahapuran']), byCover(['sanjivani'])].filter(Boolean);
+  if (books.length === 2) {
+    const shelf = document.createElement('div');
+    shelf.className = 'rv-pair';
+    books.forEach((card) => {
+      const img = card.querySelector('img[src*="cover-"]');
+      const text = document.createElement('div'), tools = document.createElement('div'), bar = document.createElement('div');
+      text.className = 'rv-book-text';
+      tools.className = 'rv-tools';
+      bar.className = 'st-row';
+      card.querySelectorAll('.st-name, .st-sub').forEach((line) => text.appendChild(line));
+      // Bangla Bhagavatam: its existing button is the scanned PDF. Ebook and Digital PDF show "coming soon" until the files arrive.
+      if (img.getAttribute('src').indexOf('cover-bhagavat-gp') >= 0) {
+        const scan = card.querySelector('button.st-open-btn');
+        const soon = (label) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'st-open-btn';
+          b.textContent = label;
+          b.addEventListener('click', () => toast(label + ' শীঘ্রই আসছে 🙏'));
+          return b;
+        };
+        scan.textContent = 'Scanned PDF';
+        scan.before(soon('Ebook'), soon('Digital PDF'));
+      }
+      card.querySelectorAll('button.st-open-btn').forEach((b, i) => {
+        b.style.cssText = '';
+        if (!i) { bar.appendChild(b); return; }
+        b.classList.remove('st-open-btn');   // the two PDF editions share the row below Ebook
+        tools.appendChild(b);
+      });
+      card.classList.remove('sj-book', 'sj-wide');
+      card.classList.add('rv-book');
+      card.replaceChildren(...[img, text, bar, tools.childElementCount ? tools : null].filter(Boolean));
+      shelf.appendChild(card);
+    });
+    (pair2 || caps || pair || backRow).after(shelf);
+  }
+  // Kalangi icon in place of the lamp; the dark disc keeps the gold visible on the gold capsule.
+  if (caps) caps.querySelectorAll('.st-folder-tile-icon').forEach((i) => { i.innerHTML = '<img src="./tab-icons/kalangi.png" alt="">'; });
   if (!caps || !window.ResizeObserver) return;
   // Keep each capsule title on one line: shrink the text until it fits.
   const fit = () => caps.querySelectorAll('.st-folder-tile-title').forEach((t) => {

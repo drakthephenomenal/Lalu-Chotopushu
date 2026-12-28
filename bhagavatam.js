@@ -231,19 +231,19 @@
         x: e.clientX, y: e.clientY, time: e.timeStamp, far: 0, before: store.get(+box.dataset.n), depth: history_.length };
       cur.pen = lastPen;
       cur.wait = e.pointerType === 'touch' && !cur.s;     // eraser: a second finger may follow, to scroll
-      cur.touch = e.pointerType === 'touch';
+      cur.show = e.pointerType !== 'mouse';
       if (cur.s) { pressure(e); repaint(box, cur.s); } else if (!cur.wait) erase(e);
-      if (cur.touch) fingerRing(e.clientX, e.clientY, !cur.s);
+      if (cur.show) fingerRing(e.clientX, e.clientY, !cur.s, cur.s && cur.s.t);
     });
     body.addEventListener('pointermove', function (e) {
       if (!cur || e.pointerId !== cur.id) return;
       cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.x, e.clientY - cur.y));
-      if (cur.touch) fingerRing(e.clientX, e.clientY, !cur.s);
+      if (cur.show) fingerRing(e.clientX, e.clientY, !cur.s, cur.s && cur.s.t);
       if (!cur.s) {
         if (cur.wait && cur.far < 8) return;
         cur.wait = false;
         erase(e);
-        if (cur.touch) fingerRing(e.clientX, e.clientY, true);
+        if (cur.show) fingerRing(e.clientX, e.clientY, true);
         return;
       }
       pressure(e);
@@ -370,14 +370,14 @@
     var r = size || rubRadius();
     ringEl.style.cssText = 'left:' + (x - r) + 'px;top:' + (y - r) + 'px;width:' + 2 * r + 'px;height:' + 2 * r + 'px';
   }
-  // A finger on the page shows a small circle where it is writing; the pixel eraser keeps its chosen size.
-  function fingerRing(x, y, erasing) { ring(x, y, erasing && pixelMode() ? undefined : 18); }
+  // A finger or pencil on the page shows a small circle where it is writing; the pixel eraser keeps its chosen size.
+  function fingerRing(x, y, erasing, t) { ring(x, y, erasing ? (pixelMode() ? undefined : 18) : t === 'p' || t === 'u' ? 6 : 18); }   // small for pencil and underline
   function holdPress(button, tap, hold) {
     var timer = 0, held = false, x = 0, y = 0;
     function stop() { clearTimeout(timer); }
     button.addEventListener('pointerdown', function (e) {
       held = false; x = e.clientX; y = e.clientY; stop();
-      timer = setTimeout(function () { held = true; hold(); }, 800);
+      timer = setTimeout(function () { held = true; hold(); }, 500);
     });
     button.addEventListener('pointermove', function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 24) stop(); });   // a resting finger or pencil wobbles
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { button.addEventListener(n, stop); });

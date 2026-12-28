@@ -370,7 +370,7 @@
         if (touching() > 1) return twoFingers();               // two fingers scroll, and leave no mark
       }
       var use = e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
-      if (e.pointerType === 'touch') window.RjUI.fingerRing(e.clientX, e.clientY, use === 'e');
+      if (e.pointerType !== 'mouse') window.RjUI.fingerRing(e.clientX, e.clientY, use === 'e', use);
       if (use === 'e') {
         live = null;
         if (e.pointerType === 'touch') f.wait = true;       // rubs once it moves or lifts: a second finger may follow
@@ -393,10 +393,10 @@
         return;
       }
       var rubbing = f.wait || f.erase;
-      if (f.type === 'touch' && !rubbing) window.RjUI.fingerRing(e.clientX, e.clientY, false);
+      if (f.type !== 'mouse' && !rubbing) window.RjUI.fingerRing(e.clientX, e.clientY, false, tool);
       if (f.wait && Math.hypot(e.clientX - f.x, e.clientY - f.y0) > 8) { f.wait = false; f.erase = true; }
       if (f.erase) erase(e.clientX, e.clientY, f);
-      if (f.type === 'touch' && rubbing) window.RjUI.fingerRing(e.clientX, e.clientY, true);
+      if (f.type !== 'mouse' && rubbing) window.RjUI.fingerRing(e.clientX, e.clientY, true);
       if (f.erase || !live) return;
       if (live.id !== e.pointerId) return;
       if (live.t === 'p') {
@@ -413,7 +413,7 @@
       var f = fingers[e.pointerId];
       delete fingers[e.pointerId];
       if (f && f.wait && e.type === 'pointerup') { erase(e.clientX, e.clientY, f); f.erase = true; }   // a tap
-      if (f && f.type === 'touch') window.RjUI.ring();
+      if (f && f.type !== 'mouse') window.RjUI.ring();
       if (f && f.erase) {                               // one swipe of the pixel eraser is one undo step
         window.RjUI.ring();
         if (work) { var done = work; work = null; change(done); }
@@ -746,22 +746,48 @@
   window.Sanjeevani = {
     open: open,
     icon: function (size) { var i = icon(size); i.style.width = i.style.height = ''; i.width = i.height = size; return i; },
-    card: function (list, cover, pdfs) {   // cover: the same picture behaviour as the Bhagavata card
+    card: function (list, cover, pdfs) {   // compact: three title lines, a large book, three slim buttons
       var c = el('div', 'st-card');
-      var by = credit('st-sub');
-      by.style.cssText = 'font-weight:700;font-size:13px;color:rgba(255,226,130,.95)';
-      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী · গীতা প্রেস'), by);
-      cover(c, 'sanjivani-bn-hd', 'webp');
-      var row = el('div', 'st-row');
-      row.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end';
-      [['Ebook', open]].concat(pdfs || []).forEach(function (d) {
-        var col = el('div'), b = btn('st-open-btn', 'Open', function () { d[1](b); });
-        col.style.cssText = 'display:flex;flex-direction:column;gap:4px;text-align:center';
-        b.style.cssText = 'width:100%;margin:0';
-        b.setAttribute('aria-label', 'Open ' + d[0]);
-        add(col, el('div', 'st-sub', d[0]), b); add(row, col);
+      c.style.cssText = 'padding:10px 12px';
+      var title = el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা ( সাধক-সঞ্জীবনী )- গীতা প্রেস');
+      var by = el('div', 'st-sub', 'Commentary by স্বামী শ্রী রামসুখদাস জী মহারাজ');
+      var rec = el('div', 'st-sub', 'Recommended by ');
+      add(rec, el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ শ্রী'));
+      var lines = [[title, 16], [by, 13], [rec, 13]];
+      lines.forEach(function (l) {
+        l[0].style.cssText = 'white-space:nowrap;overflow:hidden;text-align:center;margin:0;padding:0;line-height:1.6;font-weight:700;font-size:' + l[1] + 'px' + (l[0] === title ? '' : ';color:rgba(255,226,130,.95)');
+        add(c, l[0]);
       });
-      add(c, row); add(list, c);
+      cover(c, 'sanjivani-bn-hd', 'webp');                  // same enlarge and zoom as the other book pictures
+      var img = c.querySelector('img'), row = el('div'), col = el('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px';
+      col.style.cssText = 'flex:1;min-width:0;max-width:170px;display:flex;flex-direction:column;gap:6px';
+      if (img) {
+        var head = img.parentNode;
+        img.style.height = '112px';
+        add(row, img);
+        lines.forEach(function (l) { c.insertBefore(l[0], head); });
+        head.remove();
+      }
+      [['Ebook', open]].concat(pdfs || []).forEach(function (d) {
+        var b = btn('st-open-btn', d[0], function () { d[1](b); });
+        b.style.cssText = 'width:100%;height:32px;margin:0;padding:0 10px;font-size:13.5px';
+        b.setAttribute('aria-label', 'Open ' + d[0]);
+        add(col, b);
+      });
+      add(row, col); add(c, row); add(list, c);
+      // Each line stays one line: the letters shrink only as much as a narrow phone needs.
+      function fit() {
+        if (!c.clientWidth) return;
+        lines.forEach(function (l) {
+          var e = l[0], size = l[1];
+          e.style.fontSize = size + 'px';
+          while (e.scrollWidth > e.clientWidth && size > 7) { size -= 0.25; e.style.fontSize = size + 'px'; }
+        });
+      }
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(c);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      fit();
     }
   };
 })();

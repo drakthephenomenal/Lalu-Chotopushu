@@ -24373,13 +24373,14 @@ function _stPickSave(id, val) {
   const all = _stPickAll(); all[id] = val;
   try { localStorage.setItem(_ST_PICK_KEY, JSON.stringify(all)); } catch (_e) {}
 }
+function _stCardVoice(cfg, k) { return !cfg.cardVoices || cfg.cardVoices.indexOf(k) >= 0; }
 function _stPickOptions(id) {
   const cfg = _AUDIO_STOTRAMS[id], out = [];
   if (id === "gpg") {
     out.push(["g:0", _GPG_NAMES[0] + " (Video)"], ["g:1", _GPG_NAMES[1] + " (Audio)"]);
   } else if (cfg && cfg.voices) {
     const lab = Object.assign({ default: "Original", ankit: "Ankit", shuvam: "Shuvam", harindu: "Harindu", alt: "Version 2" }, cfg.voiceLabels || {});
-    Object.keys(cfg.voices).forEach((k) => out.push(["v:" + k, lab[k] || k]));
+    Object.keys(cfg.voices).filter((k) => _stCardVoice(cfg, k)).forEach((k) => out.push(["v:" + k, lab[k] || k]));
   }
   const mine = _mmList(id);
   // A stotram with its own built-in audio always lists it as "Original" (so it can be picked again after adding your own links).
@@ -24527,8 +24528,8 @@ function _stPickSync(id, val) {
 function _stPickApplyVoice(id) {
   if (_stPickApplied) { _hcjVoice = "default"; _hcjVoiceUserOverridden = false; _stPickApplied = false; }
   const p = _stPickAll()[id], cfg = _AUDIO_STOTRAMS[id];
-  if (!p || p.indexOf("v:") !== 0 || !cfg || !cfg.voices || !cfg.voices[p.slice(2)]) return;
-  _hcjVoice = p.slice(2);
+  if (!p || p.indexOf("v:") !== 0 || !cfg || !cfg.voices || !cfg.voices[p.slice(2)] || !_stCardVoice(cfg, p.slice(2))) return;
+  _hcjVoice = _hcjVoicePref = p.slice(2);
   _hcjVoiceUserOverridden = true;
   _stPickApplied = true;
 }
@@ -24679,7 +24680,7 @@ function renderSt() {
       h.textContent = txt;
       list.appendChild(h);
     };
-    const addTile = (group) => {
+    const addTile = (group, into) => {
       const tile = document.createElement('div');
       tile.className = 'st-folder-tile';
       tile.dataset.sgroup = group.key;
@@ -24702,17 +24703,25 @@ function renderSt() {
         window._dnaTab = 'narad';
         renderSt();
       });
-      list.appendChild(tile);
+      (into || list).appendChild(tile);
       if (group.key === 'videos') {
         favvidNewCounts().then((c) => { if (tile.isConnected) favvidApplyFolderBadge(tile, c.total); }).catch(() => {});
       }
     };
     try { _hcjWarmSet([]); } catch (_e) {}
     try { _dnaWarmUp(list); _dnaWarmUp(list, DNA_PADMA_VIDEO_ID); _dnaWarmUp(list, SVA_VIDEO_ID); _dnaWarmUp(list, SVA_VIDEO_ID2); } catch (_e) {}
-    topGroups.forEach(addTile);
+    // Every folder on this page is a capsule in a two-column grid.
+    _stCapsCss();
+    const addCaps = (groupsIn) => {
+      const grid = document.createElement('div');
+      grid.className = 'st-caps-grid';
+      list.appendChild(grid);
+      groupsIn.forEach((g) => addTile(g, grid));
+    };
+    addCaps(topGroups);   // Darshan pair, then the two Aparadh pages
     addHead(_svHi ? '🪔 स्तोत्र' : '🪔 স্তোত্র');
     // "Add Your Stotram" now lives at the very bottom of the S&V page (below #stList in index.html).
-    stotramGroups.forEach(addTile);
+    addCaps(stotramGroups);
     return;
   }
 
@@ -24894,7 +24903,7 @@ function renderSt() {
           '</div>' +
           (_hcF ? _hcjLangPickerHtml() : '') +
         '</div>' +
-        '<div class="st-row" style="justify-content:flex-end"><button class="st-open-btn">' + (_fUi ? HCJ_UI[_hcF].open : (_hiF ? 'खोलें' : 'খুলুন')) + '</button></div>';
+        '<div class="st-row" style="justify-content:flex-end">' + (fd.folder === 'hc' ? _stPickHtml('hcj') : '') + '<button class="st-open-btn">' + (_fUi ? HCJ_UI[_hcF].open : (_hiF ? 'खोलें' : 'খুলুন')) + '</button></div>';
       fc.addEventListener('click', () => {
         window._stRvSub = fd.folder;
         window._stRvSubTitle = { bn: fd.bn, hi: fd.hi };
@@ -25054,6 +25063,22 @@ function renderSt() {
   if (activeKey === 'rv' && !window._stRvSub) _rvTopRows(list, backRow);
 }
 
+function _stCapsCss() {
+  if (document.getElementById('st-caps-css')) return;
+  const el = document.createElement('style');
+  el.id = 'st-caps-css';
+  el.textContent =
+    '.st-caps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}' +
+    '.st-caps-grid>.st-folder-tile{position:relative;justify-content:center;margin:0;gap:4px;min-height:54px;padding:8px 46px;border:0;border-radius:30px;background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%)}' +
+    '.st-caps-grid .st-folder-tile-icon,.st-caps-grid .st-folder-tile-icon-img{position:absolute;left:8px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#14100a;display:flex;align-items:center;justify-content:center;font-size:18px}' +
+    '.st-caps-grid img.st-folder-tile-icon-img{display:block;padding:4px;object-fit:contain;filter:none}' +
+    '.st-caps-grid .st-folder-tile-title{flex:0 1 auto;min-width:0;text-align:center;color:#2a1a00;font-size:13px;line-height:1.35;overflow-wrap:anywhere}' +
+    '.st-caps-grid .st-folder-tile-count,.st-caps-grid .st-folder-tile-arrow{display:none}' +
+    // Phones: less space on the right so long names stay readable.
+    '@media (max-width:600px){.st-caps-grid>.st-folder-tile{padding:8px 10px 8px 42px}.st-caps-grid .st-folder-tile-icon,.st-caps-grid .st-folder-tile-icon-img{left:5px}.st-caps-grid .st-folder-tile-title{font-size:12px}}';
+  document.head.appendChild(el);
+}
+
 // Radha Vallabh top level: Sudha Nidhi + Chaurasi side by side above the Gita /
 // Bhagavatam cards, with the 4 Ved + Ashtayam Seva capsules (one line) just below.
 function _rvTopRows(list, backRow) {
@@ -25082,7 +25107,7 @@ function _rvTopRows(list, backRow) {
       '.rv-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin-top:auto;padding-top:10px;min-height:30px}' +
       '.rv-tools button,.rv-tools select{box-sizing:border-box;height:30px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;font-size:12px!important;line-height:1!important;border-radius:999px!important;border:1px solid rgba(255,215,0,.35)!important;background-color:rgba(255,215,0,.07)!important;box-shadow:none!important;color:#ffe9b0!important}' +
       '.rv-tools select{padding-left:8px!important;padding-right:2px!important;max-width:64px}' +
-      '.rv-tools .st-pick-wrap{width:98px;margin:0!important}' +
+      '.rv-tools .st-pick-wrap{width:190px;max-width:100%;margin:0!important}' +
       '.rv-tools .st-pick{width:100%;padding-left:26px!important;padding-right:24px!important}' +
       '.rv-tools .st-pick-wrap::after{display:none}' +
       '.rv-tools .st-pick-n{right:6px}' +
@@ -25091,7 +25116,7 @@ function _rvTopRows(list, backRow) {
       '.rv-pair .st-open-btn{width:100%;height:34px;min-height:0!important;margin:0!important;padding:0!important;border-radius:999px!important;font-size:13px!important;box-shadow:none!important}' +
       '.rv-caps>.st-folder-tile{margin:0!important;padding:6px 8px!important;border-radius:999px!important;border:0!important;background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%)!important;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}' +
       '.rv-caps .st-folder-tile-title{color:#2a1a00!important;-webkit-text-fill-color:#2a1a00!important;background:none!important;text-shadow:none!important;animation:none!important;font-weight:700}' +
-      '.rv-caps .st-folder-tile-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.6}' +
+      '.rv-caps .st-folder-tile-title{flex:0 1 auto;min-width:0;text-align:center;font-size:13px;line-height:1.35}' +
       '.rv-caps .asp-sub,.rv-caps .st-folder-tile-count,.rv-caps .st-folder-tile-arrow{display:none!important}' +
       '.rv-caps .st-folder-tile-icon{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#14100a}' +
       '.rv-caps .st-folder-tile-icon img{width:24px;height:24px}';
@@ -25172,15 +25197,6 @@ function _rvTopRows(list, backRow) {
   }
   // Kalangi icon in place of the lamp; the dark disc keeps the gold visible on the gold capsule.
   if (caps) caps.querySelectorAll('.st-folder-tile-icon').forEach((i) => { i.innerHTML = '<img src="./tab-icons/kalangi.png" alt="">'; });
-  if (!caps || !window.ResizeObserver) return;
-  // Keep each capsule title on one line: shrink the text until it fits.
-  const fit = () => caps.querySelectorAll('.st-folder-tile-title').forEach((t) => {
-    let size = 15;
-    t.style.fontSize = size + 'px';
-    while (size > 9 && t.scrollWidth > t.clientWidth) t.style.fontSize = (size -= 0.5) + 'px';
-  });
-  new ResizeObserver(fit).observe(caps);
-  if (document.fonts) document.fonts.ready.then(fit);
 }
 
 // ─────────────────────────────────────────────────────────
@@ -34294,7 +34310,11 @@ var _AUDIO_STOTRAMS = {
     prefix: "hcj",
     voices: { default: "hcj", ankit: "hcj_ankit", shuvam: "hcj_shuvam", maharaj: "hcj" },
     // Maharaj Ji version: audio/Hit caturashi ji/SHCJ<n>.mp3 (same folder + file names as supplied; n = pad number).
-    voiceLabels: { maharaj: "Maharaj Ji" },
+    voiceLabels: { default: "Bhajan Marg", maharaj: "Maharaj Ji" },
+    // Versions offered on the stotram box. Others are offered only in the player.
+    cardVoices: ["default", "ankit", "maharaj"],
+    // Partial recordings: the player offers them only on these pads (add ranges as clips arrive).
+    voiceVerses: { ankit: [[1, 40]], shuvam: [[35, 35], [52, 52]] },
     voicePaths: {
       maharaj: function (n) { return "audio/Hit caturashi ji/SHCJ" + n + ".mp3"; }
     },
@@ -34426,7 +34446,9 @@ var _AUDIO_STOTRAMS = {
     voices: { default: "rsn", alt: "rsn_alt", maharaj: "rsn" },
     // Maharaj Ji version: audio/SMRSNJ/SMRSNJ_<n>.mp3 (n = 0 preamble, 1..270 shloks). It has no closing
     // clip, so the closing verse falls through to the normal rsn_c.mp3.
-    voiceLabels: { maharaj: "Maharaj Ji" },
+    voiceLabels: { default: "Atul-Shravan Mishra", maharaj: "Maharaj Ji" },
+    cardVoices: ["default", "maharaj"],
+    voiceVerses: { alt: [[12, 14], [17, 17]] },
     voicePaths: {
       maharaj: function (n, isClosing) { return isClosing ? "" : "audio/SMRSNJ/SMRSNJ_" + n + ".mp3"; }
     },
@@ -34688,6 +34710,8 @@ var _hcjVoice = "default"; // currently selected voice key for stotrams that sup
 // session — once set, per-verse defaults (defaultVoiceByVerse) stop
 // auto-switching the voice out from under their choice.
 var _hcjVoiceUserOverridden = false;
+// The voice the user chose; restored on pads that have it after passing pads that don't.
+var _hcjVoicePref = "default";
 
 // Resolve which voices map (if any) applies to a given displayed verse
 // number — a per-verse override (voicesByVerse) takes priority over the
@@ -34699,8 +34723,14 @@ function _hcjVoicesFor(cfg, verseNum) {
     var _entry = _key && cfg.tracks && cfg.tracks[_key];
     return (_entry && typeof _entry === "object") ? _entry : null;
   }
-  if (cfg.voicesByVerse && cfg.voicesByVerse[verseNum]) return cfg.voicesByVerse[verseNum];
-  return cfg.voices || null;
+  var all = (cfg.voicesByVerse && cfg.voicesByVerse[verseNum]) || cfg.voices || null;
+  if (!all || !cfg.voiceVerses) return all;
+  var out = {};
+  Object.keys(all).forEach(function (k) {
+    var r = cfg.voiceVerses[k];
+    if (!r || r.some(function (x) { return verseNum >= x[0] && verseNum <= x[1]; })) out[k] = all[k];
+  });
+  return out;
 }
 
 // True if verse array-index i has audio at all — false outside a
@@ -34829,7 +34859,8 @@ function _hcjSetVoice(v, isUserAction) {
   if (isUserAction) {
     _hcjVoiceUserOverridden = true; _hcjVoiceAutoOffline = false;
     const _c = _AUDIO_STOTRAMS[_currentStotramId];
-    if (_c && _c.voices && _c.voices[v]) { _stPickSave(_currentStotramId, "v:" + v); _stPickSync(_currentStotramId, "v:" + v); }
+    _hcjVoicePref = v;
+    if (_c && _c.voices && _c.voices[v] && _stCardVoice(_c, v)) { _stPickSave(_currentStotramId, "v:" + v); _stPickSync(_currentStotramId, "v:" + v); }
   }
   if (_hcjVoice === v) return;
   _hcjVoice = v;
@@ -34856,7 +34887,10 @@ function _hcjApplyDefaultVoiceForVerse(idx) {
     return;
   }
   if (!voicesHere[_hcjVoice]) _hcjVoice = "default";
-  if (_hcjVoiceUserOverridden) return;
+  if (_hcjVoiceUserOverridden) {
+    if (voicesHere[_hcjVoicePref]) _hcjVoice = _hcjVoicePref;
+    return;
+  }
   var wanted = (cfg.defaultVoiceByVerse && cfg.defaultVoiceByVerse[verseNum]) || "default";
   if (voicesHere[wanted] && _hcjVoice !== wanted) _hcjVoice = wanted;
 }

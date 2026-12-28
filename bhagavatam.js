@@ -188,7 +188,25 @@
     }
     function repaint(box, extra) { var cv = box.querySelector('.bh-ink'); if (cv) paint(cv, store.get(+box.dataset.n).concat(extra ? [extra] : [])); }
     function change(n, next) { history_.redo.length = 0; history_.push([n, store.get(n)]); store.set(n, next); }
+    function rub(e) {                                  // pixel eraser: cut what the circle covers
+      var n = +cur.box.dataset.n, p = at(e, cur.box), width = cur.box.getBoundingClientRect().width;
+      var r = rubRadius() / width, from = cur.last || p;
+      cur.last = p; ring(e.clientX, e.clientY);
+      if (!cur.work) cur.work = store.get(n);
+      trail(from[0], from[1], p[0], p[1], r / 2).forEach(function (c) {
+        var next = [], changed = false;
+        cur.work.forEach(function (s) {
+          var parts = cutLine(s.p, c[0], c[1], r + (s.t === 'h' ? 0.012 : 0.002));
+          if (!parts) return next.push(s);
+          changed = true;
+          parts.forEach(function (q) { next.push(Object.assign({}, s, { p: q.map(function (v) { return +v.toFixed(4); }) })); });
+        });
+        if (changed) { cur.work = next; cur.dirty = true; }
+      });
+      var cv = cur.box.querySelector('.bh-ink'); if (cv) paint(cv, cur.work);
+    }
     function erase(e) {
+      if (pixelMode()) return rub(e);
       var n = +cur.box.dataset.n, p = at(e, cur.box), old = store.get(n);
       var next = old.filter(function (s) { return !near(s, p[0], p[1]); });
       if (next.length !== old.length) { change(n, next); repaint(cur.box); }
@@ -202,6 +220,7 @@
     body.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // pen button must not open a menu
     body.addEventListener('pointerdown', function (e) {
       lastPen = e.pointerType === 'pen';
+      hidePanel();
       if (lastPen) { penSeen = true; if (body.showFinger) body.showFinger(); }
       var box = e.target.closest('.bh-page');
       if (!tool || !box || cur || pinch || (e.pointerType === 'touch' && !fingerDraws()) || (e.pointerType === 'mouse' && e.button)) return;
@@ -226,7 +245,7 @@
     });
     function end(e) {
       if (!cur || e.pointerId !== cur.id) return;
-      var done = cur; cur = null;
+      var done = cur; cur = null; ring();
       // Two quick pencil taps in one spot switch between eraser and the last drawing tool.
       if (e.type === 'pointerup' && e.pointerType === 'pen' && !(e.button === 2 || e.button === 5) && done.far < 14 && e.timeStamp - done.time < 320) {
         if (tap && tap.box === done.box && done.time - tap.time < 550 && Math.hypot(done.x - tap.x, done.y - tap.y) < 36) {
@@ -237,6 +256,7 @@
         }
         tap = done;
       } else tap = null;
+      if (done.dirty) change(+done.box.dataset.n, done.work);
       if (done.s && e.type === 'pointerup') change(+done.box.dataset.n, store.get(+done.box.dataset.n).concat([done.s]));
       repaint(done.box);
     }
@@ -254,7 +274,7 @@
     body.addEventListener('touchstart', function (e) {
       if (e.touches.length === 2) {
         e.preventDefault();
-        if (cur) { var b = cur.box; cur = null; repaint(b); }
+        if (cur) { var b = cur.box; cur = null; ring(); repaint(b); }
         pinch = { d: span(e.touches), z: zoom, x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
         return;
       }
@@ -290,6 +310,85 @@
     return '<svg viewBox="0 0 30 70" width="30" height="70" aria-hidden="true">' + tip + '</svg>';
   }
   var BARREL = '<path d="M7 34H23V70H7Z" fill="#2b2b2e" stroke="#6a6a70"/>';
+  // Two erasers, as on the iPad. Object removes a whole mark; Pixel rubs out only what it touches.
+  var RUB = [6, 10, 15, 22, 32];                       // pixel eraser radius on screen
+  var eraser = { mode: 'object', size: 2 };
+  try { var kept = JSON.parse(localStorage.getItem('rj-eraser')); if (kept && RUB[kept.size]) eraser = kept; } catch (e) {}
+  function pixelMode() { return eraser.mode === 'pixel'; }
+  function rubRadius() { return RUB[eraser.size]; }
+  // Removes the part of a line (flat list x,y,x,y…) inside a circle. Gives back the pieces left, or null if untouched.
+  function cutLine(p, cx, cy, r) {
+    var pieces = [], run = [], hit = false;
+    function end() { if (run.length >= 4) pieces.push(run); run = []; }
+    function inside(x, y) { return Math.hypot(x - cx, y - cy) < r; }
+    if (p.length === 2) return inside(p[0], p[1]) ? [] : null;
+    for (var i = 0; i + 3 < p.length; i += 2) {
+      var ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay;
+      var A = dx * dx + dy * dy, B = 2 * (dx * (ax - cx) + dy * (ay - cy)), C = (ax - cx) * (ax - cx) + (ay - cy) * (ay - cy) - r * r;
+      var D = B * B - 4 * A * C, from = 1, to = 0;
+      if (A && D > 0) { from = Math.max(0, (-B - Math.sqrt(D)) / (2 * A)); to = Math.min(1, (-B + Math.sqrt(D)) / (2 * A)); }
+      else if (!A && C < 0) { from = 0; to = 1; }
+      if (from >= to) {                                 // this stretch is clear
+        if (!run.length) run.push(ax, ay);
+        run.push(ax + dx, ay + dy);
+        continue;
+      }
+      hit = true;
+      if (from > 0.001) { if (!run.length) run.push(ax, ay); run.push(ax + dx * from, ay + dy * from); }
+      end();
+      if (to < 0.999) run.push(ax + dx * to, ay + dy * to, ax + dx, ay + dy);
+    }
+    end();
+    return hit ? pieces : null;
+  }
+  // Points between two eraser positions, so a quick swipe leaves no gaps.
+  function trail(ax, ay, bx, by, step) {
+    var n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step)), out = [];
+    for (var i = 1; i <= n; i++) out.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]);
+    return out;
+  }
+  var ringEl = null;                                    // shows where the pixel eraser is rubbing
+  function ring(x, y) {
+    if (x === undefined) { if (ringEl) ringEl.remove(); ringEl = null; return; }
+    if (!ringEl) { ringEl = el('div', 'rj-ring'); document.body.appendChild(ringEl); }
+    var r = rubRadius();
+    ringEl.style.cssText = 'left:' + (x - r) + 'px;top:' + (y - r) + 'px;width:' + 2 * r + 'px;height:' + 2 * r + 'px';
+  }
+  function hidePanel() { var p = document.querySelector('.rj-er'); if (p) p.remove(); return !!p; }
+  // The chooser: Pixel / Object, and five sizes for Pixel. It opens beside the eraser button.
+  function eraserPanel(bar, button) {
+    hidePanel();
+    var panel = el('div', 'rj-er'), tabs = el('div', 'rj-er-tabs'), sizes = el('div', 'rj-er-sizes');
+    function keep() { try { localStorage.setItem('rj-eraser', JSON.stringify(eraser)); } catch (e) {} }
+    function show() {
+      [].forEach.call(tabs.children, function (b) { var on = b.dataset.m === eraser.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      [].forEach.call(sizes.children, function (b, i) { b.classList.toggle('on', i === eraser.size); b.setAttribute('aria-pressed', i === eraser.size); });
+      sizes.hidden = !pixelMode();
+    }
+    [['pixel', 'Pixel Eraser'], ['object', 'Object Eraser']].forEach(function (d) {
+      var b = btn('', d[1], function () { eraser.mode = d[0]; keep(); show(); place(); });
+      b.dataset.m = d[0]; tabs.appendChild(b);
+    });
+    RUB.forEach(function (r, i) {
+      var b = btn('', '', function () { eraser.size = i; keep(); show(); });
+      var dot = el('i'); dot.style.width = dot.style.height = 12 + i * 5.5 + 'px';
+      b.appendChild(dot); b.setAttribute('aria-label', 'Eraser size ' + (i + 1)); sizes.appendChild(b);
+    });
+    panel.appendChild(tabs); panel.appendChild(sizes);
+    bar.parentElement.appendChild(panel);
+    function place() {                                  // on the page side of the tool bar
+      var b = bar.getBoundingClientRect(), a = button.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight;
+      var x = a.left + a.width / 2 - w / 2, y = b.bottom + 8;
+      if (bar.classList.contains('rj-at-bottom')) y = b.top - h - 8;
+      if (bar.classList.contains('rj-at-left')) { x = b.right + 8; y = a.top + a.height / 2 - h / 2; }
+      if (bar.classList.contains('rj-at-right')) { x = b.left - w - 8; y = a.top + a.height / 2 - h / 2; }
+      panel.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+      panel.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+    }
+    show(); place();
+    bar.addEventListener('pointermove', function (e) { if (e.buttons) hidePanel(); });   // the bar is being moved
+  }
+
   // Flat pink rubber on a black holder, as in the iPad's markup tools.
   function eraserIcon(w, h, view) { return '<svg viewBox="' + view + '" width="' + w + '" height="' + h + '" aria-hidden="true"><path d="M7 21V6q0-3 3-3h10q3 0 3 3v15Z" fill="#eaa3a0"/><path d="M19 3.1q4 .2 4 3V21h-4Z" fill="#cf8784"/><rect x="7" y="21" width="16" height="35" fill="#1d1d1f" stroke="#66666a" stroke-width=".8"/><rect x="10.5" y="22" width="3" height="34" fill="#48484c"/></svg>'; }
   var ICONS = {
@@ -349,7 +448,11 @@
     });
     var rack = el('div', 'bh-rack'); bar.appendChild(rack);
     var tools = [['', 'Scroll'], ['p', 'Write'], ['u', 'Underline'], ['h', 'Highlight'], ['e', 'Erase']].map(function (d, i) {
-      var b = btn('bh-tool', '', function () { body.pick(d[0]); });
+      var b = btn('bh-tool', '', function () {
+        var open = hidePanel();
+        body.pick(d[0]);
+        if (d[0] === 'e' && !open) eraserPanel(bar, b);       // tap the eraser to choose; tap again to close
+      });
       var pic = el('span', 'bh-pic');
       if (d[0]) pic.innerHTML = ICONS[d[0]]; else pic.appendChild(el('span', 'bh-hand', '✋'));
       b.appendChild(el('span', 'bh-label', names[i + 2])); b.appendChild(pic);
@@ -384,6 +487,7 @@
     hide.setAttribute('aria-label', 'Hide tools');
     bar.appendChild(hide); bar.appendChild(fab);
     function setMin(on) {
+      hidePanel();
       if (on) {
         fab.innerHTML = tools.find(function (b) { return b.dataset.tool === tool; }).querySelector('.bh-pic').innerHTML;
         fab.style.color = color;
@@ -970,10 +1074,17 @@
       ro.observe(bar); ro.observe(box); ro.observe(page);
     }
   }
-  window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools, eraserIcon: eraserIcon, arrow: arrow };
+  window.RjUI = { bookmarkIcon: bookmarkIcon, floatTools: floatTools, eraserIcon: eraserIcon, arrow: arrow,
+    pixelMode: pixelMode, rubRadius: rubRadius, cutLine: cutLine, trail: trail, ring: ring, eraserPanel: eraserPanel, hidePanel: hidePanel };
 
   var shared = document.createElement('style');
   shared.textContent = [
+    '.rj-er{position:fixed;z-index:8;box-sizing:border-box;width:320px;max-width:calc(100% - 16px);padding:10px;border-radius:24px;background:#242426;box-shadow:0 8px 28px rgba(0,0,0,.5);-webkit-user-select:none;user-select:none}',
+    '.rj-er button{border:0;padding:0;font:inherit;cursor:pointer;background:none!important;color:#fff!important}',
+    '.rj-er-tabs{display:flex;padding:3px;border-radius:999px;background:#3a3a3c}.rj-er-tabs button{flex:1;height:36px;border-radius:999px;font-size:14px;font-weight:700}.rj-er-tabs button.on{background:#636366!important}',
+    '.rj-er-sizes{display:flex;justify-content:space-between;padding-top:10px}.rj-er-sizes[hidden]{display:none}.rj-er-sizes button{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center}',
+    '.rj-er-sizes i{display:block;box-sizing:border-box;border-radius:50%;border:2.5px solid #77777c}.rj-er-sizes button.on{background:#fff!important}.rj-er-sizes button.on i{border-color:#111}',
+    '.rj-ring{position:fixed;z-index:10001;box-sizing:border-box;border-radius:50%;border:1.5px solid #555;background:rgba(160,160,160,.25);pointer-events:none}',
     '.bh-head .rj-bm,#sj .rj-bm{min-width:56px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:#3a3a3c;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}',
     '.rj-bm.on .rj-ribbon{fill:currentColor}.bh-head button.rj-bm.on{background:#3a3a3c}.rj-row .rj-ribbon{width:18px;height:18px;vertical-align:-3px;margin-right:8px}',
     '.rj-grip{cursor:grab;touch-action:none;position:relative;flex:none}',

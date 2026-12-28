@@ -213,7 +213,7 @@
 
   // Attaches the tools to one reading page. Returns the toolbar.
   function marker(content, body, key, title) {
-    var undo = [], redo = [], live = null, fingers = {}, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    var undo = [], redo = [], live = null, work = null, fingers = {}, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'sj-ink');
     function texts() {
       var w = document.createTreeWalker(content, NodeFilter.SHOW_TEXT), out = [], n, at = 0;
@@ -247,7 +247,7 @@
     function paint() {
       content.querySelectorAll('.sj-mk').forEach(function (m) { while (m.firstChild) m.parentNode.insertBefore(m.firstChild, m); m.remove(); });
       content.normalize();
-      var list = strokes(key).concat(live ? [live] : []);
+      var list = (work || strokes(key)).concat(live ? [live] : []);
       list.forEach(function (s, n) {
         if (s.t === 'p') return;
         texts().forEach(function (t) {
@@ -276,7 +276,66 @@
     }
     function change(next) { undo.push(strokes(key)); redo.length = 0; save('n:' + key, next); paint(); }
     function step(from, to) { if (!from.length) return; to.push(strokes(key)); save('n:' + key, from.pop()); paint(); }
-    function erase(x, y) {
+    // Pixel eraser: pencil lines lose what the circle covers; highlights and underlines lose those letters.
+    function joined(text, i) {                      // is i inside a Bangla letter cluster?
+      return i > 0 && i < text.length && (/[\u0981-\u0983\u09bc\u09be-\u09d7\u200c\u200d]/.test(text[i]) || /[\u09cd\u200d]/.test(text[i - 1]));
+    }
+    function rubbedLetters(x, y, r) {
+      var index = texts(), gone = [], range = document.createRange();
+      function touches(q) { return q.width && Math.hypot(x - Math.max(q.left, Math.min(x, q.right)), y - Math.max(q.top, Math.min(y, q.bottom))) < r * 0.8; }
+      content.querySelectorAll('.sj-mk').forEach(function (m) {
+        if (![].some.call(m.getClientRects(), touches)) return;
+        var walk = document.createTreeWalker(m, NodeFilter.SHOW_TEXT), n;
+        while ((n = walk.nextNode())) {
+          var t = index.find(function (t) { return t.n === n; });
+          if (!t) continue;
+          for (var i = 0; i < n.length; i++) {
+            range.setStart(n, i); range.setEnd(n, i + 1);
+            if (![].some.call(range.getClientRects(), touches)) continue;
+            var a = i, b = i + 1;
+            while (joined(n.data, a)) a--;
+            while (joined(n.data, b)) b++;
+            gone.push([t.a + a, t.a + b]);
+          }
+        }
+      });
+      return gone;
+    }
+    function rub(x, y, f) {
+      var UI = window.RjUI, r = UI.rubRadius(), from = f.px === undefined ? [x, y] : [f.px, f.py];
+      f.px = x; f.py = y; UI.ring(x, y);
+      UI.trail(from[0], from[1], x, y, r / 2).forEach(function (c) {
+        var list = work || strokes(key), changed = false, next = [], u = em();
+        var gone = rubbedLetters(c[0], c[1], r);
+        list.forEach(function (s) {
+          if (s.t === 'p') {
+            var pts = screenPoints(s), box = anchorBox(s.a);
+            var parts = pts.length && UI.cutLine([].concat.apply([], pts), c[0], c[1], r);
+            if (!parts) return next.push(s);
+            changed = true;
+            parts.forEach(function (q) {
+              next.push({ t: 'p', c: s.c, a: s.a, p: q.map(function (v, i) { return +((v - (i % 2 ? box.top : box.left)) / u).toFixed(2); }) });
+            });
+            return;
+          }
+          var spans = [[s.a, s.b]];
+          gone.forEach(function (g) {
+            var left = [];
+            spans.forEach(function (q) {
+              if (g[1] <= q[0] || g[0] >= q[1]) return left.push(q);
+              changed = true;
+              if (g[0] > q[0]) left.push([q[0], g[0]]);
+              if (g[1] < q[1]) left.push([g[1], q[1]]);
+            });
+            spans = left;
+          });
+          spans.forEach(function (q) { next.push({ t: s.t, c: s.c, a: q[0], b: q[1] }); });
+        });
+        if (changed) { work = next; paint(); }
+      });
+    }
+    function erase(x, y, f) {
+      if (window.RjUI.pixelMode()) return rub(x, y, f);
       var list = strokes(key), at = offsetAt(x, y);
       var under = document.elementFromPoint(x, y), on = under && under.closest('.sj-mk');
       var next = list.filter(function (s, n) {
@@ -291,6 +350,7 @@
     }
 
     content.addEventListener('pointerdown', function (e) {
+      window.RjUI.hidePanel();
       if (e.pointerType === 'pen') { penSeen = true; showFinger(); }
       if (!tool || e.target.closest('button,summary') || (e.pointerType === 'mouse' && e.button)) return;
       fingers[e.pointerId] = { y: e.clientY, type: e.pointerType };
@@ -298,7 +358,7 @@
       // Two fingers scroll. With ☝️ off, one finger scrolls too (palm rest is safe).
       if (Object.keys(fingers).length > 1 || (e.pointerType === 'touch' && !fingerDraws())) { if (live) { live = null; paint(); } return; }
       var use = e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5) ? 'e' : tool;
-      if (use === 'e') { live = null; fingers[e.pointerId].erase = true; erase(e.clientX, e.clientY); return; }
+      if (use === 'e') { live = null; fingers[e.pointerId].erase = true; erase(e.clientX, e.clientY, fingers[e.pointerId]); return; }
       var a = offsetAt(e.clientX, e.clientY);
       if (use === 'p') {
         var box = anchorBox(a), u = em();
@@ -310,7 +370,7 @@
       var f = fingers[e.pointerId];
       if (!f) return;
       var dy = e.clientY - f.y; f.y = e.clientY;
-      if (f.erase) return erase(e.clientX, e.clientY);
+      if (f.erase) return erase(e.clientX, e.clientY, f);
       if (!live) { body.scrollTop -= dy / Math.max(1, Object.keys(fingers).length); return; }
       if (live.id !== e.pointerId) return;
       if (live.t === 'p') {
@@ -324,7 +384,12 @@
       paint();
     });
     function end(e) {
+      var f = fingers[e.pointerId];
       delete fingers[e.pointerId];
+      if (f && f.erase) {                               // one swipe of the pixel eraser is one undo step
+        window.RjUI.ring();
+        if (work) { var done = work; work = null; change(done); }
+      }
       if (!live || live.id !== e.pointerId) return;
       var s = live; live = null;
       if (e.type !== 'pointerup' || (s.t !== 'p' && s.b <= s.a)) return paint();
@@ -336,7 +401,11 @@
 
     var bar = el('div', 'sj-tools'), row = el('div', 'sj-toolrow'), dots = el('div', 'sj-toolrow');
     var buttons = [['', '✋', 'সরান'], ['h', '🖍️', 'হাইলাইট'], ['u', 'U̲', 'দাগ'], ['p', '✏️', 'পেন্সিল'], ['e', '', 'মুছুন']].map(function (d) {
-      var b = btn('sj-tool', '', function () { pick(d[0]); });
+      var b = btn('sj-tool', '', function () {
+        var open = window.RjUI.hidePanel();
+        pick(d[0]);
+        if (d[0] === 'e' && !open) window.RjUI.eraserPanel(bar, b);     // tap the eraser to choose
+      });
       var pic = el('i', '', d[1]);
       if (d[0] === 'e') pic.innerHTML = window.RjUI.eraserIcon(17, 26, '5 1 20 31');
       add(b, pic, el('span', '', d[2])); b.dataset.tool = d[0]; add(row, b); return b;
@@ -356,6 +425,7 @@
     showFinger();
     function pick(name) {
       tool = name;
+      window.RjUI.hidePanel();
       buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.tool === name); b.setAttribute('aria-pressed', b.dataset.tool === name); });
       body.classList.toggle('marking', !!name); dots.hidden = !name || name === 'e';
     }
@@ -647,8 +717,7 @@
       var c = el('div', 'st-card');
       var by = credit('st-sub');
       by.style.cssText = 'font-weight:700;font-size:13px;color:rgba(255,226,130,.95)';
-      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), by);
-      add(by, el('div', '', 'Published by Gita Press'));
+      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী · গীতা প্রেস'), by);
       cover(c, 'sanjivani-bn-hd', 'webp');
       var row = el('div', 'st-row');
       row.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end';

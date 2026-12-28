@@ -199,6 +199,123 @@
     { k: 'prabhupada_app', f: 'noon', follow: 'janma', n: { en: 'Srila Prabhupada Appearance', hi: 'श्रील प्रभुपाद आविर्भाव', bn: 'শ্রীল প্রভুপাদের আবির্ভাব' } }
   ];
 
+  // Which description file(s) belong to the festivals above (texts live in vaishnava-events-bn.json).
+  const DESC = {"bhaktivinoda_app":["bhaktivinoda_thakura"],"bhaktivinoda_dis":["bhaktivinoda_thakura"],"gaurakisora_dis":["54gaura_kisora_dasa_babaji_dis"],"ramanavami":["10rama"],"akshaya":["4akshaya_tritiya","40candana_yatra"],"nrisimha":["4nrisimha"],"panihati":["10panihati_cida_dahi_utsava"],"snana":["11snana_yatra"],"ratha":["14rathayatra"],"guru":["14guru_vyasa_purnima"],"jhulan1":["15radha_govinda_jhulana_yatra_begins"],"jhulan2":["16jhulana_yatra_ends","2balarama"],"janma":["7krishna"],"nanda":["19nandotsava"],"radha":["5radharani"],"vamana":["8vamana"],"vijaya":["21ramacandra_vijayotsava"],"sharad":["6krishna_saradiya"],"dipavali":["29dipa_dana_dipavali"],"govardhan":["13govardhana"],"gopashtami":["24gopastami_gosthastami"],"pusya":["13krishna_pusya_abhiseka"],"vasanta":["35vasanta_pancami_gaura_madhava"],"advaita":["6advaita"],"varaha":["9varaha"],"nityananda":["3nityananda"],"shivaratri":["37siva_ratri"],"gaura":["1gaurapurnima"],"hera":["42hera_panchami"],"returnratha":["43ratha_yatra_return"],"madhva":["madhvacarya"],"radhakunda":["27appearance_of_radha_kunda_snana_dana","28bahulastami"],"prabhupada_dis":["12prabhupada_dis"],"kartika_purnima":["12krishna_rasayatra"],"narahari":["60narahari_sarakara_thakura_dis"],"bsst_dis":["bhaktisiddhanta_sarasvati_thakura"],"bsst_app":["bhaktisiddhanta_sarasvati_thakura"],"gadadhara_app":["gadadhara_pandita"],"gadadhara_dis":["gadadhara_pandita"],"prabhupada_app":["11prabhupada_app"]};
+  FEST.forEach(f => { f.d = DESC[f.k]; });
+
+  // Further Gaudiya observances. Dates follow the published "Standard Events List" (tithi, paksha, Gaudiya masa).
+  FEST.push(
+    { k: 'x0', follow: 'gaura', d: ['3jagannatha_misra_festival'], s: 'জগন্নাথ মিশ্রের উৎসব', n: { en: "Jagannatha Misra Festival", bn: 'জগন্নাথ মিশ্রের উৎসব' } },
+    { k: 'x1', m: 0, o: 11, w: 'sr', d: ['2damanakaropana_dvadasi'], s: 'দমনকারোপণ দ্বাদশী', n: { en: "Damanakaropana Dvadasi", bn: 'দমনকারোপণ দ্বাদশী' } },
+    { k: 'x2', m: 0, o: 4, w: 'sr', d: ['ramanujacarya'], s: 'রামানুজাচার্য', n: { en: "Sri Ramanujacarya \u2014 Appearance", bn: 'শ্রীরামানুজাচার্য — আবির্ভাব' } },
+    { k: 'x3', m: 11, o: 22, w: 'sr', d: ['srivasa_pandita'], s: 'বাস পণ্ডিত', n: { en: "Sri Srivasa Pandita \u2014 Appearance", bn: 'শ্রীবাস পণ্ডিত — আবির্ভাব' } },
+    { k: 'x4', m: 11, o: 26, w: 'sr', d: ['5govinda_ghosh_dis'], s: 'গোবিন্দ ঘোষ', n: { en: "Sri Govinda Ghosh \u2014 Disappearance", bn: 'শ্রীগোবিন্দ ঘোষ — তিরোভাব' } },
+    { k: 'x5', m: 0, o: 14, w: 'sr', d: ['38krishna_vasanta_rasa'], s: 'কৃষ্ণের বসন্ত রাস', n: { en: "Sri Krishna Vasanta Rasa", bn: 'শ্রীকৃষ্ণের বসন্ত রাস' } },
+    { k: 'x6', m: 0, o: 14, w: 'sr', d: ['39balarama_rasayatra'], s: 'বলরামের রাসযাত্রা', n: { en: "Sri Balarama Rasayatra", bn: 'শ্রীবলরামের রাসযাত্রা' } },
+    { k: 'x7', m: 0, o: 14, w: 'sr', d: ['3vamsivadana_thakura_app'], s: 'বংশীবদন ঠাকুর', n: { en: "Sri Vamsivadana Thakura \u2014 Appearance", bn: 'শ্রীবংশীবদন ঠাকুর — আবির্ভাব' } },
+    { k: 'x8', m: 0, o: 14, w: 'sr', d: ['syamananda'], s: 'শ্যামানন্দ প্রভু', n: { en: "Sri Syamananda Prabhu \u2014 Appearance", bn: 'শ্রীশ্যামানন্দ প্রভু — আবির্ভাব' } },
+    { k: 'x9', sank: 0, d: ['46beginning_of_tulasi_jala_dan'], s: 'তুলসী জলদান শুরু', n: { en: "Tulasi Jala Dan begins", bn: 'তুলসী জলদান শুরু' } },
+    { k: 'x10', sank: 30, d: ['45ends_of_tulasi_jala_dan'], s: 'তুলসী জলদান সমাপ্ত', n: { en: "Tulasi Jala Dan ends", bn: 'তুলসী জলদান সমাপ্ত' } },
+    { k: 'x11', m: 1, o: 6, w: 'sr', d: ['5jahnu_saptami'], s: 'জহ্নু সপ্তমী', n: { en: "Jahnu Saptami", bn: 'জহ্নু সপ্তমী' } },
+    { k: 'x12', m: 1, o: 8, w: 'sr', d: ['6madhu_pandita_dis'], s: 'মধু পণ্ডিত', n: { en: "Sri Madhu Pandita \u2014 Disappearance", bn: 'শ্রীমধু পণ্ডিত — তিরোভাব' } },
+    { k: 'x13', m: 1, o: 8, w: 'sr', d: ['7srimati_jahnava_devi_app'], s: 'জাহ্নবা দেবী', n: { en: "Srimati Jahnava Devi \u2014 Appearance", bn: 'শ্রীমতী জাহ্নবা দেবী — আবির্ভাব' } },
+    { k: 'x14', m: 1, o: 8, w: 'sr', d: ['8srimati_sita_devi_app'], s: 'সীতা দেবী', n: { en: "Srimati Sita Devi \u2014 Appearance", bn: 'শ্রীমতী সীতা দেবী — আবির্ভাব' } },
+    { k: 'x15', m: 1, o: 11, w: 'sr', d: ['7rukmini_dvadasi'], s: 'রুক্মিণী দ্বাদশী', n: { en: "Rukmini Dvadasi", bn: 'রুক্মিণী দ্বাদশী' } },
+    { k: 'x16', m: 1, o: 12, w: 'sr', d: ['9jayananda_dis'], s: 'জয়ানন্দ প্রভু', n: { en: "Sri Jayananda Prabhu \u2014 Disappearance", bn: 'শ্রীজয়ানন্দ প্রভু — তিরোভাব' } },
+    { k: 'x17', m: 1, o: 14, w: 'sr', d: ['8krishna_phula_dola_salila_vihara'], s: 'কৃষ্ণ ফুলদোল ও সলিল বিহার', n: { en: "Krishna Phula Dola, Salila Vihara", bn: 'কৃষ্ণ ফুলদোল ও সলিল বিহার' } },
+    { k: 'x18', m: 1, o: 14, w: 'sr', d: ['11paramesvari_dasa_thakura_dis'], s: 'পরমেশ্বরী দাস ঠাকুর', n: { en: "Sri Paramesvari Dasa Thakura \u2014 Disappearance", bn: 'শ্রীপরমেশ্বরী দাস ঠাকুর — তিরোভাব' } },
+    { k: 'x19', m: 1, o: 14, w: 'sr', d: ['12radha_ramana_devaji_app'], s: 'রাধারমণ দেবজী', n: { en: "Sri Sri Radha-Ramana Devaji \u2014 Appearance", bn: 'শ্রীশ্রীরাধারমণ দেবজী — আবির্ভাব' } },
+    { k: 'x20', m: 1, o: 14, w: 'sr', d: ['madhavendra_puri'], s: 'মাধবেন্দ্র পুরী', n: { en: "Sri Madhavendra Puri \u2014 Appearance", bn: 'শ্রীমাধবেন্দ্র পুরী — আবির্ভাব' } },
+    { k: 'x21', m: 1, o: 14, w: 'sr', d: ['srinivasa_acarya'], s: 'নিবাস আচার্য', n: { en: "Sri Srinivasa Acarya \u2014 Appearance", bn: 'শ্রীশ্রীনিবাস আচার্য — আবির্ভাব' } },
+    { k: 'x22', m: 0, o: 21, w: 'sr', d: ['14abhirama_thakura_dis'], s: 'অভিরাম ঠাকুর', n: { en: "Sri Abhirama Thakura \u2014 Disappearance", bn: 'শ্রীঅভিরাম ঠাকুর — তিরোভাব' } },
+    { k: 'x23', m: 0, o: 24, w: 'sr', d: ['vrndavana_dasa_thakura'], s: 'বৃন্দাবন দাস ঠাকুর', n: { en: "Srila Vrndavana Dasa Thakura \u2014 Disappearance", bn: 'শ্রীবৃন্দাবন দাস ঠাকুর — তিরোভাব' } },
+    { k: 'x24', m: 2, o: 9, w: 'sr', d: ['9ganga_puja'], s: 'গঙ্গা পূজা', n: { en: "Ganga Puja", bn: 'গঙ্গা পূজা' } },
+    { k: 'x25', m: 2, o: 9, w: 'sr', d: ['17baladeva_vidyabhusana_dis'], s: 'বলদেব বিদ্যাভূষণ', n: { en: "Sri Baladeva Vidyabhusana \u2014 Disappearance", bn: 'শ্রীবলদেব বিদ্যাভূষণ — তিরোভাব' } },
+    { k: 'x26', m: 2, o: 9, w: 'sr', d: ['18srimati_gangamata_gosvamini_app'], s: 'গঙ্গামাতা গোস্বামিনী', n: { en: "Srimati Gangamata Gosvamini \u2014 Appearance", bn: 'শ্রীমতী গঙ্গামাতা গোস্বামিনী — আবির্ভাব' } },
+    { k: 'x27', m: 2, o: 14, w: 'sr', d: ['19mukunda_datta_dis'], s: 'মুকুন্দ দত্ত', n: { en: "Sri Mukunda Datta \u2014 Disappearance", bn: 'শ্রীমুকুন্দ দত্ত — তিরোভাব' } },
+    { k: 'x28', m: 2, o: 14, w: 'sr', d: ['20sridhara_pandita_dis'], s: 'ধর পণ্ডিত', n: { en: "Sri Sridhara Pandita \u2014 Disappearance", bn: 'শ্রীশ্রীধর পণ্ডিত — তিরোভাব' } },
+    { k: 'x29', m: 2, o: 15, w: 'sr', d: ['syamananda'], s: 'শ্যামানন্দ প্রভু', n: { en: "Sri Syamananda Prabhu \u2014 Disappearance", bn: 'শ্রীশ্যামানন্দ প্রভু — তিরোভাব' } },
+    { k: 'x30', m: 1, o: 19, w: 'sr', d: ['21ramananda_raya_dis'], s: 'রামানন্দ রায়', n: { en: "Sri Ramananda Raya \u2014 Disappearance", bn: 'শ্রীরামানন্দ রায় — তিরোভাব' } },
+    { k: 'x31', m: 1, o: 26, w: 'sr', d: ['vrndavana_dasa_thakura'], s: 'বৃন্দাবন দাস ঠাকুর', n: { en: "Srila Vrndavana Dasa Thakura \u2014 Appearance", bn: 'শ্রীবৃন্দাবন দাস ঠাকুর — আবির্ভাব' } },
+    { k: 'x32', m: 3, o: 0, w: 'sr', d: ['41gundica_marjana'], s: 'গুণ্ডিচা মার্জন', n: { en: "Gundica Marjana", bn: 'গুণ্ডিচা মার্জন' } },
+    { k: 'x33', m: 3, o: 1, w: 'sr', d: ['23sivananda_sena_dis'], s: 'শিবানন্দ সেন', n: { en: "Sri Sivananda Sena \u2014 Disappearance", bn: 'শ্রীশিবানন্দ সেন — তিরোভাব' } },
+    { k: 'x34', m: 3, o: 1, w: 'sr', d: ['24svarupa_damodara_gosvami_dis'], s: 'স্বরূপ দামোদর গোস্বামী', n: { en: "Sri Svarupa Damodara Gosvami \u2014 Disappearance", bn: 'শ্রীস্বরূপ দামোদর গোস্বামী — তিরোভাব' } },
+    { k: 'x35', m: 3, o: 5, w: 'sr', d: ['vakresvara_pandita'], s: 'বক্রেশ্বর পণ্ডিত', n: { en: "Sri Vakresvara Pandita \u2014 Disappearance", bn: 'শ্রীবক্রেশ্বর পণ্ডিত — তিরোভাব' } },
+    { k: 'x36', m: 3, o: 14, w: 'sr', d: ['26sanatana_gosvami_dis'], s: 'সনাতন গোস্বামী', n: { en: "Srila Sanatana Gosvami \u2014 Disappearance", bn: 'শ্রীল সনাতন গোস্বামী — তিরোভাব' } },
+    { k: 'x37', m: 2, o: 19, w: 'sr', d: ['vakresvara_pandita'], s: 'বক্রেশ্বর পণ্ডিত', n: { en: "Sri Vakresvara Pandita \u2014 Appearance", bn: 'শ্রীবক্রেশ্বর পণ্ডিত — আবির্ভাব' } },
+    { k: 'x38', m: 2, o: 24, w: 'sr', d: ['srivasa_pandita'], s: 'বাস পণ্ডিত', n: { en: "Sri Srivasa Pandita \u2014 Disappearance", bn: 'শ্রীবাস পণ্ডিত — তিরোভাব' } },
+    { k: 'x39', m: 4, o: 11, w: 'sr', d: ['33gauridasa_pandita_dis'], s: 'গৌরীদাস পণ্ডিত', n: { en: "Sri Gauridasa Pandita \u2014 Disappearance", bn: 'শ্রীগৌরীদাস পণ্ডিত — তিরোভাব' } },
+    { k: 'x40', m: 4, o: 11, w: 'sr', d: ['34rupa_gosvami_dis'], s: 'রূপ গোস্বামী', n: { en: "Srila Rupa Gosvami \u2014 Disappearance", bn: 'শ্রীল রূপ গোস্বামী — তিরোভাব' } },
+    { k: 'x41', m: 4, o: 3, w: 'sr', d: ['32vamsidasa_babaji_dis'], s: 'বংশীদাস বাবাজী', n: { en: "Sri Vamsidasa Babaji \u2014 Disappearance", bn: 'শ্রীবংশীদাস বাবাজী — তিরোভাব' } },
+    { k: 'x42', m: 4, o: 3, w: 'sr', d: ['raghunandana_thakura'], s: 'রঘুনন্দন ঠাকুর', n: { en: "Sri Raghunandana Thakura \u2014 Disappearance", bn: 'শ্রীরঘুনন্দন ঠাকুর — তিরোভাব' } },
+    { k: 'x43', m: 3, o: 19, w: 'sr', d: ['gopala_bhatta_gosvami'], s: 'গোপাল ভট্ট গোস্বামী', n: { en: "Srila Gopala Bhatta Gosvami \u2014 Disappearance", bn: 'শ্রীল গোপাল ভট্ট গোস্বামী — তিরোভাব' } },
+    { k: 'x44', m: 3, o: 22, w: 'sr', d: ['36lokanatha_gosvami_dis'], s: 'লোকনাথ গোস্বামী', n: { en: "Srila Lokanatha Gosvami \u2014 Disappearance", bn: 'শ্রীল লোকনাথ গোস্বামী — তিরোভাব' } },
+    { k: 'x45', m: 3, o: 23, w: 'sr', d: ['1iskcon_inc_new_york'], s: 'নিউ ইয়র্কে ইসকন প্রতিষ্ঠা', n: { en: "Incorporation of ISKCON in New York", bn: 'নিউ ইয়র্কে ইসকন প্রতিষ্ঠা' } },
+    { k: 'x46', m: 5, o: 5, w: 'sr', d: ['17lalita_sakhi'], s: 'ললিতা ষষ্ঠী', n: { en: "Lalita Sasthi", bn: 'ললিতা ষষ্ঠী' } },
+    { k: 'x47', m: 5, o: 4, w: 'sr', d: ['37srimati_sita_thakurani_app'], s: 'সীতা ঠাকুরানী', n: { en: "Srimati Sita Thakurani \u2014 Appearance", bn: 'শ্রীমতী সীতা ঠাকুরানী — আবির্ভাব' } },
+    { k: 'x48', m: 5, o: 11, w: 'sr', d: ['jiva_gosvami'], s: 'জীব গোস্বামী', n: { en: "Srila Jiva Gosvami \u2014 Appearance", bn: 'শ্রীল জীব গোস্বামী — আবির্ভাব' } },
+    { k: 'x49', m: 5, o: 13, w: 'sr', d: ['40haridasa_thakura_dis'], s: 'হরিদাস ঠাকুর', n: { en: "Srila Haridasa Thakura \u2014 Disappearance", bn: 'শ্রীল হরিদাস ঠাকুর — তিরোভাব' } },
+    { k: 'x50', m: 5, o: 13, w: 'sr', d: ['18ananta_caturdasi_vrata'], s: 'অনন্ত চতুর্দশী ব্রত', n: { en: "Ananta Caturdasi Vrata", bn: 'অনন্ত চতুর্দশী ব্রত' } },
+    { k: 'x51', m: 5, o: 14, w: 'sr', d: ['41acbsp_sannyasa'], s: 'প্রভুপাদের সন্ন্যাস গ্রহণ', n: { en: "Srila Prabhupada accepts Sannyasa", bn: 'শ্রীল প্রভুপাদের সন্ন্যাস গ্রহণ' } },
+    { k: 'x52', m: 5, o: 14, w: 'sr', d: ['42visvarupa_mahotsava'], s: 'বিশ্বরূপ মহোৎসব', n: { en: "Sri Visvarupa Mahotsava", bn: 'শ্রীবিশ্বরূপ মহোৎসব' } },
+    { k: 'x53', m: 4, o: 15, w: 'sr', d: ['43acbsp_departure_usa'], s: 'প্রভুপাদের আমেরিকা যাত্রা', n: { en: "Srila Prabhupada departs for the USA", bn: 'প্রভুপাদের আমেরিকা যাত্রা' } },
+    { k: 'x54', m: 6, o: 6, w: 'sr', d: ['20durga_puja'], s: 'দুর্গা পূজা', n: { en: "Durga Puja", bn: 'দুর্গা পূজা' } },
+    { k: 'x55', m: 6, o: 11, w: 'sr', d: ['45krishnadasa_kaviraja_gosvami_dis'], s: 'কৃষ্ণদাস কবিরাজ গোস্বামী', n: { en: "Srila Krishnadasa Kaviraja Gosvami \u2014 Disappearance", bn: 'শ্রীল কৃষ্ণদাস কবিরাজ গোস্বামী — তিরোভাব' } },
+    { k: 'x56', m: 6, o: 11, w: 'sr', d: ['46raghunatha_bhatta_gosvami_dis'], s: 'রঘুনাথ ভট্ট গোস্বামী', n: { en: "Srila Raghunatha Bhatta Gosvami \u2014 Disappearance", bn: 'শ্রীল রঘুনাথ ভট্ট গোস্বামী — তিরোভাব' } },
+    { k: 'x57', m: 6, o: 11, w: 'sr', d: ['raghunatha_dasa_gosvami'], s: 'রঘুনাথ দাস গোস্বামী', n: { en: "Srila Raghunatha Dasa Gosvami \u2014 Disappearance", bn: 'শ্রীল রঘুনাথ দাস গোস্বামী — তিরোভাব' } },
+    { k: 'x58', m: 6, o: 14, w: 'sr', d: ['22laksmi_puja_amavasya_gaura_padmanadbha'], s: 'লক্ষ্মী পূজা', n: { en: "Laksmi Puja", bn: 'লক্ষ্মী পূজা' } },
+    { k: 'x59', m: 6, o: 14, w: 'sr', d: ['48murari_gupta_dis'], s: 'মুরারি গুপ্ত', n: { en: "Sri Murari Gupta \u2014 Disappearance", bn: 'শ্রীমুরারি গুপ্ত — তিরোভাব' } },
+    { k: 'x60', m: 5, o: 21, w: 'sr', d: ['49acbsp_arrival_usa'], s: 'প্রভুপাদের আমেরিকায় পদার্পণ', n: { en: "Srila Prabhupada arrives in the USA", bn: 'প্রভুপাদের আমেরিকায় পদার্পণ' } },
+    { k: 'x61', m: 7, o: 0, w: 'sr', d: ['23bali_daityaraja_puja'], s: 'বলি দৈত্যরাজ পূজা', n: { en: "Bali Daityaraja Puja", bn: 'বলি দৈত্যরাজ পূজা' } },
+    { k: 'x62', m: 7, o: 0, w: 'sr', d: ['rasikananda'], s: 'রসিকানন্দ', n: { en: "Sri Rasikananda \u2014 Appearance", bn: 'শ্রীরসিকানন্দ — আবির্ভাব' } },
+    { k: 'x63', m: 7, o: 1, w: 'sr', d: ['51vasudeva_ghosh_dis'], s: 'বাসুদেব ঘোষ', n: { en: "Sri Vasudeva Ghosh \u2014 Disappearance", bn: 'শ্রীবাসুদেব ঘোষ — তিরোভাব' } },
+    { k: 'x64', m: 7, o: 7, w: 'sr', d: ['52dhananjaya_pandita_dis'], s: 'ধনঞ্জয় পণ্ডিত', n: { en: "Sri Dhananjaya Pandita \u2014 Disappearance", bn: 'শ্রীধনঞ্জয় পণ্ডিত — তিরোভাব' } },
+    { k: 'x65', m: 7, o: 7, w: 'sr', d: ['53gadadhara_dasa_gosvami_dis'], s: 'গদাধর দাস গোস্বামী', n: { en: "Sri Gadadhara Dasa Gosvami \u2014 Disappearance", bn: 'শ্রীগদাধর দাস গোস্বামী — তিরোভাব' } },
+    { k: 'x66', m: 7, o: 7, w: 'sr', d: ['srinivasa_acarya'], s: 'নিবাস আচার্য', n: { en: "Sri Srinivasa Acarya \u2014 Disappearance", bn: 'শ্রীশ্রীনিবাস আচার্য — তিরোভাব' } },
+    { k: 'x67', m: 7, o: 8, w: 'sr', d: ['25jagaddhatri_puja'], s: 'জগদ্ধাত্রী পূজা', n: { en: "Jagaddhatri Puja", bn: 'জগদ্ধাত্রী পূজা' } },
+    { k: 'x68', m: 7, o: 10, w: 'sr', d: ['44bhishma_panchaka_first'], s: 'ভীষ্ম পঞ্চক শুরু', n: { en: "Bhishma Panchaka begins", bn: 'ভীষ্ম পঞ্চক শুরু' } },
+    { k: 'x69', m: 7, o: 13, w: 'sr', d: ['55bhugarbha_gosvami_dis'], s: 'ভূগর্ভ গোস্বামী', n: { en: "Sri Bhugarbha Gosvami \u2014 Disappearance", bn: 'শ্রীভূগর্ভ গোস্বামী — তিরোভাব' } },
+    { k: 'x70', m: 7, o: 13, w: 'sr', d: ['56kasisvara_pandita_dis'], s: 'কাশীশ্বর পণ্ডিত', n: { en: "Sri Kasisvara Pandita \u2014 Disappearance", bn: 'শ্রীকাশীশ্বর পণ্ডিত — তিরোভাব' } },
+    { k: 'x71', m: 7, o: 14, w: 'sr', d: ['26tulasi_shalagrama_vivaha_marriage'], s: 'তুলসী-শালগ্রাম বিবাহ', n: { en: "Tulasi Shalagrama Vivaha", bn: 'তুলসী-শালগ্রাম বিবাহ' } },
+    { k: 'x72', m: 7, o: 14, w: 'sr', d: ['57nimbarkacarya_app'], s: 'নিম্বার্কাচার্য', n: { en: "Sri Nimbarkacarya \u2014 Appearance", bn: 'শ্রীনিম্বার্কাচার্য — আবির্ভাব' } },
+    { k: 'x73', m: 6, o: 19, w: 'sr', d: ['narottama_dasa_thakura'], s: 'নরোত্তম দাস ঠাকুর', n: { en: "Srila Narottama Dasa Thakura \u2014 Disappearance", bn: 'শ্রীল নরোত্তম দাস ঠাকুর — তিরোভাব' } },
+    { k: 'x74', m: 6, o: 23, w: 'sr', d: ['58virabhadra_app'], s: 'বীরভদ্র প্রভু', n: { en: "Sri Virabhadra Prabhu \u2014 Appearance", bn: 'শ্রীবীরভদ্র প্রভু — আবির্ভাব' } },
+    { k: 'x75', m: 8, o: 10, w: 'sr', d: ['59bg_advent'], s: 'গীতা জয়ন্তী', n: { en: "Advent of Srimad Bhagavad-gita", bn: 'গীতা জয়ন্তী' } },
+    { k: 'x76', m: 8, o: 5, w: 'sr', d: ['30odana_sasthi'], s: 'ওড়ন ষষ্ঠী', n: { en: "Odana Sasthi", bn: 'ওড়ন ষষ্ঠী' } },
+    { k: 'x77', m: 7, o: 15, w: 'sr', d: ['32katyayani_vrata_begins'], s: 'কাত্যায়নী ব্রত শুরু', n: { en: "Katyayani Vrata begins", bn: 'কাত্যায়নী ব্রত শুরু' } },
+    { k: 'x78', m: 8, o: 14, w: 'sr', d: ['31katyayani_vrata_ends'], s: 'কাত্যায়নী ব্রত সমাপ্ত', n: { en: "Katyayani Vrata ends", bn: 'কাত্যায়নী ব্রত সমাপ্ত' } },
+    { k: 'x79', m: 7, o: 26, w: 'sr', d: ['61kaliya_krishnadasa_dis'], s: 'কালিয়া কৃষ্ণদাস', n: { en: "Sri Kaliya Krishnadasa \u2014 Disappearance", bn: 'শ্রীকালিয়া কৃষ্ণদাস — তিরোভাব' } },
+    { k: 'x80', m: 7, o: 27, w: 'sr', d: ['62saranga_thakura_dis'], s: 'শার্ঙ্গ ঠাকুর', n: { en: "Sri Saranga Thakura \u2014 Disappearance", bn: 'শ্রীশার্ঙ্গ ঠাকুর — তিরোভাব' } },
+    { k: 'x81', m: 9, o: 0, w: 'sr', d: ['locana_dasa_thakura'], s: 'লোচন দাস ঠাকুর', n: { en: "Srila Locana Dasa Thakura \u2014 Appearance", bn: 'শ্রীল লোচন দাস ঠাকুর — আবির্ভাব' } },
+    { k: 'x82', m: 9, o: 2, w: 'sr', d: ['jiva_gosvami'], s: 'জীব গোস্বামী', n: { en: "Srila Jiva Gosvami \u2014 Disappearance", bn: 'শ্রীল জীব গোস্বামী — তিরোভাব' } },
+    { k: 'x83', m: 9, o: 2, w: 'sr', d: ['jagadisa_pandita'], s: 'জগদীশ পণ্ডিত', n: { en: "Sri Jagadisa Pandita \u2014 Disappearance", bn: 'শ্রীজগদীশ পণ্ডিত — তিরোভাব' } },
+    { k: 'x84', m: 9, o: 11, w: 'sr', d: ['jagadisa_pandita'], s: 'জগদীশ পণ্ডিত', n: { en: "Sri Jagadisa Pandita \u2014 Appearance", bn: 'শ্রীজগদীশ পণ্ডিত — আবির্ভাব' } },
+    { k: 'x85', m: 8, o: 25, w: 'sr', d: ['68devananda_pandita_dis'], s: 'দেবানন্দ পণ্ডিত', n: { en: "Sri Devananda Pandita \u2014 Disappearance", bn: 'শ্রীদেবানন্দ পণ্ডিত — তিরোভাব' } },
+    { k: 'x86', m: 8, o: 27, w: 'sr', d: ['69mahesa_pandita_dis'], s: 'মহেশ পণ্ডিত', n: { en: "Sri Mahesa Pandita \u2014 Disappearance", bn: 'শ্রীমহেশ পণ্ডিত — তিরোভাব' } },
+    { k: 'x87', m: 8, o: 27, w: 'sr', d: ['70uddharana_datta_thakura_dis'], s: 'উদ্ধারণ দত্ত ঠাকুর', n: { en: "Sri Uddharana Datta Thakura \u2014 Disappearance", bn: 'শ্রীউদ্ধারণ দত্ত ঠাকুর — তিরোভাব' } },
+    { k: 'x88', sank: 270, d: ['47ganga_sagara_mela'], s: 'গঙ্গাসাগর মেলা', n: { en: "Ganga Sagara Mela", bn: 'গঙ্গাসাগর মেলা' } },
+    { k: 'x89', m: 10, o: 4, w: 'sr', d: ['34sarasvati_puja'], s: 'সরস্বতী পূজা', n: { en: "Sarasvati Puja", bn: 'সরস্বতী পূজা' } },
+    { k: 'x90', m: 10, o: 4, w: 'sr', d: ['71pundarika_vidyanidhi_app'], s: 'পুণ্ডরীক বিদ্যানিধি', n: { en: "Sri Pundarika Vidyanidhi \u2014 Appearance", bn: 'শ্রীপুণ্ডরীক বিদ্যানিধি — আবির্ভাব' } },
+    { k: 'x91', m: 10, o: 4, w: 'sr', d: ['74visvanatha_cakravarti_thakura_dis'], s: 'বিশ্বনাথ চক্রবর্তী ঠাকুর', n: { en: "Srila Visvanatha Cakravarti Thakura \u2014 Disappearance", bn: 'শ্রীল বিশ্বনাথ চক্রবর্তী ঠাকুর — তিরোভাব' } },
+    { k: 'x92', m: 10, o: 4, w: 'sr', d: ['75srimati_visnupriya_devi_app'], s: 'বিষ্ণুপ্রিয়া দেবী', n: { en: "Srimati Visnupriya Devi \u2014 Appearance", bn: 'শ্রীমতী বিষ্ণুপ্রিয়া দেবী — আবির্ভাব' } },
+    { k: 'x93', m: 10, o: 4, w: 'sr', d: ['raghunandana_thakura'], s: 'রঘুনন্দন ঠাকুর', n: { en: "Sri Raghunandana Thakura \u2014 Appearance", bn: 'শ্রীরঘুনন্দন ঠাকুর — আবির্ভাব' } },
+    { k: 'x94', m: 10, o: 4, w: 'sr', d: ['raghunatha_dasa_gosvami'], s: 'রঘুনাথ দাস গোস্বামী', n: { en: "Srila Raghunatha Dasa Gosvami \u2014 Appearance", bn: 'শ্রীল রঘুনাথ দাস গোস্বামী — আবির্ভাব' } },
+    { k: 'x95', m: 10, o: 7, w: 'sr', d: ['36bhismastami'], s: 'ভীষ্মাষ্টমী', n: { en: "Bhismastami", bn: 'ভীষ্মাষ্টমী' } },
+    { k: 'x96', m: 10, o: 9, w: 'sr', d: ['ramanujacarya'], s: 'রামানুজাচার্য', n: { en: "Sri Ramanujacarya \u2014 Disappearance", bn: 'শ্রীরামানুজাচার্য — তিরোভাব' } },
+    { k: 'x97', m: 10, o: 14, w: 'sr', d: ['33krishna_madhu_utsava'], s: 'কৃষ্ণ মধু উৎসব', n: { en: "Sri Krishna Madhu Utsava", bn: 'শ্রীকৃষ্ণ মধু উৎসব' } },
+    { k: 'x98', m: 10, o: 14, w: 'sr', d: ['narottama_dasa_thakura'], s: 'নরোত্তম দাস ঠাকুর', n: { en: "Srila Narottama Dasa Thakura \u2014 Appearance", bn: 'শ্রীল নরোত্তম দাস ঠাকুর — আবির্ভাব' } },
+    { k: 'x99', m: 9, o: 19, w: 'sr', d: ['79ramacandra_kaviraja_dis'], s: 'রামচন্দ্র কবিরাজ', n: { en: "Sri Ramacandra Kaviraja \u2014 Disappearance", bn: 'শ্রীরামচন্দ্র কবিরাজ — তিরোভাব' } },
+    { k: 'x100', m: 9, o: 19, w: 'sr', d: ['gopala_bhatta_gosvami'], s: 'গোপাল ভট্ট গোস্বামী', n: { en: "Srila Gopala Bhatta Gosvami \u2014 Appearance", bn: 'শ্রীল গোপাল ভট্ট গোস্বামী — আবির্ভাব' } },
+    { k: 'x101', m: 9, o: 20, w: 'sr', d: ['81jayadeva_gosvami_dis'], s: 'জয়দেব গোস্বামী', n: { en: "Sri Jayadeva Gosvami \u2014 Disappearance", bn: 'শ্রীজয়দেব গোস্বামী — তিরোভাব' } },
+    { k: 'x102', m: 9, o: 21, w: 'sr', d: ['locana_dasa_thakura'], s: 'লোচন দাস ঠাকুর', n: { en: "Srila Locana Dasa Thakura \u2014 Disappearance", bn: 'শ্রীল লোচন দাস ঠাকুর — তিরোভাব' } },
+    { k: 'x103', m: 11, o: 0, w: 'sr', d: ['84jagannatha_dasa_babaji_dis'], s: 'জগন্নাথ দাস বাবাজী', n: { en: "Srila Jagannatha Dasa Babaji \u2014 Disappearance", bn: 'শ্রীল জগন্নাথ দাস বাবাজী — তিরোভাব' } },
+    { k: 'x104', m: 11, o: 0, w: 'sr', d: ['rasikananda'], s: 'রসিকানন্দ', n: { en: "Sri Rasikananda \u2014 Disappearance", bn: 'শ্রীরসিকানন্দ — তিরোভাব' } },
+    { k: 'x105', m: 11, o: 3, w: 'sr', d: ['purusottama_dasa_thakura'], s: 'পুরুষোত্তম দাস ঠাকুর', n: { en: "Sri Purusottama Dasa Thakura \u2014 Appearance", bn: 'শ্রীপুরুষোত্তম দাস ঠাকুর — আবির্ভাব' } },
+    { k: 'x106', m: 11, o: 11, w: 'sr', d: ['madhavendra_puri'], s: 'মাধবেন্দ্র পুরী', n: { en: "Sri Madhavendra Puri \u2014 Disappearance", bn: 'শ্রীমাধবেন্দ্র পুরী — তিরোভাব' } },
+    { k: 'x107', m: 10, o: 19, w: 'sr', d: ['purusottama_dasa_thakura'], s: 'পুরুষোত্তম দাস ঠাকুর', n: { en: "Sri Purusottama Dasa Thakura \u2014 Disappearance", bn: 'শ্রীপুরুষোত্তম দাস ঠাকুর — তিরোভাব' } },
+    { k: 'x108', m: 10, o: 26, w: 'sr', d: ['88isvara_puri_dis'], s: 'ঈশ্বর পুরী', n: { en: "Sri Isvara Puri \u2014 Disappearance", bn: 'শ্রীঈশ্বর পুরী — তিরোভাব' } }
+  );
+
   // Gaudiya masas run Purnima→Purnima (purnimanta): after Purnima (Krishna paksha) the next masa has begun.
   const gmIdx = d => (d.m + (d.T >= 15 ? 1 : 0)) % 12;
 
@@ -256,6 +373,10 @@
     return !ref.adh && ref.m === f.m && d.T === (f.o + 29) % 30 && n.T === (f.o + 1) % 30;
   }
   function festHit(days, i, f) {
+    if (f.sank !== undefined) {
+      const past = j => days[j] && norm(sunLongSid(days[j].ss) - f.sank) < 30;
+      return i > 0 && past(i) && !past(i - 1);
+    }
     if (f.follow) { const base = FEST.find(x => x.k === f.follow); return i > 0 && festHit(days, i - 1, base); }
     if (f.w === 'sr') return sunriseHit(days, i, f) && !(i > 0 && sunriseHit(days, i - 1, f));   // vriddhi → first day
     const M = j => momentHit(days, j, f);
@@ -459,10 +580,13 @@
     for (let i = 0; i < 7; i++) dow += '<div>' + new Date(2023, 0, 1 + i, 12).toLocaleDateString(LOC[LG], { weekday: 'short' }) + '</div>';
     // event names written inside the date box (shortened by vc-short-names.js)
     const capOf = o => {
-      const t = o.fests.map(f => f.n[LG] || f.n.en);
+      const main = o.fests.filter(f => !f.s), more = o.fests.filter(f => f.s);
+      const t = main.map(f => f.n[LG] || f.n.en).concat(more.map(f => LG === 'bn' ? f.s : f.n.en));
       if (o.ek) t.push((o.ek.names[LG] || o.ek.names.en) + ' — ' + tx('ekFast'));
       if (o.par) t.push(tx('parana'));
-      return t.length ? '<div class="vc-cap">' + t.map(x => '<div>' + x + '</div>').join('') + '</div>' : '';
+      const room = imgOf(o) ? 1 : 2, shown = t.slice(0, room);
+      if (t.length > room) shown.push('+' + nf(t.length - room));
+      return t.length ? '<div class="vc-cap">' + shown.map(x => '<div>' + x + '</div>').join('') + '</div>' : '';
     };
     let cells = '';
     for (let i = 0; i < lead; i++) cells += '<div class="vc-cell blank"></div>';
@@ -532,7 +656,36 @@
 #vc-dv .dv-note{font-size:11px;color:var(--td,#8089B8);margin-top:2px}
 #vc-dv .dv-none{text-align:center;color:var(--td,#8089B8);font-size:12.5px;padding:8px 0 14px}
 #vc-dv .vc-card>h4,#vc-dv .vc-ev{display:none}
+#vc-dv .dv-desc{margin-top:12px;text-align:left}
+#vc-dv .dv-desc summary{text-align:center;cursor:pointer;padding:10px;border-radius:12px;border:1px solid rgba(245,209,122,.55);color:#f5d17a;font-size:14px;font-weight:700;list-style:none}
+#vc-dv .dv-desc summary::-webkit-details-marker{display:none}
+#vc-dv .dv-desc div{white-space:pre-wrap;overflow-wrap:break-word;font-size:16px;line-height:1.85;color:var(--tl,#ECEEFB);padding:12px 2px 0;-webkit-user-select:text;user-select:text}
 `;
+  // All descriptions are one file, fetched the first time a reader opens one, then kept for offline use.
+  let descJob = null;
+  function loadDesc() {
+    if (!descJob) descJob = (async () => {
+      const url = './vedic-panchanga/vaishnava-events-bn.json?v=1';
+      let cache = null, res = null;
+      try { cache = await caches.open('bhagavatam-v1'); res = await cache.match(url); } catch (e) {}
+      if (!res) {
+        res = await fetch(url);
+        if (!res.ok) throw new Error(res.status);
+        if (cache) cache.put(url, res.clone()).catch(() => {});
+      }
+      return res.json();
+    })().catch(e => { descJob = null; throw e; });
+    return descJob;
+  }
+  function fillDesc(box) {
+    const out = box.querySelector('div');
+    if (!box.open || box.dataset.done) return;
+    out.textContent = 'খুলছে…';
+    loadDesc().then(all => {
+      out.textContent = box.dataset.d.split(' ').map(k => all[k]).join('\n\n❖ ❖ ❖\n\n');
+      box.dataset.done = '1';
+    }).catch(() => { out.textContent = 'বিবরণ খোলা গেল না। ইন্টারনেট দেখে আবার খুলুন।'; });
+  }
   function vcCloseDay() {
     const el = document.getElementById('vc-dv'); if (el) el.remove();
     try { document.body.style.overflow = ''; } catch (e) {}
@@ -558,7 +711,8 @@
       const im = M[f.k];
       const fs = (typeof fastSub === 'function') ? fastSub(f, o, c) : '';
       body += '<div class="dv-hero">' + (im ? '<img class="dv-img" src="' + im + '" alt="" ' + IMG_ERR + '>' : '') +
-        '<div class="dv-name">' + (f.n[LG] || f.n.en) + '</div>' + (fs ? '<div class="dv-fast">' + fs + '</div>' : '') + '</div>';
+        '<div class="dv-name">' + (f.n[LG] || f.n.en) + '</div>' + (fs ? '<div class="dv-fast">' + fs + '</div>' : '') +
+        (f.d && LG !== 'hi' ? '<details class="dv-desc" data-d="' + f.d.join(' ') + '"><summary>📖 বিস্তারিত বিবরণ</summary><div></div></details>' : '') + '</div>';
     });
     if (o.ek) {
       const r = o.ek, start = r.fastDay.srD, w = r.win;
@@ -588,6 +742,7 @@
       '<button id="dv-p" aria-label="' + D.prev + '">‹</button><button id="dv-n" aria-label="' + D.next + '">›</button></div>' +
       body + detailHTML(o, c);
     el.scrollTop = 0;
+    el.querySelectorAll('.dv-desc').forEach(box => box.addEventListener('toggle', () => fillDesc(box)));
     el.querySelector('#dv-x').addEventListener('click', vcCloseDay);
     el.querySelector('#dv-p').addEventListener('click', () => vcOpenDay(idx - 1));
     el.querySelector('#dv-n').addEventListener('click', () => vcOpenDay(idx + 1));

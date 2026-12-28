@@ -1,3 +1,5 @@
+// v777: Center Stotra section heading; preserve rv-done corner badge class on pad refresh; ensure cache bust for Chaurasi Ji & Sevak Vani daily badges.
+// v775: Radha Vallabh stotram cards: top Ashtayam/4 Ved row, progress badges; compact audio player keeps arrows visible.
 // v733: Book cards show complete 12 Skandhas and requested author / Gita Press credits.
 // v701: B&C and N&M tab pictures flip at normal size; only a tap enlarges.
 // v662: B&C › Ekadashi: nakshatra boxes + coloured nakshatras line, vaar-based explanations, phone-fit tables, Pratipada row, mahatmya of all 26 Ekadashis.
@@ -550,7 +552,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v774';
+const CACHE = 'radha-jap-v777';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 

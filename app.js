@@ -25079,7 +25079,8 @@ function _stCapsCss() {
   document.head.appendChild(el);
 }
 
-// Radha Vallabh top level: Ashtayam Seva + 4 Ved first, then Sudha Nidhi + Chaurasi cards.
+// Radha Vallabh top level: Sudha Nidhi + Chaurasi side by side above the Gita /
+// Bhagavatam cards, with the 4 Ved + Ashtayam Seva capsules (one line) just below.
 function _rvTopRows(list, backRow) {
   if (!document.getElementById('rv-top-css')) {
     const css = document.createElement('style');
@@ -25087,7 +25088,7 @@ function _rvTopRows(list, backRow) {
     css.textContent =
       '.rv-pair,.rv-caps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}' +
       '.rv-caps{margin-bottom:14px}' +
-      '.rv-pair>.st-card{animation:none!important;margin:0!important;padding:42px 10px 10px!important;border-radius:18px!important;border:1px solid rgba(255,215,0,.28)!important;background:linear-gradient(180deg,rgba(255,193,7,.10),rgba(255,193,7,.015) 60%)!important;display:flex;flex-direction:column;position:relative;min-width:0;text-align:center}' +
+      '.rv-pair>.st-card{animation:none!important;margin:0!important;padding:14px 10px 10px!important;border-radius:18px!important;border:1px solid rgba(255,215,0,.28)!important;background:linear-gradient(180deg,rgba(255,193,7,.10),rgba(255,193,7,.015) 60%)!important;display:flex;flex-direction:column;position:relative;min-width:0;text-align:center}' +
       '.rv-pair>.st-card>div:first-child{flex-direction:column;align-items:center!important;justify-content:flex-start!important;gap:8px!important}' +
       '.rv-pair>.st-card>div:first-child>div{max-width:100%}' +
       '.rv-pair img{width:48px!important;height:48px!important}' +
@@ -25110,7 +25111,7 @@ function _rvTopRows(list, backRow) {
       '.rv-tools .st-pick{width:100%;padding-left:26px!important;padding-right:24px!important}' +
       '.rv-tools .st-pick-wrap::after{display:none}' +
       '.rv-tools .st-pick-n{right:6px}' +
-      '.rv-pair .rv-done{position:absolute!important;top:8px;right:8px;margin:0!important;min-width:52px;height:28px!important;min-height:0!important;padding:0 8px!important;border-radius:999px!important;justify-content:center!important;font-size:12px!important;gap:3px!important}' +
+      '.rv-pair .rv-done{position:absolute!important;top:8px;right:8px;margin:0!important;min-width:28px;height:28px!important;min-height:0!important;padding:0 4px!important;border-radius:999px!important}' +
       '.rv-pair .st-row{display:block!important;margin-top:8px!important}' +
       '.rv-pair .st-open-btn{width:100%;height:34px;min-height:0!important;margin:0!important;padding:0!important;border-radius:999px!important;font-size:13px!important;box-shadow:none!important}' +
       '.rv-caps>.st-folder-tile{margin:0!important;padding:6px 8px!important;border-radius:999px!important;border:0!important;background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%)!important;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}' +
@@ -25133,7 +25134,7 @@ function _rvTopRows(list, backRow) {
   const caps = row('rv-caps', ['[data-tile="asp"]', '[data-tile="ved4"]']);
   // Second pair below the capsules: Sevak Vani + Hit Harivansh's other writings.
   const pair2 = row('rv-pair', ['.st-card[data-folder="sev"]', '.st-card[data-folder="hh"]']);
-  backRow.after(...[caps, pair, pair2].filter(Boolean));
+  backRow.after(...[pair, caps, pair2].filter(Boolean));
   // Language and audio share one centred row (label hidden); Open gets the full width.
   list.querySelectorAll(':scope > .rv-pair > .st-card').forEach((card) => {
     const head = card.firstElementChild, bar = card.querySelector('.st-row');
@@ -28419,7 +28420,7 @@ function _stReadBtnHtml(id, hi) {
   }
   if (_u) { txt = n >= need ? _u.done : (n > 0 ? _u.part(_hcjNum(n, _lg), _hcjNum(need - n, _lg)) : _u.none); }
   return '<div id="strd' + id + '" class="st-read-status" style="display:flex;align-items:center;gap:6px;height:34px;box-sizing:border-box;flex-shrink:0;padding:0 10px;border-radius:999px;font-family:\'Hind Siliguri\',sans-serif;font-size:12.5px;font-weight:700;border:1px solid ' + bd + ';background:' + bg + ';color:' + col + '" title="' + escHtml(txt) + '" aria-label="' + escHtml(txt) + '" onclick="event.stopPropagation();toast(this.title)">' +
-    '<span style="font-size:17px">' + icon + '</span><span>' + _stNum(n, false) + '/' + _stNum(need, false) + '</span></div>';
+    '<span style="font-size:17px">' + icon + '</span>' + (n > 0 && n < need ? '<span>' + n + '/' + need + '</span>' : '') + '</div>';
 }
 function _stPadRefresh(id) {
   const el = document.getElementById('strd' + id);

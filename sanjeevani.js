@@ -70,8 +70,9 @@
   /* ── তোরণ: entrance ── */
   var home = { title: 'সাধক-সঞ্জীবনী', draw: function (page) {
     var arch = el('div', 'sj-arch sj-entrance');   // kept small so the chapters show on opening
-    add(arch, icon(40), el('div', 'sj-om', 'ওঁ'), el('div', 'sj-small', '॥ শ্রীপরমাত্মনে নমঃ ॥'), el('h1', '', 'শ্রীমদ্ভগবদ্গীতা'),
-      el('h2', '', 'সাধক-সঞ্জীবনী'), credit('sj-small sj-credit'));
+    var words = el('div');
+    add(words, el('div', 'sj-small', 'ওঁ ॥ শ্রীপরমাত্মনে নমঃ ॥'), el('h1', '', 'শ্রীমদ্ভগবদ্গীতা'), el('h2', '', 'সাধক-সঞ্জীবনী'), credit('sj-small sj-credit'));
+    add(arch, icon(40), words, icon(40));
     add(page, arch);
     var last = get('last', null);
     if (last) add(page, btn('sj-seat', 'যেখানে থেমেছিলেন  ·  ' + last.name + '  →', function () { openPlace(last); }));
@@ -602,10 +603,10 @@
     '#sj .sj-capsule{min-height:56px;padding:10px 18px;border-radius:999px;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a 0%,#ffc62e 55%,#eda310 100%);box-shadow:inset 0 0 0 3px #ffd95c,inset 0 0 0 4px #a86b00;color:#3a2200;font-size:17px;font-weight:700;line-height:1.45}',
     '.sj-doors .sj-flank-l{grid-area:1/1}.sj-doors .sj-flank-r{grid-area:1/3}#sj .sj-doors .sj-door:nth-child(4) img{width:64px!important;height:64px!important}#sj .sj-doors .sj-door:nth-child(4){justify-content:center}#sj .sj-doors .sj-door:nth-child(3){grid-area:2/1}#sj .sj-doors .sj-door:nth-child(4){grid-area:1/2/span 2;border-radius:50% 50% 10px 10px/46% 46% 10px 10px}#sj .sj-doors .sj-door:nth-child(5){grid-area:2/3}',
     '@media (max-width:500px){.sj-door span{font-size:12px}.sj-door small{font-size:11.5px}}',
-    '#sj .sj-entrance{max-width:440px;padding:16px 16px 10px;margin-bottom:8px;border-radius:110px 110px 14px 14px}',
-    '.sj-entrance .sj-om{font-size:22px;line-height:1.3}.sj-entrance .sj-small{margin:0}.sj-entrance h1{font-size:23px;margin:0}.sj-entrance h2{font-size:18px;margin:0}.sj-entrance .sj-credit{font-size:13px;line-height:1.55;margin-top:4px}',
+    '#sj .sj-entrance{display:flex;align-items:center;gap:8px;max-width:600px;padding:12px 14px 10px;margin-bottom:8px;border-radius:64px 64px 14px 14px}.sj-entrance>div{flex:1;min-width:0}.sj-entrance>img{flex:none}@media (max-width:500px){.sj-entrance>img{width:28px!important;height:28px!important}}',
+    '.sj-entrance .sj-small{margin:0;line-height:1.5}.sj-entrance h1{font-size:22px;margin:0;line-height:1.35}.sj-entrance h2{font-size:17px;margin:0;line-height:1.35}.sj-entrance .sj-credit{font-size:12.5px;line-height:1.45;margin-top:2px}',
     '.sj-entrance~.sj-seat{margin:8px 0;padding:10px 16px}.sj-entrance~.sj-find{margin-top:8px}.sj-entrance~.sj-find input{padding:9px 16px}.sj-entrance~.sj-rule{margin:14px 0 10px}',
-    '#sj .sj-capsules{gap:8px}#sj .sj-capsules .sj-capsule,#sj .sj-doors .sj-capsule{min-height:48px;padding:6px 14px;font-size:16px;line-height:1.35}@media (max-width:500px){#sj .sj-doors .sj-capsule{padding:6px 4px;font-size:13px}}',
+    '#sj .sj-capsules{gap:8px}#sj .sj-capsules .sj-capsule,#sj .sj-doors .sj-capsule{min-height:42px;padding:5px 12px;font-size:15px;line-height:1.3}@media (max-width:500px){#sj .sj-doors .sj-capsule{padding:6px 4px;font-size:13px}}',
     '.sj-pair{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}.sj-pair>button{width:46%;max-width:240px}',
     '#sj .sj-blue{background:linear-gradient(165deg,#3f7fe0 0%,#1f5bbd 55%,#0b3d91 100%);border-color:#082c6b;box-shadow:inset 0 0 0 3px #2f6fd0,inset 0 0 0 4px #bcd3fa;color:#fff}',
     '#sj .sj-wide-capsule{display:block;width:100%;margin:10px 0}',
@@ -625,7 +626,10 @@
     icon: function (size) { var i = icon(size); i.style.width = i.style.height = ''; i.width = i.height = size; return i; },
     card: function (list, cover, pdfs) {   // cover: the same picture behaviour as the Bhagavata card
       var c = el('div', 'st-card');
-      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), credit('st-sub'));
+      var by = credit('st-sub');
+      by.style.cssText = 'font-weight:700;font-size:13px;color:rgba(255,226,130,.95)';
+      add(c, el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা · সাধক-সঞ্জীবনী'), by);
+      add(by, el('div', '', 'Published by Gita Press'));
       cover(c, 'sanjivani-bn-hd', 'webp');
       var row = el('div', 'st-row');
       row.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end';

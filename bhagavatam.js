@@ -1170,7 +1170,8 @@
       '.sbd-rule{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-size:15px;color:#8a5c12;font-weight:700}.sbd-rule:before,.sbd-rule:after{content:"";flex:1;border-top:1px solid #a9782a}',
       '.sbd-capsules{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.sbd .sbd-cap{min-height:42px;padding:5px 12px;border-radius:999px;font-size:14.5px;line-height:1.3}',
       '.sbd-wide{display:block;width:100%;margin:8px 0}',
-      '.sbd-front .sbd-cap:last-child{grid-column-end:-1}.sbd-ends{grid-template-columns:repeat(3,minmax(0,1fr))}',
+      '.sbd-sides{display:flex;justify-content:space-between;margin-top:2px}.sbd .sbd-sides .sbd-round{height:40px;min-height:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-size:15px}#bh .sbd-heart{padding:0 8px;font-size:14px;white-space:nowrap;filter:grayscale(1);opacity:.55}#bh .bh-head .sbd-heart.on{filter:none;opacity:1;background:#fff6d0}#bh .sbd-pop{position:absolute;left:8px;z-index:20;display:flex;flex-direction:column;gap:8px;min-width:180px;padding:10px;border-radius:14px;border:2px solid #e6b93c;background:#163f8f;color:#ffd700;font-weight:700;text-align:center}#bh .sbd-pop button{min-height:40px;border-radius:999px;border:1px solid #e6b93c;background:#2a5dbd;color:#ffd700;font-weight:700;font-size:15px}#bh .sbd-pop button.on{background:#fff6d0;color:#163f8f}.sbd-round svg{width:19px;height:19px}',
+      '.sbd-front{grid-template-columns:repeat(4,minmax(0,1fr))}.sbd-front .sbd-cap:nth-last-child(-n+2){grid-column:span 2}@media (max-width:600px){.sbd-front{grid-template-columns:repeat(2,minmax(0,1fr))}.sbd-front .sbd-cap:nth-last-child(-n+2){grid-column:auto}}.sbd-ends{grid-template-columns:repeat(3,minmax(0,1fr))}',
       '.sbd-topics{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.sbd-topics .sbd-cap{width:calc((100% - 24px) / 4)}@media (max-width:600px){.sbd-topics .sbd-cap{width:calc((100% - 8px) / 2)}}',
       '.sbd-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px;margin:8px auto 0}',
       '.sbd .sbd-box{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:7px 4px 8px;border-radius:36px 36px 10px 10px;line-height:1.4}',
@@ -1201,7 +1202,6 @@
     return arch;
   }
   function sbdView(title, draw, tools) { return { title: title, draw: draw, cls: 'sbd-head', tools: tools }; }
-  var sbdPicking = false;
   function sbdFavs() { try { return JSON.parse(localStorage.getItem('sbd-fav')) || []; } catch (e) { return []; } }
   function sbdToggleFav(key) {
     var list = sbdFavs(), at = list.indexOf(key);
@@ -1221,9 +1221,46 @@
     } catch (e) { return null; }
   }
   // Small bookmark and download buttons in the header bar.
+  // Shlokas a reader may be on: the one carried over from the page before, and those starting here.
+  function sbdOnPage(page) {
+    var keys = [];
+    SBD_CH.forEach(function (c, i) {
+      var end = i + 1 < SBD_CH.length ? SBD_CH[i + 1][0] : SBD_BACK[0][1];
+      if (page < c[0] || page >= end) return;
+      var carried = null;
+      c[1].forEach(function (p, v) {
+        if (p < page) carried = (i + 1) + '.' + (v + 1);
+        else if (p === page) keys.push((i + 1) + '.' + (v + 1));
+      });
+      if (carried) keys.unshift(carried);
+    });
+    return keys;
+  }
+  // 💙💛 in the reader's header: pick the shloka being read.
+  function sbdHeart(ch, pageNow) {
+    var from = SBD_PARTS[ch.id - 3201].from, box = null;
+    var heart = btn('bh-back sbd-heart', '💙💛', function () {
+      if (box) { close(); return; }
+      box = el('div', 'sbd-pop'); box.style.top = (root.firstChild.offsetHeight + 6) + 'px';
+      var keys = sbdOnPage(from + pageNow() - 1);
+      box.appendChild(el('div', '', keys.length ? 'প্রিয় শ্লোক বাছুন' : 'এই পাতায় কোনো শ্লোক নেই'));
+      keys.forEach(function (key) {
+        var b = btn('', '', function () { sbdToggleFav(key); label(); show(); });
+        function label() { var on = sbdFavs().indexOf(key) >= 0; b.textContent = 'শ্লোক ' + sbdName(key) + (on ? '  💙💛' : ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+        label(); box.appendChild(b);
+      });
+      root.appendChild(box);
+    });
+    function close() { if (box) { box.remove(); box = null; } }
+    function show() {
+      var favs = sbdFavs(), on = sbdOnPage(from + pageNow() - 1).some(function (k) { return favs.indexOf(k) >= 0; });
+      heart.classList.toggle('on', on);
+    }
+    heart.setAttribute('aria-label', 'প্রিয় শ্লোক');
+    sbdStyle();
+    return { el: heart, moved: function () { close(); show(); } };
+  }
   function sbdTools(head) {
-    var mark = btn('sbd-ic', '', function () { go({ title: t().marks, draw: bookmarks }); });
-    mark.innerHTML = bookmarkIcon(); mark.setAttribute('aria-label', t().marks);
     var n = SBD_PARTS.filter(has).length, all = n === SBD_PARTS.length;
     var dl = btn('sbd-ic', '', function () {
       if (job) job.stop.abort();
@@ -1234,7 +1271,7 @@
     else dl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
       (all ? '<path d="M5 13l4 4L19 7"/>' : '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>') + '</svg>';
     dl.setAttribute('aria-label', job ? t().stop : all ? t().del : 'সম্পূর্ণ বই ডাউনলোড (প্রায় 29 MB)');
-    head.appendChild(mark); head.appendChild(dl);
+    head.appendChild(dl);
   }
   function sbdChapter(body, n) {
     var pages = SBD_CH[n][1], page = sbdPage(body);
@@ -1248,22 +1285,17 @@
       topics.appendChild(sbdCap(label, pages[first - 1]));
     });
     page.appendChild(sbdRule('শ্লোক'));
-    var pick = btn('sbd-fav-card', sbdPicking ? '✓ বাছাই শেষ' : '♥ প্রিয় শ্লোক বাছুন', function () { sbdPicking = !sbdPicking; render(true); });
-    page.appendChild(pick);
-    if (sbdPicking) page.appendChild(el('div', 'sbd-note', 'যে শ্লোক প্রিয় তালিকায় রাখতে চান, সেটিতে চাপ দিন'));
     var grid = el('div', 'bh-grid'), favs = sbdFavs();
     grid.style.marginTop = '8px';
     pages.forEach(function (p, i) {
       var key = (n + 1) + '.' + (i + 1);
-      grid.appendChild(btn('bh-num' + (favs.indexOf(key) >= 0 ? ' fav' : ''), bnNum(i + 1), function () {
-        if (sbdPicking) { sbdToggleFav(key); render(true); } else sbdOpen(p);
-      }));
+      grid.appendChild(btn('bh-num' + (favs.indexOf(key) >= 0 ? ' fav' : ''), bnNum(i + 1), function () { sbdOpen(p); }));
     });
     page.appendChild(grid);
   }
   function sbdFavList(body) {
     var page = sbdPage(body), favs = sbdFavs().sort(function (a, b) { return sbdPageOf(a) - sbdPageOf(b); });
-    if (!favs.length) page.appendChild(el('div', 'sbd-note', 'যেকোনো অধ্যায় খুলে “♥ প্রিয় শ্লোক বাছুন” চাপুন।'));
+    if (!favs.length) page.appendChild(el('div', 'sbd-note', 'শ্লোক পড়ার সময় উপরের 💙💛 চাপলে শ্লোকটি এখানে থাকবে।'));
     favs.forEach(function (key) {
       var row = el('div', 'sbd-find'), open = sbdCap('শ্লোক ' + sbdName(key), sbdPageOf(key));
       var del = btn('sbd-cap', '✕', function () { sbdToggleFav(key); render(true); });
@@ -1291,7 +1323,10 @@
       else note.textContent = 'এই শ্লোক বা পৃষ্ঠা নেই';
     };
     find.appendChild(input); find.appendChild(send); page.appendChild(find); page.appendChild(note);
-    page.appendChild(btn('sbd-fav-card', '♥ প্রিয় শ্লোক  (' + bnNum(sbdFavs().length) + ')', function () { go(sbdView('প্রিয় শ্লোক', sbdFavList)); }));
+    var sides = el('div', 'sbd-sides');
+    var heart = btn('sbd-cap sbd-round', 'প্রিয় শ্লোক 💙💛', function () { go(sbdView('প্রিয় শ্লোক', sbdFavList)); }); heart.setAttribute('aria-label', 'প্রিয় শ্লোক');
+    var ribbon = btn('sbd-cap sbd-round', '', function () { go({ title: t().marks, draw: bookmarks }); }); ribbon.innerHTML = '<span>বুকমার্ক</span>' + bookmarkIcon(); ribbon.setAttribute('aria-label', t().marks);
+    sides.appendChild(heart); sides.appendChild(ribbon); page.appendChild(sides);
 
     var caps = SBD_FRONT.map(function (f) { return sbdCap(f[0], f[1]); });
     var front = el('div', 'sbd-capsules sbd-front');
@@ -1301,7 +1336,7 @@
     var doors = el('div', 'sbd-doors');
     caps.slice(-2).forEach(function (b, i) { b.classList.add(i ? 'sbd-flank-r' : 'sbd-flank-l'); doors.appendChild(b); });
     SBD_NAMES.forEach(function (name, i) {
-      var box = btn('sbd-box', '', function () { sbdPicking = false; go(sbdView('অধ্যায় ' + bnNum(i + 1), function (b) { sbdChapter(b, i); })); });
+      var box = btn('sbd-box', '', function () { go(sbdView('অধ্যায় ' + bnNum(i + 1), function (b) { sbdChapter(b, i); })); });
       box.appendChild(sbdMark(20));
       box.appendChild(el('b', '', bnNum(i + 1))); box.appendChild(el('span', '', name));
       box.appendChild(el('small', '', bnNum(SBD_CH[i][1].length) + ' শ্লোক'));
@@ -1344,6 +1379,8 @@
     var store = notes(ch, function () { if (alive && g) g.repaintAll(); });
     g = gestures(body, store, undoList);
     var here = 1;
+    var heart = ch.id >= 3201 && ch.id <= 3205 ? sbdHeart(ch, function () { return here; }) : null;
+    if (heart) root.firstChild.insertBefore(heart.el, root.firstChild.children[1]);
     var mark = btn('bh-back rj-bm', '', function () { setMark(ch, here, !marked(ch, here)); showMark(); });
     mark.innerHTML = bookmarkIcon();
     mark.setAttribute('aria-label', 'Bookmark this page');
@@ -1404,10 +1441,11 @@
       var last = 0; try { last = Number(localStorage.getItem(key)) || 0; } catch (e) {}
       if (goTo) { last = goTo - 1 + (doc.numPages === 231 && goTo >= 112 ? 2 : 0); goTo = 0; try { localStorage.setItem(key, last); } catch (e) {} }
       if (pages[last]) body.scrollTop = pages[last].offsetTop - body.offsetTop;
-      here = pages[last] ? last + 1 : 1; showMark();
+      here = pages[last] ? last + 1 : 1; showMark(); if (heart) heart.moved();
       body.onscroll = function () {
         var y = body.scrollTop + body.offsetTop + 40, i = 0;
         while (i + 1 < pages.length && pages[i + 1].offsetTop <= y) i++;
+        if (heart && here !== i + 1) { here = i + 1; heart.moved(); }
         here = i + 1; showMark();
         try { localStorage.setItem(key, i); } catch (e) {}
       };

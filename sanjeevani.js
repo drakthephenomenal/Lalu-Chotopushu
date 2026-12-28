@@ -61,7 +61,7 @@
     [['অ−', -1], ['অ+', 1]].forEach(function (s) {
       add(panel, btn('sj-lamp', s[0], function () { put('size', Math.max(15, Math.min(30, get('size', 19) + s[1]))); theme(); }));
     });
-    add(head, back, el('span', 'sj-where', view.title), view.tool && view.tool(), lamp);
+    add(head, back, view.lead && view.lead(), el('span', 'sj-where', view.title), view.tool && view.tool(), lamp);
     add(body, page); add(root, head, panel, body);
     view.draw(page, body);
     back.focus({ preventScroll: true });
@@ -89,6 +89,9 @@
       if (at < 0) note.textContent = 'এই শ্লোকটি নেই'; else openPlace({ f: chName(c.n), i: at + 1 });
     };
     add(find, input, send); add(page, find, note);
+    var heart = btn('sj-round', 'প্রিয় শ্লোক 💙💛', function () { go(favourites); }); heart.setAttribute('aria-label', 'প্রিয় শ্লোক');
+    var ribbon = btn('sj-round', '', function () { go(ribbons); }); ribbon.innerHTML = '<span>বুকমার্ক</span>' + window.RjUI.bookmarkIcon(); ribbon.setAttribute('aria-label', 'আমার চিহ্ন ও দাগানো পাতা');
+    var sides = el('div', 'sj-sides'); add(sides, heart, ribbon); add(page, sides);
 
     var front = el('div', 'sj-capsules');                   // every front page, straight on the entrance
     var capsules = index.front.map(function (name, i) { return btn('sj-capsule', name, function () { openPlace({ f: 'front', i: i }); }); });
@@ -103,10 +106,9 @@
       add(doors, d);
     });
     add(page, doors, el('h3', 'sj-rule', 'গ্রন্থের অন্যান্য কক্ষ'));
-    var ends = el('div', 'sj-pair');                        // Arati on one side, the Mahatmya on the other
-    add(ends, btn('sj-capsule sj-blue', 'আরতি', function () { openPlace({ f: 'back', i: 0 }); }),
-      btn('sj-capsule sj-blue', 'গীতা-মাহাত্ম্য', function () { go(mahatmya); }));
-    add(page, ends, marksRow());
+    var ends = el('div', 'sj-three');                       // Arati left, Mahabharata middle, Gita-Mahatmya right
+    index.back.forEach(function (name, i) { add(ends, btn('sj-capsule', name, function () { openPlace({ f: 'back', i: i }); })); });
+    add(page, ends);
   } };
 
   // The commentator and Gurudev's recommendation; Gurudev's name is in gold.
@@ -116,17 +118,17 @@
     return line;
   }
 
-  var mahatmya = { title: 'গীতা-মাহাত্ম্য', draw: function (page) {
-    index.back.forEach(function (name, i) {
-      if (i) add(page, btn('sj-capsule sj-blue sj-wide-capsule', name, function () { openPlace({ f: 'back', i: i }); }));
+  // Favourite shlokas are kept on this device as "chapter/place".
+  var favourites = { title: 'প্রিয় শ্লোক', draw: function (page) {
+    var list = get('fav', []).map(function (k) { return k.split('/').map(Number); }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    if (!list.length) add(page, el('p', 'sj-small', 'শ্লোক পড়ার সময় উপরের 💙💛 চাপলে শ্লোকটি এখানে থাকবে।'));
+    list.forEach(function (at) {
+      var c = index.chapters[at[0] - 1], line = el('div', 'sj-line');
+      var row = btn('sj-row', 'শ্লোক ' + bn(c.n) + '.' + label(c.groups[at[1] - 1]), function () { openPlace({ f: chName(c.n), i: at[1] }); });
+      var x = btn('sj-icon', '✕', function () { put('fav', get('fav', []).filter(function (k) { return k !== at.join('/'); })); render(); });
+      x.setAttribute('aria-label', 'মুছুন'); add(line, row, x); add(page, line);
     });
   } };
-
-  function marksRow() {
-    var b = btn('sj-row rj-row', '', function () { go(ribbons); });
-    b.innerHTML = window.RjUI.bookmarkIcon();
-    return add(b, document.createTextNode('আমার চিহ্ন ও দাগানো পাতা'));
-  }
 
   function hall(c) {
     return { title: 'অধ্যায় ' + bn(c.n), draw: function (page) {
@@ -135,7 +137,9 @@
       add(page, btn('sj-seat', 'অধ্যায়ের প্রবেশিকা পড়ুন  →', function () { openPlace({ f: chName(c.n), i: 0 }); }));
       var grid = el('div', 'sj-tiles'), seen = get('seen', {});
       c.groups.forEach(function (g, i) {
-        add(grid, btn('sj-tile' + (seen[chName(c.n) + '/' + (i + 1)] ? ' seen' : ''), label(g), function () { openPlace({ f: chName(c.n), i: i + 1 }); }));
+        var key = c.n + '/' + (i + 1);
+        var tile = btn('sj-tile' + (seen[chName(c.n) + '/' + (i + 1)] ? ' seen' : '') + (get('fav', []).indexOf(key) >= 0 ? ' fav' : ''), label(g), function () { openPlace({ f: chName(c.n), i: i + 1 }); });
+        add(grid, tile);
       });
       add(page, el('h3', 'sj-rule', 'শ্লোক'), grid);
     } };
@@ -394,6 +398,18 @@
     var key = f + '/' + i, mark = null;
     return {
       reading: true, title: 'পাঠকক্ষ',
+      lead: function () {                                    // 💙💛 on a shloka's page
+        if (f.indexOf('ch') !== 0 || i < 1) return;
+        var fav = +f.slice(2) + '/' + i;
+        var heart = btn('sj-icon sj-heart', '💙💛', function () {
+          var list = get('fav', []), at = list.indexOf(fav);
+          if (at < 0) list.push(fav); else list.splice(at, 1);
+          put('fav', list); show();
+        });
+        function show() { var on = get('fav', []).indexOf(fav) >= 0; heart.classList.toggle('on', on); heart.setAttribute('aria-pressed', on); }
+        heart.setAttribute('aria-label', 'প্রিয় শ্লোক'); show();
+        return heart;
+      },
       tool: function () {
         mark = btn('sj-icon rj-bm' + (bookmark(key) ? ' on' : ''), '', function () {
           if (!data[f]) return;
@@ -609,6 +625,9 @@
     '#sj .sj-capsules{gap:8px}#sj .sj-capsules .sj-capsule,#sj .sj-doors .sj-capsule{min-height:42px;padding:5px 12px;font-size:15px;line-height:1.3}@media (max-width:500px){#sj .sj-doors .sj-capsule{padding:6px 4px;font-size:13px}}',
     '.sj-pair{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}.sj-pair>button{width:46%;max-width:240px}',
     '#sj .sj-blue{background:linear-gradient(165deg,#3f7fe0 0%,#1f5bbd 55%,#0b3d91 100%);border-color:#082c6b;box-shadow:inset 0 0 0 3px #2f6fd0,inset 0 0 0 4px #bcd3fa;color:#fff}',
+    '.sj-sides{display:flex;justify-content:space-between;margin-top:6px}#sj .sj-round{height:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:700;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a,#eda310);color:#3a2200;font-size:15px}.sj-round svg{width:19px;height:19px}',
+    '.sj-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#sj .sj-three .sj-capsule{padding:6px 10px;font-size:15px}@media (max-width:500px){#sj .sj-three .sj-capsule{font-size:12.5px;padding:6px}}',
+    '#sj .sj-head .sj-heart{width:auto;min-width:52px;padding:0 8px;border-radius:999px;border:1px solid #a86b00;background:#fff3c4;font-size:14px;white-space:nowrap;filter:grayscale(1);opacity:.5}#sj .sj-head .sj-heart.on{filter:none;opacity:1;border-width:2px}#sj .sj-tile.fav{background:#8a1c10;color:#ffd700}',
     '#sj .sj-wide-capsule{display:block;width:100%;margin:10px 0}',
     '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');

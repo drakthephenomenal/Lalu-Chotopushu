@@ -1450,7 +1450,7 @@
   function sbdIndex(body) {
     var page = sbdPage(body);
     var by = el('div', 'sbd-by', 'Commentary by স্বামী শ্রী রামসুখদাস জী মহারাজ (Recommended by ');
-    by.appendChild(el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ শ্রী')); by.appendChild(document.createTextNode(')'));
+    by.appendChild(el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ')); by.appendChild(document.createTextNode(')'));
     page.appendChild(sbdArch([['div', 'ওঁ ॥ শ্রীপরমাত্মনে নমঃ ॥'], ['h1', 'শ্রীমদ্ভগবদ্গীতা'], ['h2', 'সাধক-সঞ্জীবনী']], by));
     var last = sbdLast();
     page.appendChild(btn('sbd-seat', last ? 'যেখানে থেমেছিলেন  ·  ' + last.name + '  →' : 'প্রথম পাতা থেকে পাঠ শুরু করুন  →', function () { sbdOpen(last ? last.page : 1); }));

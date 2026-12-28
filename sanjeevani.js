@@ -114,7 +114,7 @@
   // The commentator and Gurudev's recommendation; Gurudev's name is in gold.
   function credit(cls) {
     var line = el('div', cls, 'Commentary by স্বামী শ্রী রামসুখদাস জী মহারাজ (Recommended by ');
-    add(line, el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ শ্রী'), document.createTextNode(')'));
+    add(line, el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ'), document.createTextNode(')'));
     return line;
   }
 
@@ -732,6 +732,15 @@
     '.sj-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#sj .sj-three .sj-capsule{padding:6px 10px;font-size:15px}@media (max-width:500px){#sj .sj-three .sj-capsule{font-size:12.5px;padding:6px}}',
     '.sj-priyo{display:flex;gap:6px;flex:none}#sj .sj-head .sj-heart{width:auto;min-width:52px;padding:0 8px;border-radius:999px;border:1px solid #a86b00;background:#fff3c4;font-size:14px;white-space:nowrap}#sj .sj-head .sj-heart.on{background:#ffd54a;border-width:3px}#sj .sj-tile.fav{background:#8a1c10;color:#ffd700}',
     '#sj .sj-wide-capsule{display:block;width:100%;margin:10px 0}',
+    // Library card: iPad and other wide screens put the three editions side by side. Android keeps the stacked card.
+    '.sj-kind,.sj-open{display:none}',
+    '@media (min-width:700px) and (min-height:600px){' +
+      '.sj-book.sj-wide{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-content:start;padding:16px!important}' +
+      '.sj-wide .sj-row3{display:contents!important}.sj-wide img{grid-area:1/1/4/2;align-self:center;height:96px!important}' +
+      '.sj-wide .sj-line3{grid-column:2;text-align:left!important}' +
+      '.sj-wide .sj-eds{grid-column:1/-1;max-width:none!important;flex-direction:row!important;gap:16px!important;margin-top:14px}' +
+      '.sj-wide .sj-ed{flex:1;min-width:0}.sj-wide .sj-kind{display:block;text-align:center;font-size:14px;margin-bottom:8px;color:rgba(255,226,130,.7)}' +
+      '.sj-wide .sj-ed button{height:48px!important;font-size:16px!important}.sj-wide .sj-short{display:none}.sj-wide .sj-open{display:inline}}',
     '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');
   document.head.appendChild(style);
@@ -747,19 +756,19 @@
     open: open,
     icon: function (size) { var i = icon(size); i.style.width = i.style.height = ''; i.width = i.height = size; return i; },
     card: function (list, cover, pdfs) {   // compact: three title lines, a large book, three slim buttons
-      var c = el('div', 'st-card');
+      var c = el('div', 'st-card sj-book' + (/Android/i.test(navigator.userAgent) ? '' : ' sj-wide'));
       c.style.cssText = 'padding:10px 12px';
       var title = el('div', 'st-name', 'শ্রীমদ্ভগবদ্গীতা ( সাধক-সঞ্জীবনী )- গীতা প্রেস');
       var by = el('div', 'st-sub', 'Commentary by স্বামী শ্রী রামসুখদাস জী মহারাজ');
       var rec = el('div', 'st-sub', 'Recommended by ');
-      add(rec, el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ শ্রী'));
+      add(rec, el('span', 'sj-guru', 'পরম পূজ্য শ্রী হিত প্রেমানন্দ গোবিন্দ শরণ জী মহারাজ'));
       var lines = [[title, 16], [by, 13], [rec, 13]];
       lines.forEach(function (l) {
         l[0].style.cssText = 'white-space:nowrap;overflow:hidden;text-align:center;margin:0;padding:0;line-height:1.6;font-weight:700;font-size:' + l[1] + 'px' + (l[0] === title ? '' : ';color:rgba(255,226,130,.95)');
-        add(c, l[0]);
+        l[0].classList.add('sj-line3'); add(c, l[0]);
       });
       cover(c, 'sanjivani-bn-hd', 'webp');                  // same enlarge and zoom as the other book pictures
-      var img = c.querySelector('img'), row = el('div'), col = el('div');
+      var img = c.querySelector('img'), row = el('div', 'sj-row3'), col = el('div', 'sj-eds');
       row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px';
       col.style.cssText = 'flex:1;min-width:0;max-width:170px;display:flex;flex-direction:column;gap:6px';
       if (img) {
@@ -770,10 +779,11 @@
         head.remove();
       }
       [['Ebook', open]].concat(pdfs || []).forEach(function (d) {
-        var b = btn('st-open-btn', d[0], function () { d[1](b); });
+        var b = btn('st-open-btn', null, function () { d[1](b); }), ed = el('div', 'sj-ed');
+        add(b, el('span', 'sj-short', d[0]), el('span', 'sj-open', 'Open'));
         b.style.cssText = 'width:100%;height:32px;margin:0;padding:0 10px;font-size:13.5px';
         b.setAttribute('aria-label', 'Open ' + d[0]);
-        add(col, b);
+        add(ed, el('div', 'sj-kind', d[0]), b); add(col, ed);
       });
       add(row, col); add(c, row); add(list, c);
       // Each line stays one line: the letters shrink only as much as a narrow phone needs.

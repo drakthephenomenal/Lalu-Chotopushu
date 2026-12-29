@@ -29676,10 +29676,11 @@ function renderCal() {
     if (key === ts) c.classList.add("today");
     // Brahmacharya coloring
     const bcEn = App.S.brahma[key],
-      isBcBroken = bcEn && bcEn.status === "b";
+      isBcBroken = bcEn && bcEn.status === "b",
+      isBcDream = bcEn && bcEn.status === "d";
     const isBcActive = key >= getBrahmaStart() && key <= ts;
     if (isBcActive) {
-      c.classList.add(isBcBroken ? "bc-b" : "bc-m");
+      c.classList.add(isBcBroken ? "bc-b" : isBcDream ? "bc-d" : "bc-m");
     }
     const _tg = _calDayTarget(key);
     if (cnt > 0) {
@@ -30013,13 +30014,25 @@ function showDay(key, cnt, timeSec, time28Sec) {
   const bcCntRow = document.getElementById("cdmoBcCntRow");
   const bcMaintBtn = document.getElementById("cdmoBcMaint");
   const bcBrkBtn = document.getElementById("cdmoBcBrk");
+  const bcDreamBtn = document.getElementById("cdmoBcDream");
+  const _bcIsDev = typeof isDeveloper === "function" && isDeveloper();
   const ts = App.getTk();
   const isBcActive = key >= getBrahmaStart() && key <= ts;
   if (isBcActive) {
     bcSec.style.display = "";
+    if (bcDreamBtn) bcDreamBtn.style.display = _bcIsDev ? "" : "none";
     const bcEn = App.S.brahma[key],
-      isBroken = bcEn && bcEn.status === "b";
-    if (isBroken) {
+      isBroken = bcEn && bcEn.status === "b",
+      isDream = bcEn && bcEn.status === "d";
+    if (isDream) {
+      bcStatus.innerHTML = '🌙 <span style="color:#d7b4ff">Dreamfall</span>';
+      bcMaintBtn.style.display = "";
+      bcBrkBtn.style.display = "";
+      bcBrkBtn.textContent = "Mark Broken";
+      bcCntRow.style.display = "none";
+      const bcTimeRows = document.getElementById("bcTimeRows");
+      if (bcTimeRows) bcTimeRows.style.display = "none";
+    } else if (isBroken) {
       // Build time display from saved times array
       const savedTimes = bcEn.times || [];
       let timesHtml = "";
@@ -30144,7 +30157,12 @@ function closeDaySheet() {
 function sheetMarkBc(action) {
   const key = _sheetKey;
   if (!key) return;
-  if (action === "b") {
+  if (action === "d") {
+    if (typeof isDeveloper !== "function" || !isDeveloper()) return;
+    App.S.brahma[key] = { status: "d", count: 1, times: [] };
+    logActivity({ t: "brahma", ts: Date.now(), status: "d", date: key });
+    toast("🌙 Marked as Dreamfall");
+  } else if (action === "b") {
     const cnt = parseInt(document.getElementById("cdmoBcCnt").value) || 1;
     // Collect times from dynamic time inputs
     const times = [];

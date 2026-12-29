@@ -18,7 +18,22 @@
     favKey: function (f) { return f === 'front' || f === 'back' ? null : f + '/' + (arguments[1] + 1); }
   };
 
-  function cover(size) { var i = el('img', 'sj-mark'); i.src = './cover-bhagavat-gp.webp'; i.alt = ''; i.style.width = i.style.height = size + 'px'; return i; }
+  function ensureVolAnimStyle() {
+    if (document.getElementById('sb-vol-anim-css')) return;
+    var st = el('style'); st.id = 'sb-vol-anim-css';
+    st.textContent = '@keyframes sbVolPulse{0%,100%{transform:scale(1.06)}50%{transform:scale(0.84)}}' +
+      '.sb-vol-anim{width:auto!important;object-fit:contain;animation:sbVolPulse 2.8s ease-in-out infinite;transform-origin:center center;will-change:transform;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.18))}';
+    document.head.appendChild(st);
+  }
+  function cover(size, vol) {
+    ensureVolAnimStyle();
+    var i = el('img', 'sj-mark sb-vol-anim');
+    i.src = vol === 2 ? './sb-book-v2.png' : './sb-book-v1.png';
+    i.alt = vol === 2 ? 'Volume 2' : 'Volume 1';
+    i.style.height = size + 'px';
+    i.style.width = 'auto';
+    return i;
+  }
   function capsule(f, i, name) { return btn('sj-capsule', name, function () { K.openPlace({ f: f, i: i }); }); }
 
   /* "১০.২৯" opens a chapter, "১০.২৯.৫" goes to the verse; anything else searches the words. */
@@ -33,7 +48,7 @@
   var home = { title: TITLE, draw: function (page) {
     var arch = el('div', 'sj-arch sj-entrance'), words = el('div');
     add(words, el('div', 'sj-small', 'ওঁ নমো ভগবতে বাসুদেবায়'), el('h1', '', 'শ্রীমদ্ভাগবত'), el('h2', '', 'মহাপুরাণ'), el('div', 'sj-small', 'বাংলা · দুই খণ্ড'));
-    add(arch, cover(48), words, cover(48)); add(page, arch);
+    add(arch, cover(58, 1), words, cover(58, 2)); add(page, arch);
     var last = K.get('last', null);
     add(page, btn('sj-seat', last ? 'যেখানে থেমেছিলেন  ·  ' + last.name + '  →' : 'প্রথম পাতা থেকে পাঠ শুরু করুন  →', function () { K.openPlace(last || { f: 'front', i: 0 }); }));
 

@@ -95,7 +95,8 @@
       ".rj-off.is-corner{position:absolute;top:8px;left:8px;margin:0;gap:5px;z-index:5}" +
       ".rj-off.is-corner .rj-off-btn{height:28px;min-width:28px;padding:0 7px;font-size:12px;border-radius:999px;letter-spacing:0}" +
       ".rj-off.is-corner .rj-off-btn.is-done{cursor:pointer}" +
-      ".rj-off.is-bottom-mid{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);margin:0;gap:5px;z-index:5}" +
+      ".has-off-bottom{position:relative!important;overflow:visible!important;padding-bottom:20px!important;margin-bottom:18px!important}" +
+      ".rj-off.is-bottom-mid{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);margin:0;gap:5px;z-index:5}" +
       ".rj-off.is-bottom-mid .rj-off-btn{height:28px;min-width:28px;padding:0 9px;font-size:12px;border-radius:999px;letter-spacing:0}" +
       ".rj-off-btn.is-done{cursor:pointer}" +
       ".rj-off-card.is-hub{max-width:410px;padding:18px 16px 14px;text-align:left}" +
@@ -400,15 +401,6 @@
           dlBtn.onclick = () => { close(); startDownload(g.list); };
           acts.appendChild(dlBtn);
         }
-        if (saved > 0) {
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "rj-off-btn is-del";
-          delBtn.textContent = "🗑";
-          delBtn.title = "Delete " + g.title;
-          delBtn.onclick = () => { close(); remove(g.list); };
-          acts.appendChild(delBtn);
-        }
         row.appendChild(info);
         row.appendChild(acts);
         listEl.appendChild(row);
@@ -481,7 +473,6 @@
       mk("✕", "is-stop", () => { if (busy) { busy.stop = true; notify("Stopping after this file"); } }, "Stop download");
       return;
     }
-    const some = list.some((k) => have[k]);
     if (isHead) {
       mk(full ? "⬇️✅" : "🎵⬇️", (full ? "is-done " : "") + "is-head", () => openHubModal(), "Offline available download");
     } else if (full) {
@@ -489,7 +480,6 @@
     } else {
       mk("🎵⬇️", "", () => download(list), "Offline available download");
     }
-    if (some) mk("🗑", "is-del", () => remove(list), "Delete downloaded audio");
   }
   const refresh = () => document.querySelectorAll(".rj-off").forEach(paint);
 
@@ -522,7 +512,12 @@
       if (getComputedStyle(c).position === "static") c.style.position = "relative";
       const row = buttons(list, false, false);
       const isGridCard = !!c.closest(".rv-pair");
-      row.classList.add(isGridCard ? "is-corner" : "is-bottom-mid");
+      if (isGridCard) {
+        row.classList.add("is-corner");
+      } else {
+        row.classList.add("is-bottom-mid");
+        c.classList.add("has-off-bottom");
+      }
       c.appendChild(row);
     });
   }

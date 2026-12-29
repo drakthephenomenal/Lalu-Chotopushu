@@ -95,7 +95,31 @@
       ".rj-off.is-corner{position:absolute;top:8px;left:8px;margin:0;gap:5px;z-index:5}" +
       ".rj-off.is-corner .rj-off-btn{height:28px;min-width:28px;padding:0 7px;font-size:12px;border-radius:999px;letter-spacing:0}" +
       ".rj-off.is-corner .rj-off-btn.is-done{cursor:pointer}" +
-      ".rj-off-btn.is-done{cursor:pointer}";
+      ".rj-off-btn.is-done{cursor:pointer}" +
+      ".rj-off-card.is-hub{max-width:410px;padding:18px 16px 14px;text-align:left}" +
+      ".rj-off-hub-head{text-align:center;margin-bottom:12px}" +
+      ".rj-off-hub-head .rj-off-badge{width:48px;height:48px;font-size:21px;margin-bottom:8px;border-radius:15px}" +
+      ".rj-off-hub-head .rj-off-title{font-size:17px;margin-bottom:3px}" +
+      ".rj-off-hub-head .rj-off-sub{font-size:12px;margin-bottom:0}" +
+      ".rj-off-allbox{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;margin-bottom:12px;" +
+      "border-radius:15px;background:linear-gradient(135deg,rgba(255,215,90,0.14),rgba(230,149,0,0.06));" +
+      "border:1px solid rgba(245,209,122,0.4)}" +
+      ".rj-off-allbox-info{min-width:0;flex:1}" +
+      ".rj-off-allbox-t{font-size:14px;font-weight:700;color:#ffe69b;line-height:1.25}" +
+      ".rj-off-allbox-m{font-size:11.5px;color:rgba(240,235,225,0.75);margin-top:2px}" +
+      ".rj-off-allbtn{flex-shrink:0;height:36px;padding:0 13px;border-radius:11px;border:0;font-size:12.5px;font-weight:700;cursor:pointer;" +
+      "background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%);color:#2a1a00;box-shadow:0 3px 12px rgba(255,193,7,0.28)}" +
+      ".rj-off-allbtn.is-done{background:rgba(24,84,52,0.55);border:1px solid rgba(110,224,158,0.45);color:#a7f3c8;box-shadow:none}" +
+      ".rj-off-sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:rgba(255,226,130,0.65);margin:0 2px 7px}" +
+      ".rj-off-list{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;margin-bottom:12px}" +
+      ".rj-off-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:13px;" +
+      "background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09)}" +
+      ".rj-off-row-info{min-width:0;flex:1}" +
+      ".rj-off-row-t{font-size:13px;font-weight:600;color:#f7f2e7;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".rj-off-row-m{font-size:11px;color:rgba(240,235,225,0.65);margin-top:2px}" +
+      ".rj-off-row-m .ok{color:#9ff0c1;font-weight:600}" +
+      ".rj-off-row-acts{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}" +
+      ".rj-off-row-acts .rj-off-btn{height:30px;min-width:30px;padding:0 8px;font-size:12px;border-radius:9px}";
     document.head.appendChild(st);
   }
 
@@ -216,7 +240,6 @@
         "</div>",
       cancelText: "Close",
       confirmText: "Delete",
-      danger: true,
       onConfirm: () => remove(list)
     });
   }
@@ -226,46 +249,191 @@
     console.log("[offline-audio]", msg);
   }
 
+  async function startDownload(list) {
+    if (busy) { notify("Another download is running. Stop it first."); return; }
+    const todo = list.filter((k) => !have[k]);
+    if (!todo.length) { notify("All audio files are already saved offline 🙏"); return; }
+    const job = (busy = { list: list, done: 0, total: todo.length, got: 0, all: bytes(todo), size: 0, stop: false });
+    refresh();
+    let failed = 0;
+    const cache = !useNativeFS && hasCacheAPI ? await caches.open(CACHE_NAME).catch(() => null) : null;
+    for (const k of todo) {
+      if (job.stop) break;
+      try {
+        const url = BASE + encodeURI(k);
+        now = { url: url, bytes: 0 };
+        job.size = FILES[k] || 0;
+        if (useNativeFS) {
+          const path = "offline/" + k;
+          await FS.mkdir({ directory: "DATA", path: path.slice(0, path.lastIndexOf("/")), recursive: true }).catch(() => {});
+          await FS.downloadFile({ url: now.url, directory: "DATA", path: path, recursive: true, progress: true });
+          const st = await FS.stat({ directory: "DATA", path: path });
+          if (FILES[k] && st.size !== FILES[k]) {
+            await FS.deleteFile({ directory: "DATA", path: path });
+            throw new Error("size");
+          }
+        } else if (cache) {
+          const resp = await fetch(url, { mode: "cors" });
+          if (!resp.ok) throw new Error("http " + resp.status);
+          await cache.put(url, resp);
+        } else {
+          throw new Error("unavailable");
+        }
+        have[k] = 1; save();
+      } catch (e) { failed++; console.warn("offline download failed", k, e); }
+      job.done++; job.got += FILES[k] || 0; now.bytes = 0;
+      refresh();
+    }
+    busy = null;
+    notify(failed ? failed + " file(s) failed. Tap download to retry." : job.stop ? "Download stopped" : "Saved for offline use 🙏");
+    refresh();
+  }
+
+  function collectSampradays() {
+    const out = [];
+    const root_ = document.getElementById("stList");
+    if (!root_ || typeof _stFolderItems !== "function") return out;
+    root_.querySelectorAll("[data-sgroup]").forEach((t) => {
+      const key = t.dataset.sgroup;
+      const list = filesFor(_stFolderItems(key).map((x) => x.id));
+      if (!list.length) return;
+      const titleEl = t.querySelector(".st-folder-tile-title");
+      const title = titleEl ? titleEl.textContent.trim() : key;
+      out.push({ key: key, title: title, list: list });
+    });
+    return out;
+  }
+
+  function openHubModal() {
+    ensureStyles();
+    const groups = collectSampradays();
+    const ov = document.createElement("div");
+    ov.className = "rj-off-modal-ov";
+    const card = document.createElement("div");
+    card.className = "rj-off-card is-hub";
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-modal", "true");
+
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      ov.remove();
+    };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+
+    const head = document.createElement("div");
+    head.className = "rj-off-hub-head";
+    head.innerHTML =
+      '<div class="rj-off-badge">🎵⬇️</div>' +
+      '<div class="rj-off-title">Offline available download</div>' +
+      '<div class="rj-off-sub">Download all stotrams or pick a specific sampraday.</div>';
+    card.appendChild(head);
+
+    // Download All box
+    const todoAll = ALL.filter((k) => !have[k]);
+    const savedAll = ALL.length - todoAll.length;
+    const allBox = document.createElement("div");
+    allBox.className = "rj-off-allbox";
+    const allInfo = document.createElement("div");
+    allInfo.className = "rj-off-allbox-info";
+    allInfo.innerHTML =
+      '<div class="rj-off-allbox-t">All Stotram Audio</div>' +
+      '<div class="rj-off-allbox-m">' +
+      (todoAll.length
+        ? fmtSize(todoAll) + " · " + todoAll.length + " files" + (savedAll ? " · " + savedAll + " saved" : "")
+        : "✓ All " + ALL.length + " files saved · " + fmtSize(ALL)) +
+      "</div>";
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = "rj-off-allbtn" + (todoAll.length ? "" : " is-done");
+    allBtn.textContent = todoAll.length ? "Download All" : "⬇️✅";
+    allBtn.onclick = () => {
+      close();
+      if (todoAll.length) startDownload(ALL);
+      else showDownloaded(ALL);
+    };
+    allBox.appendChild(allInfo);
+    allBox.appendChild(allBtn);
+    card.appendChild(allBox);
+
+    if (groups.length) {
+      const lbl = document.createElement("div");
+      lbl.className = "rj-off-sec-lbl";
+      lbl.textContent = "By Sampraday";
+      card.appendChild(lbl);
+
+      const listEl = document.createElement("div");
+      listEl.className = "rj-off-list";
+      groups.forEach((g) => {
+        const todo = g.list.filter((k) => !have[k]);
+        const saved = g.list.length - todo.length;
+        const row = document.createElement("div");
+        row.className = "rj-off-row";
+        const info = document.createElement("div");
+        info.className = "rj-off-row-info";
+        const meta = todo.length
+          ? fmtSize(todo) + " · " + todo.length + " files" + (saved ? ' · <span class="ok">' + saved + " saved</span>" : "")
+          : '<span class="ok">✓ Saved · ' + fmtSize(g.list) + "</span>";
+        info.innerHTML =
+          '<div class="rj-off-row-t"></div>' +
+          '<div class="rj-off-row-m">' + meta + "</div>";
+        info.querySelector(".rj-off-row-t").textContent = g.title;
+
+        const acts = document.createElement("div");
+        acts.className = "rj-off-row-acts";
+        if (!todo.length) {
+          const okBtn = document.createElement("button");
+          okBtn.type = "button";
+          okBtn.className = "rj-off-btn is-done";
+          okBtn.textContent = "⬇️✅";
+          okBtn.title = "Downloaded offline";
+          okBtn.onclick = () => { close(); showDownloaded(g.list); };
+          acts.appendChild(okBtn);
+        } else {
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "rj-off-btn";
+          dlBtn.textContent = "🎵⬇️";
+          dlBtn.title = "Download " + g.title;
+          dlBtn.onclick = () => { close(); startDownload(g.list); };
+          acts.appendChild(dlBtn);
+        }
+        if (saved > 0) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "rj-off-btn is-del";
+          delBtn.textContent = "🗑";
+          delBtn.title = "Delete " + g.title;
+          delBtn.onclick = () => { close(); remove(g.list); };
+          acts.appendChild(delBtn);
+        }
+        row.appendChild(info);
+        row.appendChild(acts);
+        listEl.appendChild(row);
+      });
+      card.appendChild(listEl);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "rj-off-actions";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "rj-off-cancel";
+    closeBtn.textContent = "Close";
+    closeBtn.onclick = close;
+    actions.appendChild(closeBtn);
+    card.appendChild(actions);
+
+    ov.appendChild(card);
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+    document.body.appendChild(ov);
+  }
+
   function download(list) {
     if (busy) { notify("Another download is running. Stop it first."); return; }
     const todo = list.filter((k) => !have[k]);
     if (!todo.length) { notify("All audio files are already saved offline 🙏"); return; }
-    confirmDownload(todo, list.length, async () => {
-      const job = (busy = { list: list, done: 0, total: todo.length, got: 0, all: bytes(todo), size: 0, stop: false });
-      refresh();
-      let failed = 0;
-      const cache = !useNativeFS && hasCacheAPI ? await caches.open(CACHE_NAME).catch(() => null) : null;
-      for (const k of todo) {
-        if (job.stop) break;
-        try {
-          const url = BASE + encodeURI(k);
-          now = { url: url, bytes: 0 };
-          job.size = FILES[k] || 0;
-          if (useNativeFS) {
-            const path = "offline/" + k;
-            await FS.mkdir({ directory: "DATA", path: path.slice(0, path.lastIndexOf("/")), recursive: true }).catch(() => {});
-            await FS.downloadFile({ url: now.url, directory: "DATA", path: path, recursive: true, progress: true });
-            const st = await FS.stat({ directory: "DATA", path: path });
-            if (FILES[k] && st.size !== FILES[k]) {
-              await FS.deleteFile({ directory: "DATA", path: path });
-              throw new Error("size");
-            }
-          } else if (cache) {
-            const resp = await fetch(url, { mode: "cors" });
-            if (!resp.ok) throw new Error("http " + resp.status);
-            await cache.put(url, resp);
-          } else {
-            throw new Error("unavailable");
-          }
-          have[k] = 1; save();
-        } catch (e) { failed++; console.warn("offline download failed", k, e); }
-        job.done++; job.got += FILES[k] || 0; now.bytes = 0;
-        refresh();
-      }
-      busy = null;
-      notify(failed ? failed + " file(s) failed. Tap download to retry." : job.stop ? "Download stopped" : "Saved for offline use 🙏");
-      refresh();
-    });
+    confirmDownload(todo, list.length, () => startDownload(list));
   }
 
   function remove(list) {
@@ -312,10 +480,12 @@
       return;
     }
     const some = list.some((k) => have[k]);
-    if (full) {
-      mk("⬇️✅", "is-done" + (isHead ? " is-head" : ""), () => showDownloaded(list), "Downloaded offline");
+    if (isHead) {
+      mk(full ? "⬇️✅" : "🎵⬇️", (full ? "is-done " : "") + "is-head", () => openHubModal(), "Offline available download");
+    } else if (full) {
+      mk("⬇️✅", "is-done", () => showDownloaded(list), "Downloaded offline");
     } else {
-      mk("🎵⬇️", isHead ? "is-head" : "", () => download(list), "Offline available download");
+      mk("🎵⬇️", "", () => download(list), "Offline available download");
     }
     if (some) mk("🗑", "is-del", () => remove(list), "Delete downloaded audio");
   }
@@ -343,11 +513,6 @@
       h.style.alignItems = "center";
       h.style.gap = "8px";
       h.appendChild(buttons(ALL, true, false));
-    });
-    root_.querySelectorAll("[data-sgroup]").forEach((t) => {
-      if (typeof _stFolderItems !== "function") return;
-      const list = filesFor(_stFolderItems(t.dataset.sgroup).map((x) => x.id));
-      if (list.length) t.insertBefore(buttons(list, false, false), t.querySelector(".st-folder-tile-arrow"));
     });
     root_.querySelectorAll("[data-stids]").forEach((c) => {
       const list = filesFor(c.dataset.stids.split(","));

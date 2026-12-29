@@ -41666,8 +41666,8 @@ else _rjStampRefreshLabel();
 // Separate "Refresh" button: clears cached files / local cache and reloads (never installs an update).
 function rjRefreshApp() {
   const Cap = window.Capacitor;
-  if (Cap && Cap.isNativePlatform && Cap.isNativePlatform()) return confirmNativeCacheRefresh();
-  return confirmWebCacheRefresh("refresh");
+  if (Cap && Cap.isNativePlatform && Cap.isNativePlatform()) return _performNativeCacheRefresh();
+  return _forceRefreshWebApp();
 }
 
 async function checkAppUpdate() {
@@ -45660,33 +45660,61 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
     el.style.opacity = "0";
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
   }
-  function show(icon, msg, btnLabel, onAction) {
+  function show(icon, title, msg, btnLabel, onAction) {
     hide();
     var el = document.createElement("div");
     el.id = "japNudge";
-    // Sits ON the tap area (#tz): square corners, mostly transparent, stacked like a small square card.
-    var tz = document.getElementById("tz"), r = tz ? tz.getBoundingClientRect() : null;
-    var w = r ? Math.min(300, Math.max(220, r.width * 0.78)) : 280;
-    var left = r ? r.left + (r.width - w) / 2 : (window.innerWidth - w) / 2;
-    var top = r ? r.top + Math.max(10, r.height * 0.30) : 160;
-    el.style.cssText = "position:fixed;left:" + Math.round(left) + "px;top:" + Math.round(top) + "px;width:" + Math.round(w) + "px;z-index:90;box-sizing:border-box;" +
-      "display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 14px 14px;border-radius:0;text-align:center;" +
-      "background:rgba(8,14,40,0.28);border:1px solid rgba(255,215,0,0.45);" +
-      "opacity:0;transition:opacity .4s;color:#fff;font-family:Inter,sans-serif;";
-    var ic = document.createElement("span"); ic.textContent = icon; ic.style.cssText = "font-size:26px;line-height:1;";
-    var tx = document.createElement("span"); tx.textContent = msg; tx.style.cssText = "font-size:13px;line-height:1.45;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85);";
-    var go = document.createElement("button"); go.type = "button"; go.textContent = btnLabel;
-    go.style.cssText = "padding:8px 18px;border-radius:0;border:1px solid rgba(255,215,0,.8);background:rgba(255,215,0,.14);color:#FFD700;font-size:12.5px;font-weight:700;";
-    go.onclick = function (e) { e.stopPropagation(); hide(); try { onAction(); } catch (_e) {} };
-    var x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Dismiss");
-    x.style.cssText = "position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:0;border:none;background:transparent;color:rgba(255,255,255,.85);font-size:14px;";
-    x.onclick = function (e) {
-      e.stopPropagation(); hide();
+    el.style.cssText = "position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;" +
+      "background:rgba(5,8,20,0.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:0;transition:opacity .24s ease;";
+
+    var card = document.createElement("div");
+    card.style.cssText = "position:relative;max-width:348px;width:100%;box-sizing:border-box;text-align:center;" +
+      "background:linear-gradient(165deg,#172042 0%,#0d1328 58%,#090d1c 100%);" +
+      "border:1px solid rgba(245,209,122,0.48);border-radius:22px;padding:24px 20px 18px;" +
+      "box-shadow:0 22px 60px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,236,170,0.22);" +
+      "color:#f7f2e7;font-family:\"Hind Siliguri\",Inter,system-ui,-apple-system,sans-serif;";
+
+    function dismiss(e) {
+      if (e) e.stopPropagation();
+      hide();
       // the offer was cancelled -> the ⏰ / 🔋 permission cards may follow
       setTimeout(function () { try { if (typeof rjapPermRun === "function") rjapPermRun("alarm"); } catch (_e) {} }, 700);
-    };
+    }
+
+    var x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Cancel");
+    x.style.cssText = "position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.82);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;";
+    x.onclick = dismiss;
+
+    var ic = document.createElement("div"); ic.textContent = icon;
+    ic.style.cssText = "width:56px;height:56px;margin:0 auto 12px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;" +
+      "background:radial-gradient(circle at 30% 25%,rgba(255,226,122,0.28),rgba(230,149,0,0.12));" +
+      "border:1px solid rgba(245,209,122,0.48);box-shadow:0 6px 20px rgba(245,190,70,0.22);";
+
+    var ttl = document.createElement("div"); ttl.textContent = title;
+    ttl.style.cssText = "font-size:18px;font-weight:700;line-height:1.3;color:#ffe69b;margin:0 0 8px;letter-spacing:0.2px;";
+
+    var tx = document.createElement("div"); tx.textContent = msg;
+    tx.style.cssText = "font-size:13.5px;line-height:1.5;color:rgba(245,238,225,0.84);margin:0 0 18px;";
+
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:10px;width:100%;";
+
+    var cancelBtn = document.createElement("button"); cancelBtn.type = "button"; cancelBtn.textContent = "Cancel";
+    cancelBtn.style.cssText = "flex:0.85;height:42px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;" +
+      "background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.22);color:rgba(255,255,255,0.9);";
+    cancelBtn.onclick = dismiss;
+
+    var go = document.createElement("button"); go.type = "button"; go.textContent = btnLabel;
+    go.style.cssText = "flex:1.45;height:42px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;border:0;" +
+      "background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%);color:#2a1a00;box-shadow:0 4px 16px rgba(255,193,7,0.32);";
+    go.onclick = function (e) { e.stopPropagation(); hide(); try { onAction(); } catch (_e) {} };
+
+    row.appendChild(cancelBtn);
+    row.appendChild(go);
+    card.appendChild(x); card.appendChild(ic); card.appendChild(ttl); card.appendChild(tx); card.appendChild(row);
+    el.appendChild(card);
+    el.onclick = function (e) { if (e.target === el) dismiss(e); };
     [ "touchstart", "mousedown", "click" ].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-    el.appendChild(x); el.appendChild(ic); el.appendChild(tx); el.appendChild(go);
     document.body.appendChild(el);
     requestAnimationFrame(function () { el.style.opacity = "1"; });
   }
@@ -45704,11 +45732,11 @@ async function _syncPublicPhoto(p, largeOverride, hdFile) {
     var first = lsGet(KEY_FIRST) !== "1";
     if (first) {
       lsSet(KEY_FIRST, "1");
-      if (!signedIn()) show("🔒", "To keep your Jap data preserved, sign in with Google.", "🔐 Sign in with Google", goSignIn);
+      if (!signedIn()) show("🔒", "Sign in to save your Jap data", "Without signing in, your Jap data won't be stored. Sign in with Google to keep it safely preserved.", "Sign in with Google", goSignIn);
       return;
     }
-    if (!signedIn()) { show("🔒", "You're not signed in. Sign in to keep your Jap data preserved.", "🔐 Sign in with Google", goSignIn); return; }
-    if (!gpsOn()) { show("📍", "GPS is off. Turn it on for accurate Brahma Muhurta & sunrise times.", "Turn on", function () { if (typeof lcOnbEnableGps === "function") lcOnbEnableGps(); }); }
+    if (!signedIn()) { show("🔒", "You're not signed in", "Without signing in, your Jap data won't be stored. Sign in with Google to keep it safely preserved.", "Sign in with Google", goSignIn); return; }
+    if (!gpsOn()) { show("📍", "GPS is off", "Turn on location for accurate Brahma Muhurta & sunrise times.", "Turn on", function () { if (typeof lcOnbEnableGps === "function") lcOnbEnableGps(); }); }
   }
   function start() {
     var tries = 0;

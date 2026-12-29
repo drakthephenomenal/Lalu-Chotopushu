@@ -95,9 +95,8 @@
       ".rj-off.is-corner{position:absolute;top:8px;left:8px;margin:0;gap:5px;z-index:5}" +
       ".rj-off.is-corner .rj-off-btn{height:28px;min-width:28px;padding:0 7px;font-size:12px;border-radius:999px;letter-spacing:0}" +
       ".rj-off.is-corner .rj-off-btn.is-done{cursor:pointer}" +
-      ".has-off-bottom{position:relative!important;padding-bottom:44px!important}" +
-      ".rj-off.is-bottom-mid{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);margin:0;gap:5px;z-index:5}" +
-      ".rj-off.is-bottom-mid .rj-off-btn{height:28px;min-width:28px;padding:0 9px;font-size:12px;border-radius:999px;letter-spacing:0}" +
+      ".rj-off.is-inline-open{position:relative;display:inline-flex;align-items:center;flex-shrink:0;margin:0;gap:5px;z-index:3}" +
+      ".rj-off.is-inline-open .rj-off-btn{height:38px;min-width:38px;padding:0 10px;font-size:13px;border-radius:11px;letter-spacing:0}" +
       ".rj-off-btn.is-done{cursor:pointer}" +
       ".rj-off-card.is-hub{max-width:410px;padding:18px 16px 14px;text-align:left}" +
       ".rj-off-hub-head{text-align:center;margin-bottom:12px}" +
@@ -514,11 +513,17 @@
       const isGridCard = !!c.closest(".rv-pair");
       if (isGridCard) {
         row.classList.add("is-corner");
+        c.appendChild(row);
       } else {
-        row.classList.add("is-bottom-mid");
-        c.classList.add("has-off-bottom");
+        const openBtn = c.querySelector(".st-row .st-open-btn") || c.querySelector(".st-open-btn");
+        if (openBtn && openBtn.parentNode) {
+          row.classList.add("is-inline-open");
+          openBtn.parentNode.insertBefore(row, openBtn);
+        } else {
+          row.classList.add("is-corner");
+          c.appendChild(row);
+        }
       }
-      c.appendChild(row);
     });
   }
 

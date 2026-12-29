@@ -91,7 +91,11 @@
       ".rj-off-go{background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%)!important;color:#2a1a00!important;box-shadow:0 4px 16px rgba(255,193,7,0.3)}" +
       ".rj-off-danger-go{background:linear-gradient(135deg,#ff6b6b 0%,#d94141 100%)!important;color:#fff!important;box-shadow:0 4px 16px rgba(217,65,65,0.32)}" +
       ".st-caps-grid>.st-folder-tile .rj-off{position:relative;margin-left:auto}" +
-      ".st-caps-grid>.st-folder-tile .rj-off-btn{height:28px;min-width:28px;padding:0 7px;font-size:11px;border-radius:999px}";
+      ".st-caps-grid>.st-folder-tile .rj-off-btn{height:28px;min-width:28px;padding:0 7px;font-size:11px;border-radius:999px}" +
+      ".rj-off.is-corner{position:absolute;top:8px;left:8px;margin:0;gap:5px;z-index:5}" +
+      ".rj-off.is-corner .rj-off-btn{height:28px;min-width:28px;padding:0 7px;font-size:12px;border-radius:999px;letter-spacing:0}" +
+      ".rj-off.is-corner .rj-off-btn.is-done{cursor:pointer}" +
+      ".rj-off-btn.is-done{cursor:pointer}";
     document.head.appendChild(st);
   }
 
@@ -143,8 +147,8 @@
       (opts.statsHtml || "") +
       (opts.note ? '<div class="rj-off-note">' + opts.note + "</div>" : "") +
       '<div class="rj-off-actions">' +
-      '<button type="button" class="rj-off-cancel" data-n>' + opts.cancelText + "</button>" +
-      '<button type="button" class="' + (opts.danger ? "rj-off-danger-go" : "rj-off-go") + '" data-y>' + opts.confirmText + "</button>" +
+      (opts.cancelText ? '<button type="button" class="rj-off-cancel" data-n>' + opts.cancelText + "</button>" : "") +
+      (opts.confirmText ? '<button type="button" class="' + (opts.danger ? "rj-off-danger-go" : "rj-off-go") + '" data-y>' + opts.confirmText + "</button>" : "") +
       "</div>";
     ov.appendChild(card);
 
@@ -197,6 +201,23 @@
       cancelText: "Keep",
       confirmText: "Delete",
       onConfirm: onYes
+    });
+  }
+
+  function showDownloaded(list) {
+    openModal({
+      icon: "⬇️✅",
+      title: "Saved for offline use",
+      sub: "These audio files are downloaded and ready to play without internet.",
+      statsHtml:
+        '<div class="rj-off-stats">' +
+        '<div class="rj-off-stat"><span class="rj-off-stat-k">Size</span><span class="rj-off-stat-v">' + fmtSize(list) + "</span></div>" +
+        '<div class="rj-off-stat"><span class="rj-off-stat-k">Audio Files</span><span class="rj-off-stat-v">' + list.length + "</span></div>" +
+        "</div>",
+      cancelText: "Close",
+      confirmText: "Delete",
+      danger: true,
+      onConfirm: () => remove(list)
     });
   }
 
@@ -283,8 +304,8 @@
     const active = busy && !full && list.some((k) => busy.list.indexOf(k) >= 0);
     if (active) {
       const p = pct(busy);
-      const bar = mk((wide ? "Downloading " : "") + p + "%" + (wide ? " · " + busy.done + "/" + busy.total : ""), isHead ? "is-head" : "");
-      bar.style.minWidth = wide ? "165px" : "58px";
+      const bar = mk(p + "%", isHead ? "is-head" : "");
+      bar.style.minWidth = "44px";
       bar.style.background = "linear-gradient(90deg,rgba(245,209,122,0.45) " + p + "%,rgba(25,35,68,0.88) " + p + "%)";
       bar.style.color = "#fff";
       mk("✕", "is-stop", () => { if (busy) { busy.stop = true; notify("Stopping after this file"); } }, "Stop download");
@@ -292,13 +313,11 @@
     }
     const some = list.some((k) => have[k]);
     if (full) {
-      mk(isHead ? "🎵✅" : "✅" + (wide ? " Downloaded · " + fmtSize(list) : ""), "is-done" + (isHead ? " is-head" : ""), null, "Downloaded offline");
-    } else if (isHead) {
-      mk("🎵⬇️", "is-head", () => download(list), "Offline available download");
+      mk("⬇️✅", "is-done" + (isHead ? " is-head" : ""), () => showDownloaded(list), "Downloaded offline");
     } else {
-      mk("⬇" + (wide ? " Download · " + fmtSize(list.filter((k) => !have[k])) : ""), "", () => download(list), "Offline available download");
+      mk("🎵⬇️", isHead ? "is-head" : "", () => download(list), "Offline available download");
     }
-    if (some) mk("🗑" + (wide ? " Delete" : ""), "is-del", () => remove(list), "Delete downloaded audio");
+    if (some) mk("🗑", "is-del", () => remove(list), "Delete downloaded audio");
   }
   const refresh = () => document.querySelectorAll(".rj-off").forEach(paint);
 
@@ -333,8 +352,9 @@
     root_.querySelectorAll("[data-stids]").forEach((c) => {
       const list = filesFor(c.dataset.stids.split(","));
       if (!list.length) return;
-      const row = buttons(list, false, true);
-      row.style.display = "flex"; row.style.justifyContent = "flex-start"; row.style.marginTop = "8px";
+      if (getComputedStyle(c).position === "static") c.style.position = "relative";
+      const row = buttons(list, false, false);
+      row.classList.add("is-corner");
       c.appendChild(row);
     });
   }

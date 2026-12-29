@@ -1401,51 +1401,151 @@
       });
     } });
   }
-  function bnHome(body) {
+  function bhPdfBuildHome(body, opts) {
     bhPdfStyle();
-    actions(body, BN_PARTS, '⬇ দুই খণ্ড ডাউনলোড (প্রায় ১৭৭ MB)');
+    actions(body, opts.parts, opts.dlLabel);
     var page = sbdPage(body);
-    page.appendChild(bhPdfArch('বাংলা · দুই খণ্ড · স্ক্যান পিডিএফ'));
+    page.appendChild(bhPdfArch(opts.subLabel));
+
+    // Search bar matching Ebook layout (jumps to page number or matching chapter title)
+    var find = el('form', 'sbd-find'), input = el('input'), note = el('div', 'sbd-note');
+    input.placeholder = 'অধ্যায় বা পৃষ্ঠা নম্বর খুঁজুন';
+    input.setAttribute('aria-label', input.placeholder);
+    var send = el('button', 'sbd-cap', 'খুঁজুন'); send.type = 'submit';
+    find.onsubmit = function (e) {
+      e.preventDefault(); note.textContent = '';
+      var raw = input.value.trim();
+      var q = raw.replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
+      if (!raw) return;
+      if (/^\d+$/.test(q)) {
+        var pg = +q;
+        if (pg >= 1 && pg <= opts.v1Max) { opts.openV1(pg); return; }
+        if (opts.v2Offset && pg > opts.v2Offset && pg <= opts.v2Offset + opts.v2Max) { opts.openV2(pg); return; }
+        if (pg >= 1 && pg <= opts.v2Max) { opts.openV2(pg); return; }
+      }
+      var match = opts.search(raw);
+      if (match) { match.open(); return; }
+      note.textContent = 'এই অধ্যায় বা পৃষ্ঠা পাওয়া যায়নি';
+    };
+    find.appendChild(input); find.appendChild(send);
+    page.appendChild(find); page.appendChild(note);
+
+    // Bookmark capsule
     var bmBtn = btn('sbd-cap bh-pdf-bm', '', function () { go({ title: t().marks, draw: bookmarks }); });
     bmBtn.innerHTML = bookmarkIcon() + '<span>' + t().marks + ' (' + bnNum(markList().length) + ')</span>';
     page.appendChild(bmBtn);
+
+    // গ্রন্থের আগে — 3x3 grid matching Ebook
     page.appendChild(sbdRule('গ্রন্থের আগে'));
     var frontGrid = el('div', 'bh-pdf-front');
     BN_FRONT_INDEX.forEach(function (c) {
-      frontGrid.appendChild(btn('sbd-cap', c[0], function () { openAt(BN_FRONT, c[1]); }));
+      frontGrid.appendChild(btn('sbd-cap', c[0].replace(/^[ক-ঝ]-/, ''), function () { openAt(BN_FRONT, c[1]); }));
     });
     page.appendChild(frontGrid);
-    var skNums = ['১','২','৩','৪','৫','৬','৭','৮','৯','১০','১০','১১','১২'];
-    BN_VOLUMES.forEach(function (v, vk) {
-      page.appendChild(sbdRule(vk === 0 ? 'প্রথম খণ্ড' : 'দ্বিতীয় খণ্ড'));
-      var grid = el('div', 'bh-pdf-grid');
-      v.index.forEach(function (g) {
-        var name = g[0], chaptersList = g[2];
-        var openCh = function () {
-          bhPdfChapterList(name, chaptersList.map(function (c, i) {
-            return { label: bnNum(g[1] + i) + '. ' + c[0] + ' · ' + bnNum(c[1]), open: function () { v.open(c[1]); } };
-          }));
-        };
-        if (name.indexOf('মাহাত্ম্য') >= 0) {
-          page.appendChild(btn('sbd-cap bh-pdf-wide', '॥  ' + name + '  ·  ' + bnNum(chaptersList.length) + ' অধ্যায়', openCh));
-        } else {
-          var n = '';
-          if (name.indexOf('প্রথম') >= 0) n = '১';
-          else if (name.indexOf('দ্বিতীয়') >= 0) n = '২';
-          else if (name.indexOf('তৃতীয়') >= 0) n = '৩';
-          else if (name.indexOf('চতুর্থ') >= 0) n = '৪';
-          else if (name.indexOf('পঞ্চম') >= 0) n = '৫';
-          else if (name.indexOf('ষষ্ঠ') >= 0) n = '৬';
-          else if (name.indexOf('সপ্তম') >= 0) n = '৭';
-          else if (name.indexOf('অষ্টম') >= 0) n = '৮';
-          else if (name.indexOf('নবম') >= 0) n = '৯';
-          else if (name.indexOf('দশম') >= 0) n = '১০';
-          else if (name.indexOf('একাদশ') >= 0) n = '১১';
-          else if (name.indexOf('দ্বাদশ') >= 0) n = '১২';
-          grid.appendChild(bhPdfSkandhaCard(n, name, bnNum(chaptersList.length) + ' অধ্যায়', openCh));
-        }
+
+    // প্রথম খণ্ড — Mahatmya (Padma) wide bar ABOVE 4x2 grid (1-8)
+    page.appendChild(sbdRule('প্রথম খণ্ড'));
+    if (opts.v1Mahatmya) {
+      page.appendChild(btn('sbd-cap bh-pdf-wide', '॥  মাহাত্ম্য (পদ্ম)  ·  ' + bnNum(opts.v1Mahatmya.items.length) + ' অধ্যায়', function () {
+        bhPdfChapterList('মাহাত্ম্য (পদ্ম)', opts.v1Mahatmya.items);
+      }));
+    }
+    var g1 = el('div', 'bh-pdf-grid');
+    opts.v1Skandhas.forEach(function (sk) {
+      g1.appendChild(bhPdfSkandhaCard(sk.num, sk.name, bnNum(sk.items.length) + ' অধ্যায়', function () {
+        bhPdfChapterList(sk.name, sk.items);
+      }));
+    });
+    page.appendChild(g1);
+
+    // দ্বিতীয় খণ্ড — 4-col grid (9-12) with 10 combined, then Mahatmya (Skanda) wide bar BELOW
+    page.appendChild(sbdRule('দ্বিতীয় খণ্ড'));
+    var g2 = el('div', 'bh-pdf-grid');
+    opts.v2Skandhas.forEach(function (sk) {
+      g2.appendChild(bhPdfSkandhaCard(sk.num, sk.name, bnNum(sk.count) + ' অধ্যায়', sk.onOpen));
+    });
+    page.appendChild(g2);
+    if (opts.v2Mahatmya) {
+      page.appendChild(btn('sbd-cap bh-pdf-wide', '॥  মাহাত্ম্য (স্কন্দ)  ·  ' + bnNum(opts.v2Mahatmya.items.length) + ' অধ্যায়', function () {
+        bhPdfChapterList('মাহাত্ম্য (স্কন্দ)', opts.v2Mahatmya.items);
+      }));
+    }
+
+    // পরিশিষ্ট — wide bar at bottom matching Ebook
+    if (opts.appendix) {
+      page.appendChild(sbdRule('পরিশিষ্ট'));
+      page.appendChild(btn('sbd-cap bh-pdf-wide', opts.appendix.label, opts.appendix.open));
+    }
+  }
+  function bhPdfSkNum(name) {
+    if (name.indexOf('প্রথম') >= 0) return '১';
+    if (name.indexOf('দ্বিতীয়') >= 0) return '২';
+    if (name.indexOf('তৃতীয়') >= 0) return '৩';
+    if (name.indexOf('চতুর্থ') >= 0) return '৪';
+    if (name.indexOf('পঞ্চম') >= 0) return '৫';
+    if (name.indexOf('ষষ্ঠ') >= 0) return '৬';
+    if (name.indexOf('সপ্তম') >= 0) return '৭';
+    if (name.indexOf('অষ্টম') >= 0) return '৮';
+    if (name.indexOf('নবম') >= 0) return '৯';
+    if (name.indexOf('দশম') >= 0) return '১০';
+    if (name.indexOf('একাদশ') >= 0) return '১১';
+    if (name.indexOf('দ্বাদশ') >= 0) return '১২';
+    return '';
+  }
+  function bhPdfOpenSkandha10(p1, p2) {
+    go({ title: 'দশম স্কন্ধ', cls: 'sbd-head', draw: function (b) {
+      bhPdfStyle();
+      var page = sbdPage(b);
+      page.appendChild(sbdRule('দশম স্কন্ধ (পূর্বার্ধ)'));
+      p1.forEach(function (it) { page.appendChild(btn('sbd-cap bh-pdf-ch', it.label, it.open)); });
+      page.appendChild(sbdRule('দশম স্কন্ধ (উত্তরার্ধ)'));
+      p2.forEach(function (it) { page.appendChild(btn('sbd-cap bh-pdf-ch', it.label, it.open)); });
+    } });
+  }
+  function bnHome(body) {
+    var v1 = BN_VOLUMES[0], v2 = BN_VOLUMES[1];
+    function mapBn(v, g) {
+      return g[2].map(function (c, i) {
+        return { label: bnNum(g[1] + i) + '. ' + c[0] + ' · ' + bnNum(c[1]), raw: c[0], open: function () { v.open(c[1]); } };
       });
-      if (grid.childNodes.length) page.appendChild(grid);
+    }
+    var v1Mah = null, v1Sk = [];
+    v1.index.forEach(function (g) {
+      var items = mapBn(v1, g);
+      if (g[0].indexOf('মাহাত্ম্য') >= 0) v1Mah = { items: items };
+      else v1Sk.push({ num: bhPdfSkNum(g[0]), name: g[0], items: items });
+    });
+    var v2Mah = null, appendix = null, sk10a = [], sk10b = [], v2Sk = [], allSearch = [];
+    v1.index.forEach(function (g) { allSearch = allSearch.concat(mapBn(v1, g)); });
+    v2.index.forEach(function (g) {
+      var items = mapBn(v2, g);
+      allSearch = allSearch.concat(items);
+      if (g[0].indexOf('মাহাত্ম্য') >= 0) {
+        if (items.length > 1) {
+          appendix = { label: 'শ্রীমদ্ভাগবত-পাঠের বিভিন্ন প্রয়োগ', open: items[items.length - 1].open };
+          v2Mah = { items: items.slice(0, -1) };
+        } else {
+          v2Mah = { items: items };
+        }
+      } else if (g[0].indexOf('পূর্বার্ধ') >= 0) {
+        sk10a = items;
+      } else if (g[0].indexOf('উত্তরার্ধ') >= 0) {
+        sk10b = items;
+        v2Sk.push({ num: '১০', name: 'দশম স্কন্ধ', count: sk10a.length + sk10b.length, onOpen: function () { bhPdfOpenSkandha10(sk10a, sk10b); } });
+      } else {
+        v2Sk.push({ num: bhPdfSkNum(g[0]), name: g[0], count: items.length, onOpen: function () { bhPdfChapterList(g[0], items); } });
+      }
+    });
+    bhPdfBuildHome(body, {
+      parts: BN_PARTS,
+      dlLabel: '⬇ দুই খণ্ড ডাউনলোড (প্রায় ১৭৭ MB)',
+      subLabel: 'বাংলা · দুই খণ্ড · স্ক্যান পিডিএফ',
+      v1Max: 952, v2Offset: 952, v2Max: 1110,
+      openV1: function (p) { v1.open(p); },
+      openV2: function (p) { v2.open(p); },
+      search: function (q) { return allSearch.find(function (it) { return it.raw.indexOf(q) >= 0; }); },
+      v1Mahatmya: v1Mah, v1Skandhas: v1Sk,
+      v2Skandhas: v2Sk, v2Mahatmya: v2Mah, appendix: appendix
     });
   }
   // Digital (typed) Bhagavata, two whole volumes in this app's repo (media/books). Index entries are [chapter no., title, page of the volume].
@@ -1470,45 +1570,49 @@
   });
   var BD_PARTS = BD_VOLUMES.map(function (v) { return v.part; });
   function bdHome(body) {
-    bhPdfStyle();
-    actions(body, BD_PARTS, '⬇ দুই খণ্ড ডাউনলোড (প্রায় 37 MB)');
-    var page = sbdPage(body);
-    page.appendChild(bhPdfArch('বাংলা · দুই খণ্ড · ডিজিটাল পিডিএফ'));
-    var bmBtn = btn('sbd-cap bh-pdf-bm', '', function () { go({ title: t().marks, draw: bookmarks }); });
-    bmBtn.innerHTML = bookmarkIcon() + '<span>' + t().marks + ' (' + bnNum(markList().length) + ')</span>';
-    page.appendChild(bmBtn);
-    page.appendChild(sbdRule('গ্রন্থের আগে'));
-    page.appendChild(btn('sbd-cap bh-pdf-wide', 'প্রারম্ভিক অংশ', function () { BD_VOLUMES[0].open(1); }));
-    BD_VOLUMES.forEach(function (v, k) {
-      page.appendChild(sbdRule(k === 0 ? 'প্রথম খণ্ড' : 'দ্বিতীয় খণ্ড'));
-      var grid = el('div', 'bh-pdf-grid');
-      v.index.forEach(function (g) {
-        var name = g[0], chaptersList = g[1];
-        var openCh = function () {
-          bhPdfChapterList(name, chaptersList.map(function (c) {
-            return { label: bnNum(c[0]) + '. ' + c[1], open: function () { v.open(c[2]); } };
-          }));
-        };
-        if (name.indexOf('মাহাত্ম্য') >= 0) {
-          page.appendChild(btn('sbd-cap bh-pdf-wide', '॥  ' + name + '  ·  ' + bnNum(chaptersList.length) + ' অধ্যায়', openCh));
-        } else {
-          var n = '';
-          if (name.indexOf('প্রথম') >= 0) n = '১';
-          else if (name.indexOf('দ্বিতীয়') >= 0) n = '২';
-          else if (name.indexOf('তৃতীয়') >= 0) n = '৩';
-          else if (name.indexOf('চতুর্থ') >= 0) n = '৪';
-          else if (name.indexOf('পঞ্চম') >= 0) n = '৫';
-          else if (name.indexOf('ষষ্ঠ') >= 0) n = '৬';
-          else if (name.indexOf('সপ্তম') >= 0) n = '৭';
-          else if (name.indexOf('অষ্টম') >= 0) n = '৮';
-          else if (name.indexOf('নবম') >= 0) n = '৯';
-          else if (name.indexOf('দশম') >= 0) n = '১০';
-          else if (name.indexOf('একাদশ') >= 0) n = '১১';
-          else if (name.indexOf('দ্বাদশ') >= 0) n = '১২';
-          grid.appendChild(bhPdfSkandhaCard(n, name, bnNum(chaptersList.length) + ' অধ্যায়', openCh));
-        }
+    var v1 = BD_VOLUMES[0], v2 = BD_VOLUMES[1];
+    function mapBd(v, g) {
+      return g[1].map(function (c) {
+        return { label: bnNum(c[0]) + '. ' + c[1], raw: c[1], open: function () { v.open(c[2]); } };
       });
-      if (grid.childNodes.length) page.appendChild(grid);
+    }
+    var v1Mah = null, v1Sk = [];
+    v1.index.forEach(function (g) {
+      var items = mapBd(v1, g);
+      if (g[0].indexOf('মাহাত্ম্য') >= 0) v1Mah = { items: items };
+      else v1Sk.push({ num: bhPdfSkNum(g[0]), name: g[0], items: items });
+    });
+    var v2Mah = null, appendix = null, sk10a = [], sk10b = [], v2Sk = [], allSearch = [];
+    v1.index.forEach(function (g) { allSearch = allSearch.concat(mapBd(v1, g)); });
+    v2.index.forEach(function (g) {
+      var items = mapBd(v2, g);
+      allSearch = allSearch.concat(items);
+      if (g[0].indexOf('মাহাত্ম্য') >= 0) {
+        if (items.length > 1) {
+          appendix = { label: 'শ্রীমদ্ভাগবত-পাঠের বিভিন্ন প্রয়োগ', open: items[items.length - 1].open };
+          v2Mah = { items: items.slice(0, -1) };
+        } else {
+          v2Mah = { items: items };
+        }
+      } else if (g[0].indexOf('পূর্বার্ধ') >= 0) {
+        sk10a = items;
+      } else if (g[0].indexOf('উত্তরার্ধ') >= 0) {
+        sk10b = items;
+        v2Sk.push({ num: '১০', name: 'দশম স্কন্ধ', count: sk10a.length + sk10b.length, onOpen: function () { bhPdfOpenSkandha10(sk10a, sk10b); } });
+      } else {
+        v2Sk.push({ num: bhPdfSkNum(g[0]), name: g[0], count: items.length, onOpen: function () { bhPdfChapterList(g[0], items); } });
+      }
+    });
+    bhPdfBuildHome(body, {
+      parts: BD_PARTS,
+      dlLabel: '⬇ দুই খণ্ড ডাউনলোড (প্রায় 37 MB)',
+      subLabel: 'বাংলা · দুই খণ্ড · ডিজিটাল পিডিএফ',
+      v1Max: 967, v2Offset: 0, v2Max: 1085,
+      openV1: function (p) { v1.open(p); },
+      openV2: function (p) { v2.open(p); },
+      search: function (q) { return allSearch.find(function (it) { return it.raw.indexOf(q) >= 0; }); },
+      v1Mahatmya: v1Mah, v1Skandhas: v1Sk,
+      v2Skandhas: v2Sk, v2Mahatmya: v2Mah, appendix: appendix
     });
   }
   function bnCard(list) {

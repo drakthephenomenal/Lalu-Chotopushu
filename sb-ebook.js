@@ -2,7 +2,7 @@
    The reading room, pencil and highlighter, bookmarks and search come from sanjeevani.js. */
 (function () {
   'use strict';
-  var VER = function (name) { return name === 'index' || name === 'front' || name === 'back' ? '?v=3' : '?v=5'; }, K = window.Sanjeevani.kit, el = K.el, btn = K.btn, add = K.add, bn = K.bn;
+  var VER = function (name) { return name === 'index' || name === 'front' || name === 'back' ? '?v=3' : name === 's02' ? '?v=6' : '?v=5'; }, K = window.Sanjeevani.kit, el = K.el, btn = K.btn, add = K.add, bn = K.bn;
   var TITLE = 'শ্রীমদ্ভাগবত মহাপুরাণ', index = null;
 
   var part = function (f) { return index.parts.find(function (p) { return p.f === f; }); };

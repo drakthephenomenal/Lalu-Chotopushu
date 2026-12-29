@@ -21613,6 +21613,7 @@ function u28() {
   const cycles28 = Math.floor(tot / 28);
   const todEl = document.getElementById("n28t");
   if (todEl) todEl.textContent = tod;
+  if (window._bbSync) window._bbSync();
   _update28ProgressBar(tod);
   const pos = get28Pos(),
     entry = NAMES28[pos];
@@ -40762,7 +40763,15 @@ function _showUserReplyPopup(text) {
     if (!bbc) return;
     var n = todayCount();
     bbc.textContent = n >= 1000 ? n.toLocaleString() : String(n);
+    bbc.dataset.n = n;
   }
+
+  // Called from u28(). A tapped name still waits for its coin to land, but an undo / deduct / new day
+  // (count went down) and audio chanting (no coin) must show in the bank at once.
+  window._bbSync = function () {
+    var bbc = document.getElementById("bbCount");
+    if (bbc && (todayCount() < +bbc.dataset.n || window._rjLastCount28 === "audio")) restoreCounter();
+  };
 
   function bumpCounter() {
     var bbc = document.getElementById("bbCount");
@@ -40771,6 +40780,7 @@ function _showUserReplyPopup(text) {
     // Always reflect TODAY's tap count (resets at midnight via App.S.tk)
     var n = todayCount();
     bbc.textContent = n >= 1000 ? n.toLocaleString() : String(n);
+    bbc.dataset.n = n;
     try { localStorage.setItem(STORAGE_KEY, String(n)); } catch (_) {}
     if (bbctr) {
       bbctr.classList.remove("pop");

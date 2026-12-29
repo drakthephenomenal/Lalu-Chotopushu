@@ -220,9 +220,9 @@ html:has(#vj.active),body:has(#vj.active){overflow:hidden;height:100vh;height:10
 .tz{flex:1;display:flex;align-items:center;justify-content:center;cursor:pointer;
   /* overflow is visible + clip-path (instead of overflow:hidden) so Jap photos can be
      dragged all the way to the screen edges and into the rounded corners. The clip
-     bleeds outward by exactly the .tzr margins (3px top / 10px sides / 1px bottom),
+     bleeds outward by exactly the .tzr margins (3px top / 3px sides / 1px bottom),
      i.e. to the screen edge; #vj (position:fixed; overflow:hidden) is the final clip. */
-  position:relative;overflow:visible;clip-path:inset(-3px -10px -1px -10px);border-radius:18px;
+  position:relative;overflow:visible;clip-path:inset(-3px -3px -1px -3px);border-radius:18px;
   background:radial-gradient(ellipse at center,rgba(34,85,204,0.22) 0%,rgba(6,13,31,0.6) 100%);
   border:1px solid rgba(74,144,226,0.2);user-select:none;-webkit-user-select:none;
   touch-action:manipulation;-webkit-touch-callout:none;}
@@ -3414,7 +3414,7 @@ body.naam-bn #naamLangBtnSa{opacity:0.55;}
 }
 
 /* Tighten gap between tap area and bottom nav so it matches Android */
-.tzr{margin:3px 10px 1px !important;}
+.tzr{margin:3px 3px 1px !important;}
 
 @media (min-width: 768px) {
   /* The bottom navigation is fixed and already owns the iPad safe area.
@@ -3423,7 +3423,7 @@ body.naam-bn #naamLangBtnSa{opacity:0.55;}
     padding-bottom: 0 !important;
   }
   .tzr {
-    margin: 0 14px 8px !important;
+    margin: 0 3px 8px !important;
   }
 }
 

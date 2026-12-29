@@ -2,7 +2,7 @@
    The reading room, pencil and highlighter, bookmarks and search come from sanjeevani.js. */
 (function () {
   'use strict';
-  var VER = function (name) { return name === 's10' ? '?v=3' : name === 'index' ? '?v=2' : '?v=1'; }, K = window.Sanjeevani.kit, el = K.el, btn = K.btn, add = K.add, bn = K.bn;
+  var VER = function (name) { return name === 'index' || name === 'front' || name === 'back' ? '?v=3' : '?v=5'; }, K = window.Sanjeevani.kit, el = K.el, btn = K.btn, add = K.add, bn = K.bn;
   var TITLE = 'শ্রীমদ্ভাগবত মহাপুরাণ', index = null;
 
   var part = function (f) { return index.parts.find(function (p) { return p.f === f; }); };
@@ -45,16 +45,16 @@
 
     var heart = btn('sj-round', 'প্রিয় অধ্যায় 💙💛', function () { K.go(favourites); });
     var ribbon = btn('sj-round', '', function () { K.go(K.ribbons()); }); ribbon.innerHTML = '<span>বুকমার্ক</span>' + window.RjUI.bookmarkIcon();
-    var sides = el('div', 'sj-sides'); add(sides, heart, ribbon); add(page, sides);
+    var sides = el('div', 'sj-sides sb-sides'); add(sides, heart, ribbon); add(page, sides);
 
-    var front = el('div', 'sj-capsules');
+    var front = el('div', 'sj-capsules sb-front');
     index.front.forEach(function (name, i) { add(front, capsule('front', i, name)); });
     add(page, el('h3', 'sj-rule', 'গ্রন্থের আগে'), front);
 
     var doors = function (list) {
       var grid = el('div', 'sb-doors');
       list.forEach(function (p) {
-        var d = btn('sj-door', '', function () { K.go(hall(p)); });
+        var d = btn('sj-door' + (p.f.charAt(0) === 'm' ? ' sb-wide' : ''), '', function () { K.go(hall(p)); });
         var no = p.f.charAt(0) === 's';
         add(d, el('b', '', no ? bn(+p.f.slice(1)) : '॥'), el('span', '', shortName(p)), el('small', '', bn(p.ch.length) + ' অধ্যায়'));
         add(grid, d);
@@ -64,7 +64,7 @@
     [[1, 'প্রথম খণ্ড'], [2, 'দ্বিতীয় খণ্ড']].forEach(function (v) {
       add(page, el('h3', 'sj-rule', v[1]), doors(index.parts.filter(function (p) { return p.vol === v[0]; })));
     });
-    var ends = el('div', 'sj-capsules');
+    var ends = el('div', 'sj-capsules sb-back');
     index.back.forEach(function (name, i) { add(ends, capsule('back', i, name)); });
     add(page, el('h3', 'sj-rule', 'পরিশিষ্ট'), ends);
   } };
@@ -97,7 +97,16 @@
   } };
 
   var style = el('style');
-  style.textContent = '.sb-doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}' +
+  style.textContent = '.sb-doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}' +
+    /* মাহাত্ম্য spans the whole row, so স্কন্ধ ১–৮ and ৯–১২ fill complete rows of four. */
+    '#sj .sb-doors .sj-door.sb-wide{grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;min-height:56px;border-radius:999px}' +
+    /* Front pages: always 3 × 3, every button the same size. */
+    '#sj .sj-capsules.sb-front{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr}' +
+    '#sj .sj-capsules.sb-front .sj-capsule{border-radius:22px;padding:10px 8px}' +
+    '#sj .sj-capsules.sb-back{grid-template-columns:1fr}' +
+    '#sj .sj-page p{overflow-wrap:anywhere}#sj .sj-page p.sj-join{margin-bottom:0}' +
+    '#sj .sj-sides.sb-sides{gap:8px}#sj .sj-sides.sb-sides .sj-round{flex:1}' +
+    '@media (max-width:500px){#sj .sj-capsules.sb-front .sj-capsule{font-size:13px;padding:8px 5px}}' +
     '#sj .sb-doors .sj-door{min-height:104px;justify-content:center}#sj .sj-row.sb-seen{background:color-mix(in srgb,var(--brass) 22%,var(--paper))}';
   document.head.appendChild(style);
 

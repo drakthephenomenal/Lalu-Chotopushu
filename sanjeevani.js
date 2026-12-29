@@ -597,6 +597,7 @@
     else if (b.r.every(function (x) { return x[0] === 'q' || x[0] === 'f' || !x[1].trim(); })) cls = 'sj-verse';
     else if (b.c) cls = 'sj-mid';
     var p = el('p', cls);
+    if (b.j) p.classList.add('sj-join');   // first part of a verse that runs into the next paragraph
     if (b.v) p.dataset.v = b.v.join(' ');
     b.r.forEach(function (x) {
       if (x[0] === 'i') { var img = el('img'); img.src = x[1]; img.alt = ''; add(p, img); }

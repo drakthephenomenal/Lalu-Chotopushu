@@ -25164,7 +25164,10 @@ function _rvTopRows(list, backRow) {
   const cards = Array.from(list.querySelectorAll(':scope > .st-card'));
   const byCover = (names) => cards.find((c) => names.some((n) => c.querySelector('img[src*="cover-' + n + '"]')));
   const books = [byCover(['bhagavat-gp', 'mahapuran']), byCover(['sanjivani'])].filter(Boolean);
-  if (books.length === 2) {
+  // iPad and other large non-Android screens keep the two book cards stacked, editions side by side.
+  const bigScreen = !/Android/i.test(navigator.userAgent) && window.matchMedia('(min-width:700px) and (min-height:600px)').matches;
+  if (bigScreen) (pair2 || caps || pair || backRow).after(...books);
+  if (books.length === 2 && !bigScreen) {
     const shelf = document.createElement('div');
     shelf.className = 'rv-pair';
     books.forEach((card) => {
@@ -25174,20 +25177,6 @@ function _rvTopRows(list, backRow) {
       tools.className = 'rv-tools';
       bar.className = 'st-row';
       card.querySelectorAll('.st-name, .st-sub').forEach((line) => text.appendChild(line));
-      // Bangla Bhagavatam: its existing button is the scanned PDF. Ebook and Digital PDF show "coming soon" until the files arrive.
-      if (img.getAttribute('src').indexOf('cover-bhagavat-gp') >= 0) {
-        const scan = card.querySelector('button.st-open-btn');
-        const soon = (label) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'st-open-btn';
-          b.textContent = label;
-          b.addEventListener('click', () => toast(label + ' শীঘ্রই আসছে 🙏'));
-          return b;
-        };
-        scan.textContent = 'Scanned PDF';
-        scan.before(soon('Ebook'), soon('Digital PDF'));
-      }
       card.querySelectorAll('button.st-open-btn').forEach((b, i) => {
         b.style.cssText = '';
         if (!i) { bar.appendChild(b); return; }

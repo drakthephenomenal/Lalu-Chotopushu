@@ -13,14 +13,30 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
   function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
-  function get(k, fallback) { try { var v = localStorage.getItem('sj-' + k); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
-  function put(k, v) { try { localStorage.setItem('sj-' + k, JSON.stringify(v)); } catch (e) {} }
+  function get(k, fallback) { try { var v = localStorage.getItem(slot(k)); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
+  function put(k, v) { try { localStorage.setItem(slot(k), JSON.stringify(v)); } catch (e) {} }
 
-  var book = null;
-  async function load(name) {
-    if (data[name]) return data[name];
-    if (!book) book = (async function () {                  // the whole book is one file; fetch it once
-      var url = './sj-book.json' + VER, cache = null, res = null;
+  /* ── which book is open. The reading room, marks and search are shared; each book brings its own shelves. ── */
+  var GITA = {
+    pre: 'sj-', sync: 3100, home: function () { return home; }, favourites: function () { return favourites; },
+    url: function () { return './sj-book.json' + VER; },
+    order: function () { var o = ['front']; for (var n = 1; n <= 18; n++) o.push(chName(n)); o.push('back'); return o; },
+    placeName: function (f, i, seg) {
+      if (f === 'front' || f === 'back') return seg.name;
+      var n = +f.slice(2);
+      return seg.k === 'v' ? 'শ্লোক ' + bn(n) + '.' + label(seg.v) : 'অধ্যায় ' + bn(n) + (seg.k === 'end' ? ' · সমাপ্তি' : ' · প্রবেশিকা');
+    },
+    caption: function (f, seg) { return seg.k === 'v' ? index.chapters[+f.slice(2) - 1].name + (seg.p ? ' · পৃষ্ঠা ' + bn(seg.p) : '') : ''; },
+    favKey: function (f, i) { return f.indexOf('ch') !== 0 || i < 1 ? null : +f.slice(2) + '/' + i; },
+    favWord: 'শ্লোক'
+  };
+  var B = GITA, files = {};
+  // Reading places, favourites and notes are kept per book; lamp, letter size and pen colour are shared.
+  var slot = function (k) { return (/^(last|fav|seen)$|^notes-/.test(k) ? B.pre : 'sj-') + k; };
+  async function load(name) {                               // each file is fetched once, then kept
+    var url = B.url(name);
+    if (!files[url]) files[url] = (async function () {
+      var cache = null, res = null;
       try { cache = await caches.open(CACHE); res = await cache.match(url); } catch (e) {}
       if (!res) {
         res = await fetch(url);
@@ -29,8 +45,9 @@
       }
       return res.json();
     })();
-    try { data = await book; } catch (e) { book = null; throw e; }
-    return data[name];
+    var got;
+    try { got = await files[url]; } catch (e) { delete files[url]; throw e; }
+    return (data[B.pre + name] = B === GITA ? got[name] : got);   // the Gita is one file; other books have one per part
   }
   var chName = function (n) { return 'ch' + String(n).padStart(2, '0'); };
 
@@ -172,7 +189,7 @@
   /* ── marking: highlight, underline, pencil, eraser, bookmarks ──
      Marks are tied to the words (character positions), so they stay put when the letter size changes.
      Kept on the device; signed-in readers also sync to users/{uid}/bhagavatamNotes (ch 3100). */
-  var SYNC = 3100, owner = null, notes = {}, tool = '', color = get('color', '#f9a825'), penSeen = false;
+  var owner = null, notes = {}, tool = '', color = get('color', '#f9a825'), penSeen = false;
   // ☝️ on: a finger draws. Off: a finger scrolls and only a stylus draws. Same saved choice as the old reader.
   var fingerChoice = null;
   try { var fc = localStorage.getItem('bh-finger'); if (fc !== null) fingerChoice = fc === '1'; } catch (e) {}
@@ -181,8 +198,8 @@
   function uid() { try { return (fbUser && fbUser.uid) || ''; } catch (e) { return ''; } }
   function cloud() { try { return owner && uid() === owner && fbDb ? fbDb.collection('users').doc(owner).collection('bhagavatamNotes') : null; } catch (e) { return null; } }
   function say(msg) { if (window.toast) window.toast(msg); }
-  function keep() { try { localStorage.setItem('sj-notes-' + owner, JSON.stringify(notes)); } catch (e) { say('দাগ সংরক্ষণ করা গেল না — জায়গা ভরে গেছে'); } }
-  function push(key) { var c = cloud(); if (c) c.doc('sj_' + key.replace(/[\/:]/g, '_')).set({ ch: SYNC, k: key, v: notes[key].v, u: notes[key].u }).catch(function () {}); }
+  function keep() { try { localStorage.setItem(B.pre + 'notes-' + owner, JSON.stringify(notes)); } catch (e) { say('দাগ সংরক্ষণ করা গেল না — জায়গা ভরে গেছে'); } }
+  function push(key) { var c = cloud(); if (c) c.doc(B.pre.replace('-', '_') + key.replace(/[\/:]/g, '_')).set({ ch: B.sync, k: key, v: notes[key].v, u: notes[key].u }).catch(function () {}); }
   function save(key, value) { notes[key] = { v: value, u: Date.now() }; keep(); push(key); }
   // Keys: "n:ch02/5" holds a page's strokes, "b:ch02/5" its bookmark.
   function loadNotes() {
@@ -192,12 +209,12 @@
       if (who !== 'guest') {                                    // notes made before signing in move to the account
         var guest = get('notes-guest', {});
         Object.keys(guest).forEach(function (k) { if (!mine[k] || guest[k].u > mine[k].u) mine[k] = guest[k]; });
-        try { localStorage.removeItem('sj-notes-guest'); } catch (e) {}
+        try { localStorage.removeItem(B.pre + 'notes-guest'); } catch (e) {}
       }
       owner = who; notes = mine; keep();
     }
     var c = cloud();
-    if (c) c.where('ch', '==', SYNC).get().then(function (snap) {
+    if (c) c.where('ch', '==', B.sync).get().then(function (snap) {
       var far = {};
       snap.forEach(function (d) { var x = d.data(); far[x.k] = x.u; if (!notes[x.k] || x.u > notes[x.k].u) notes[x.k] = { v: x.v, u: x.u }; });
       Object.keys(notes).forEach(function (k) { if (!far[k] || notes[k].u > far[k]) push(k); });
@@ -488,25 +505,21 @@
   }
 
   /* ── পাঠকক্ষ: reading room ── */
-  var placeName = function (f, i, seg) {
-    if (f === 'front' || f === 'back') return seg.name;
-    var n = +f.slice(2);
-    return seg.k === 'v' ? 'শ্লোক ' + bn(n) + '.' + label(seg.v) : 'অধ্যায় ' + bn(n) + (seg.k === 'end' ? ' · সমাপ্তি' : ' · প্রবেশিকা');
-  };
+  var placeName = function (f, i, seg) { return B.placeName(f, i, seg); };
   function openPlace(p) {
-    var view = room(p.f, p.i, p.find);
+    var view = room(p.f, p.i, p.find, p.verse);
     if (stack.length && stack[stack.length - 1].reading) swap(view); else go(view);
   }
-  function room(f, i, find) {
+  function room(f, i, find, verse) {
     var key = f + '/' + i, mark = null;
     return {
       reading: true, title: 'পাঠকক্ষ',
       lead: function () {                       // 💙💛 opens the priyo list; ＋প্রিয় marks this shloka
         var box = el('span', 'sj-priyo');
-        var list = btn('sj-icon sj-heart', '💙💛', function () { go(favourites); });
-        list.setAttribute('aria-label', 'প্রিয় শ্লোকের তালিকা'); add(box, list);
-        if (f.indexOf('ch') !== 0 || i < 1) return box;
-        var fav = +f.slice(2) + '/' + i;
+        var list = btn('sj-icon sj-heart', '💙💛', function () { go(B.favourites()); });
+        list.setAttribute('aria-label', 'প্রিয় ' + B.favWord + 'ের তালিকা'); add(box, list);
+        var fav = B.favKey(f, i);
+        if (!fav) return box;
         var mark = btn('sj-icon sj-heart', '', function () {
           var all = get('fav', []), at = all.indexOf(fav);
           if (at < 0) all.push(fav); else all.splice(at, 1);
@@ -518,8 +531,8 @@
       },
       tool: function () {
         mark = btn('sj-icon rj-bm' + (bookmark(key) ? ' on' : ''), '', function () {
-          if (!data[f]) return;
-          save('b:' + key, bookmark(key) ? null : placeName(f, i, data[f][i]));
+          if (!data[B.pre + f]) return;
+          save('b:' + key, bookmark(key) ? null : placeName(f, i, data[B.pre + f][i]));
           mark.classList.toggle('on', !!bookmark(key)); mark.setAttribute('aria-pressed', !!bookmark(key));
         });
         mark.innerHTML = window.RjUI.bookmarkIcon();
@@ -534,15 +547,14 @@
           var seg = segs[i], name = placeName(f, i, seg);
           wait.remove();
           root.querySelector('.sj-where').textContent = name;
-          if (seg.k === 'v') add(page, el('div', 'sj-small', index.chapters[+f.slice(2) - 1].name + (seg.p ? ' · পৃষ্ঠা ' + bn(seg.p) : '')));
+          var note = B.caption(f, seg);
+          if (note) add(page, el('div', 'sj-small', note));
           var content = el('div', 'sj-content'); blocks(content, seg.b, seg.f); add(page, content);
           var nav = el('div', 'sj-nav');
           var step = function (d) {
             var j = i + d;
             if (segs[j]) return { f: f, i: j };
-            var order = ['front'];
-            for (var n = 1; n <= 18; n++) order.push(chName(n));
-            order.push('back');
+            var order = B.order();
             var next = order[order.indexOf(f) + d];
             return next ? { f: next, i: d > 0 ? 0 : 9999 } : null;           // 9999 = that part's last page
           };
@@ -559,6 +571,10 @@
           window.RjUI.floatTools(tools, 'text', 'bottom');
           put('last', { f: f, i: i, name: name });
           var seen = get('seen', {}); seen[f + '/' + i] = 1; put('seen', seen);
+          if (verse) {                                      // a searched verse number: scroll to it
+            var at = Array.prototype.find.call(page.querySelectorAll('[data-v]'), function (p) { return p.dataset.v.split(' ').some(function (v) { return +v >= verse; }); });
+            if (at) { at.classList.add('sj-hit'); body.scrollTop = at.getBoundingClientRect().top - body.getBoundingClientRect().top - 40; }
+          }
           if (find) {
             var hit = Array.prototype.find.call(page.querySelectorAll('p'), function (p) { return p.textContent.normalize('NFC').indexOf(find) >= 0; });
             if (hit) { var d = hit.closest('details'); if (d) d.open = true; hit.classList.add('sj-hit'); body.scrollTop = hit.getBoundingClientRect().top - body.getBoundingClientRect().top - 40; }
@@ -581,6 +597,7 @@
     else if (b.r.every(function (x) { return x[0] === 'q' || x[0] === 'f' || !x[1].trim(); })) cls = 'sj-verse';
     else if (b.c) cls = 'sj-mid';
     var p = el('p', cls);
+    if (b.v) p.dataset.v = b.v.join(' ');
     b.r.forEach(function (x) {
       if (x[0] === 'i') { var img = el('img'); img.src = x[1]; img.alt = ''; add(p, img); }
       else if (x[0] === 'f') {
@@ -650,10 +667,9 @@
       var status = el('p', 'sj-small', 'খোঁজা হচ্ছে…'); add(page, status);
       (async function () {
         if (!found) {
-          var out = [], files = ['front'];
-          for (var n = 1; n <= 18; n++) files.push(chName(n));
-          files.push('back');
+          var out = [], files = B.order();
           for (var k = 0; k < files.length; k++) {
+            status.textContent = 'খোঁজা হচ্ছে… ' + bn(k + 1) + ' / ' + bn(files.length);
             var segs = await load(files[k]);
             segs.forEach(function (seg, i) {
               var text = flat(seg.b).normalize('NFC'), at = text.indexOf(q);
@@ -748,15 +764,20 @@
   ].join('');
   document.head.appendChild(style);
 
-  async function open(button) {
+  async function open(button, which) {
     if (button) button.disabled = true;
-    try { index = await load('index'); loadNotes(); go(home); }
+    var next = which && which.pre ? which : GITA;
+    if (next !== B) { B = next; owner = null; notes = {}; }
+    try { index = await load('index'); if (B.ready) B.ready(index); loadNotes(); go(B.home()); }
     catch (e) { alert('বইটি খোলা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); }
     if (button) button.disabled = false;
   }
 
   window.Sanjeevani = {
     open: open,
+    // What another book needs to build its own shelves.
+    kit: { el: el, btn: btn, add: add, bn: bn, en: en, get: get, put: put, go: go, render: render, openPlace: openPlace, search: search,
+      ribbons: function () { return ribbons; } },
     icon: function (size) { var i = icon(size); i.style.width = i.style.height = ''; i.width = i.height = size; return i; },
     card: function (list, cover, pdfs) {   // compact: three title lines, a large book, three slim buttons
       var c = el('div', 'st-card sj-book' + (/Android/i.test(navigator.userAgent) ? '' : ' sj-wide'));
@@ -781,7 +802,7 @@
         lines.forEach(function (l) { c.insertBefore(l[0], head); });
         head.remove();
       }
-      [['Ebook', open]].concat(pdfs || []).forEach(function (d) {
+      [['Ebook', function (b) { open(b); }]].concat(pdfs || []).forEach(function (d) {
         var b = btn('st-open-btn', null, function () { d[1](b); }), ed = el('div', 'sj-ed');
         add(b, el('span', 'sj-short', d[0]), el('span', 'sj-open', 'Open'));
         b.style.cssText = 'width:100%;height:32px;margin:0;padding:0 10px;font-size:13.5px';

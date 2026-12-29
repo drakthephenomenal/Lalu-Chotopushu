@@ -1288,12 +1288,31 @@
   }
   function bnCard(list) {
     var title = 'শ্রীমদ্ভাগবত মহাপুরাণ · গীতা প্রেস';
-    var c = el('div', 'st-card');
-    c.appendChild(el('div', 'st-name', title));
-    c.appendChild(el('div', 'st-sub', 'বাংলা · দুই খণ্ড'));
+    // Same shape as the Sadhak-Sanjeevani card: iPad shows the three editions side by side.
+    var c = el('div', 'st-card sj-book' + (/Android/i.test(navigator.userAgent) ? '' : ' sj-wide'));
+    var name = el('div', 'st-name sj-line3', title), sub = el('div', 'st-sub sj-line3', 'বাংলা · দুই খণ্ড');
+    c.appendChild(name); c.appendChild(sub);
     cover(c, 'bhagavat-gp', 'webp');
-    var row = el('div', 'st-row'); c.appendChild(row);
-    row.appendChild(btn('st-open-btn', t().open, async function () {
+    var img = c.querySelector('img'), row = el('div', 'sj-row3'), col = el('div', 'sj-eds');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px';
+    col.style.cssText = 'flex:1;min-width:0;max-width:170px;display:flex;flex-direction:column;gap:6px';
+    if (img) {
+      var head = img.parentNode;
+      img.style.height = '112px';
+      row.appendChild(img);
+      c.insertBefore(name, head); c.insertBefore(sub, head);
+      head.remove();
+    }
+    function edition(label, fn) {
+      var b = btn('st-open-btn', '', fn), ed = el('div', 'sj-ed');
+      b.appendChild(el('span', 'sj-short', label)); b.appendChild(el('span', 'sj-open', t().open));
+      b.style.cssText = 'width:100%;height:32px;margin:0;padding:0 10px;font-size:13.5px';
+      b.setAttribute('aria-label', 'Open ' + label);
+      ed.appendChild(el('div', 'sj-kind', label)); ed.appendChild(b); col.appendChild(ed);
+    }
+    edition('Ebook', function () { window.SbEbook.open(this); });
+    edition('Digital PDF', function () { if (window.toast) window.toast('Digital PDF শীঘ্রই আসছে 🙏'); });
+    edition('Scanned PDF', async function () {
       var b = this; b.disabled = true;
       try {
         chapters = BN_PARTS;
@@ -1303,7 +1322,8 @@
         go({ title: title, draw: bnHome });
       } catch (e) { say(t().err); }
       b.disabled = false;
-    }));
+    });
+    row.appendChild(col); c.appendChild(row);
     list.appendChild(c);
   }
   // Sadhak Sanjivani, digital (typed) edition: 1370 pages in five files, split at chapter starts.

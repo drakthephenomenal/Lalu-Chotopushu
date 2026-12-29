@@ -1817,7 +1817,11 @@
   }
 
   // Views form a stack mirrored in browser history, so the Android back button steps back.
-  function go(view) { stack.push(view); history.pushState({ bh: stack.length }, ''); render(); }
+  function go(view) {
+    var prev = stack[stack.length - 1];
+    if (prev && root && root.lastChild) prev._y = root.lastChild.scrollTop;
+    stack.push(view); history.pushState({ bh: stack.length }, ''); render();
+  }
   function refresh() { var v = stack[stack.length - 1]; if (v && !v.chapter) render(true); }
   function render(keepScroll) {
     if (cleanup) { cleanup(); cleanup = null; }
@@ -1827,7 +1831,7 @@
       root = el('div'); root.id = 'bh'; document.body.appendChild(root);
       ['touchstart', 'touchmove', 'touchend'].forEach(function (n) { root.addEventListener(n, function (e) { e.stopPropagation(); }); });
     }
-    var y = keepScroll === true && root.lastChild ? root.lastChild.scrollTop : 0;
+    var y = keepScroll === true && root.lastChild ? root.lastChild.scrollTop : (view._y || 0);
     root.textContent = '';
     var head = el('div', 'bh-head'), body = el('div', 'bh-body');
     head.appendChild(btn('bh-back', '←', function () { history.back(); }));
@@ -1836,7 +1840,10 @@
     if (view.tools) view.tools(head);
     root.appendChild(head); root.appendChild(body);
     view.draw(body);
-    body.scrollTop = y;
+    if (!view.chapter && y > 0) {
+      body.scrollTop = y;
+      requestAnimationFrame(function () { if (body.isConnected) body.scrollTop = y; });
+    }
   }
   window.addEventListener('popstate', function (e) {
     var depth = (e.state && e.state.bh) || 0;

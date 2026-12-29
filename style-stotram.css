@@ -617,60 +617,144 @@
   top:      auto     !important;
 }
 
-/* Center-justify, tighter gap, horizontal scroll fallback so the
-   right-side → arrow can never get clipped on narrow Android. */
+/* Center-justify, tighter gap, horizontal scroll fallback so both
+   ← and → arrows stay visible on narrow Android phones. */
 #hcj-player-wrap .hcj-player {
-  justify-content: center !important;
-  gap: 4px !important;
+  justify-content: safe center !important;
+  gap: 3px !important;
   flex-wrap: nowrap !important;
   overflow-x: auto !important;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding: 0 4px;
+  padding: 0 2px;
 }
 #hcj-player-wrap .hcj-player::-webkit-scrollbar { display: none; }
 
-/* Compact buttons on phones — arrows always visible */
+/* Keep "/84" and "/270" vertically aligned with the seek input */
+#hcj-player-wrap .hcj-seek-total {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  width: auto !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+}
+
+/* Allow long voice labels ("Atul-Shravan Mishra", "Bhajan Marg") to shrink
+   with ellipsis rather than pushing the prev/next arrows off-screen. */
+#hcj-player-wrap #hcj-voice-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 110px !important;
+  flex: 0 1 auto !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Compact buttons on phones — both side arrows always visible */
 @media (max-width: 480px) {
+  #hcj-player-wrap {
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #hcj-player-wrap .hcj-player {
+    gap: 3px !important;
+    padding: 0 2px !important;
+  }
   #hcj-player-wrap .hcj-player > * {
-    height: 34px !important;
-    min-width: 34px !important;
+    height: 30px !important;
+    min-width: 28px !important;
+    width: 28px !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    flex: 0 0 28px !important;
+  }
+  #hcj-player-wrap #hcj-mode-grp {
+    width: auto !important;
+    min-width: 32px !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    flex: 0 0 auto !important;
+  }
+  #hcj-player-wrap #hcj-voice-btn {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 96px !important;
+    height: 30px !important;
     padding: 0 6px !important;
-    font-size: 13px !important;
-    border-radius: 9px !important;
+    font-size: 10.5px !important;
+    flex: 0 1 auto !important;
   }
   #hcj-player-wrap input[type="number"],
+  #hcj-player-wrap input[type="text"],
   #hcj-player-wrap .hcj-seek-input {
-    width: 42px !important;
-    max-width: 46px !important;
+    width: 34px !important;
+    max-width: 36px !important;
+    min-width: 0 !important;
+    height: 30px !important;
     padding: 0 2px !important;
+    font-size: 11px !important;
+    margin-left: 0 !important;
+    flex: 0 0 34px !important;
   }
   #hcj-player-wrap .hcj-seek-total {
-    font-size: 11px !important;
-    padding: 0 2px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 30px !important;
+    font-size: 10px !important;
+    padding: 0 1px !important;
+    flex: 0 0 auto !important;
   }
   #hcj-prev-btn,
   #hcj-next-btn {
-    font-size: 18px !important;
+    font-size: 15px !important;
     font-weight: 700 !important;
     color: #FFD700 !important;
-    min-width: 38px !important;
-    flex: 0 0 38px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    flex: 0 0 28px !important;
   }
 }
 
 /* Tiny-phone (≤360px) — one notch smaller */
 @media (max-width: 360px) {
+  #hcj-player-wrap .hcj-player {
+    gap: 2px !important;
+  }
   #hcj-player-wrap .hcj-player > * {
-    height: 32px !important;
-    min-width: 30px !important;
+    height: 28px !important;
+    min-width: 25px !important;
+    width: 25px !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    flex: 0 0 25px !important;
+  }
+  #hcj-player-wrap #hcj-voice-btn {
+    max-width: 78px !important;
+    height: 28px !important;
     padding: 0 4px !important;
-    font-size: 12px !important;
+    font-size: 9.5px !important;
   }
   #hcj-player-wrap input[type="number"],
+  #hcj-player-wrap input[type="text"],
   #hcj-player-wrap .hcj-seek-input {
-    width: 36px !important;
-    max-width: 38px !important;
+    width: 30px !important;
+    max-width: 32px !important;
+    height: 28px !important;
+    flex: 0 0 30px !important;
+  }
+  #hcj-player-wrap .hcj-seek-total {
+    height: 28px !important;
+    font-size: 9.5px !important;
+  }
+  #hcj-prev-btn,
+  #hcj-next-btn {
+    width: 26px !important;
+    min-width: 26px !important;
+    font-size: 14px !important;
+    flex: 0 0 26px !important;
   }
 }
 
@@ -1829,7 +1913,8 @@ div:has(> #lCurQ), div:has(> #dCurQ) { column-gap: 6px; }
   height: 42px !important;
 }
 #lmo .lmd .lm-card-inner, #lmo.has-sts-back .lmd .lm-card-inner, #lmo:has(.sts-back-btn) .lmd .lm-card-inner {
-  top: calc(var(--hd) + 98px) !important;
+  top: calc(var(--hd) + 96px) !important;
+  padding-top: 8px !important;
 }
 
 /* when the language picker is showing, make room for it */

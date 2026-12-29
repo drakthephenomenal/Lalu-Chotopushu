@@ -58,7 +58,13 @@
     var depth = (e.state && e.state.sj) || 0;
     if (stack.length > depth) { stack.length = depth; render(); }
   });
-  function theme() { if (root) { root.dataset.lamp = get('lamp', 'day'); root.style.setProperty('--sj-size', get('size', 19) + 'px'); } }
+  function theme() {
+    if (!root) return;
+    root.dataset.lamp = get('lamp', 'day');
+    root.style.setProperty('--sj-size', get('size', 19) + 'px');
+    root.dataset.hideShloka = get('hideShloka', false) ? '1' : '0';
+    root.dataset.hideNum = get('hideNum', false) ? '1' : '0';
+  }
   function render() {
     var view = stack[stack.length - 1];
     if (!view) { if (root) { root.remove(); root = null; } return; }
@@ -78,6 +84,21 @@
     [['অ−', -1], ['অ+', 1]].forEach(function (s) {
       add(panel, btn('sj-lamp', s[0], function () { put('size', Math.max(15, Math.min(30, get('size', 19) + s[1]))); theme(); }));
     });
+    if (B && B.pre === 'sb-') {
+      [['hideShloka', 'শ্লোক লুকান'], ['hideNum', 'নম্বর লুকান']].forEach(function (opt) {
+        var b = btn('sj-lamp sb-toggle', opt[1], function () {
+          var next = !get(opt[0], false);
+          put(opt[0], next);
+          b.classList.toggle('on', next);
+          b.setAttribute('aria-pressed', next);
+          theme();
+        });
+        var cur = !!get(opt[0], false);
+        b.classList.toggle('on', cur);
+        b.setAttribute('aria-pressed', cur);
+        add(panel, b);
+      });
+    }
     add(head, back, view.lead && view.lead(), el('span', 'sj-where', view.title), view.tool && view.tool(), lamp);
     add(body, page); add(root, head, panel, body);
     view.draw(page, body);
@@ -607,6 +628,25 @@
           else sup.after(el('span', 'sj-note', (notes || {})[x[1]] || ''));
         });
         sup.setAttribute('aria-label', 'পাদটীকা'); add(p, sup);
+      } else if (B && B.pre === 'sb-' && x[0] === 'q' && x[1].indexOf('(') >= 0) {
+        var span = el('span', 'c-q');
+        x[1].split(/(\([^)]*\))/).forEach(function (part) {
+          if (!part) return;
+          if (part.charAt(0) === '(' && part.charAt(part.length - 1) === ')') {
+            add(span, el('span', 'sb-alt', part));
+          } else {
+            span.appendChild(document.createTextNode(part));
+          }
+        });
+        add(p, span);
+      } else if (B && B.pre === 'sb-' && !x[0] && !b.c) {
+        var vm = x[1].match(/^([\s\S]*?)(\s*[।॥]+\s*[০-৯0-9]+(?:\s*[-–,]\s*[০-৯0-9]+)*\s*[।॥]*\s*|\s+[০-৯0-9]+(?:\s*[-–,]\s*[০-৯0-9]+)*\s*[।॥]+\s*)$/);
+        if (vm && vm[1].trim()) {
+          p.appendChild(document.createTextNode(vm[1]));
+          var hasDanda = /[।॥]/.test(vm[2].replace(/[০-৯0-9\s\-–,]/g, '').charAt(0) === '' ? '' : vm[2].trim().charAt(0));
+          if (hasDanda) add(p, el('span', 'sb-vnum-dot', '।'));
+          add(p, el('span', 'sb-vnum', vm[2]));
+        } else p.appendChild(document.createTextNode(x[1]));
       } else add(p, x[0] ? el('span', 'c-' + x[0], x[1]) : document.createTextNode(x[1]));
     });
     return p;

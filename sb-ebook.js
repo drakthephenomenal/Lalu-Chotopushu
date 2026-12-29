@@ -107,7 +107,7 @@
     '#sj .sj-page p{overflow-wrap:anywhere}#sj .sj-page p.sj-join{margin-bottom:0}' +
     '#sj .sj-sides.sb-sides{gap:8px}#sj .sj-sides.sb-sides .sj-round{flex:1}' +
     '@media (max-width:500px){#sj .sj-capsules.sb-front .sj-capsule{font-size:13px;padding:8px 5px}}' +
-    '#sj .sb-doors .sj-door{min-height:104px;justify-content:center}#sj .sj-row.sb-seen{background:color-mix(in srgb,var(--brass) 22%,var(--paper))}';
+    '#sj .sb-doors .sj-door{min-height:104px;justify-content:center}#sj .sj-row.sb-seen{background:color-mix(in srgb,var(--brass) 22%,var(--paper))}#sj .sb-alt{color:var(--plum)}#sj .sb-vnum-dot{display:none}#sj[data-hide-shloka="1"] .sj-verse{display:none!important}#sj[data-hide-num="1"] .sb-vnum{display:none!important}#sj[data-hide-num="1"] .sb-vnum-dot{display:inline!important}#sj .sb-toggle.on{background:var(--plum)!important;color:#fff!important;border-color:var(--plum)!important}';
   document.head.appendChild(style);
 
   window.SbEbook = { open: function (button) { window.Sanjeevani.open(button, BOOK); } };

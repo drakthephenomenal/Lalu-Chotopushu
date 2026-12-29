@@ -33661,7 +33661,7 @@ function _renderVerse(idx, dir) {
   // for it here — applied for the whole stotram (not per-verse) so text
   // doesn't jump up/down as you swipe between verses that do/don't have
   // their own অর্থ: line.
-  if (body) body.style.paddingTop = hasTranslation ? "48px" : "";
+  if (body) body.style.paddingTop = "";
 
   const isHindiRsn =
     _HI_MEANING_IDS.indexOf(_currentStotramId) !== -1 && (_currentStotramId === 'rsn' ? rsnLang() : secLang('sv')) === "hi";

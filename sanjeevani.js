@@ -649,6 +649,9 @@
           else sup.after(el('span', 'sj-note', (notes || {})[x[1]] || ''));
         });
         sup.setAttribute('aria-label', 'পাদটীকা'); add(p, sup);
+      } else if (B && B.pre === 'sb-' && x[0] === 'h' && /^[^\n]{1,35}অধ্যায়\s*(?:\n|$)/.test(x[1].trim()) && !/^অথ/.test(x[1].trim())) {
+        var rest = x[1].replace(/^\s*[^\n]{1,35}অধ্যায়\s*(?:\n|$)/, '');
+        if (rest.trim()) add(p, el('span', 'c-h', rest));
       } else if (B && B.pre === 'sb-' && x[0] === 'q' && x[1].indexOf('(') >= 0) {
         var span = el('span', 'c-q');
         x[1].split(/(\([^)]*\))/).forEach(function (part) {

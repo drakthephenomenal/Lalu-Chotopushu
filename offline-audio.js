@@ -95,6 +95,8 @@
       ".rj-off.is-corner{position:absolute;top:8px;left:8px;margin:0;gap:5px;z-index:5}" +
       ".rj-off.is-corner .rj-off-btn{height:28px;min-width:28px;padding:0 7px;font-size:12px;border-radius:999px;letter-spacing:0}" +
       ".rj-off.is-corner .rj-off-btn.is-done{cursor:pointer}" +
+      ".rj-off.is-bottom-mid{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);margin:0;gap:5px;z-index:5}" +
+      ".rj-off.is-bottom-mid .rj-off-btn{height:28px;min-width:28px;padding:0 9px;font-size:12px;border-radius:999px;letter-spacing:0}" +
       ".rj-off-btn.is-done{cursor:pointer}" +
       ".rj-off-card.is-hub{max-width:410px;padding:18px 16px 14px;text-align:left}" +
       ".rj-off-hub-head{text-align:center;margin-bottom:12px}" +
@@ -519,7 +521,8 @@
       if (!list.length) return;
       if (getComputedStyle(c).position === "static") c.style.position = "relative";
       const row = buttons(list, false, false);
-      row.classList.add("is-corner");
+      const isGridCard = !!c.closest(".rv-pair");
+      row.classList.add(isGridCard ? "is-corner" : "is-bottom-mid");
       c.appendChild(row);
     });
   }

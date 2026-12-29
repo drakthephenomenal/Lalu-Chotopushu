@@ -54,6 +54,12 @@
   /* ── rooms and the Android back button ── */
   function go(view) { stack.push(view); history.pushState({ sj: stack.length }, ''); render(); }
   function swap(view) { stack[stack.length - 1] = view; render(); }        // next/previous shloka: no new history step
+  function closeAll() {
+    var depth = stack.length;
+    stack.length = 0;
+    render();
+    if (depth > 0) { try { history.go(-depth); } catch (e) {} }
+  }
   window.addEventListener('popstate', function (e) {
     var depth = (e.state && e.state.sj) || 0;
     if (stack.length > depth) { stack.length = depth; render(); }
@@ -73,6 +79,7 @@
       ['touchstart', 'touchmove', 'touchend'].forEach(function (n) { root.addEventListener(n, function (e) { e.stopPropagation(); }); });
     }
     theme();
+    root.dataset.sbScope = 'off';
     root.textContent = '';
     var head = el('div', 'sj-head'), body = el('div', 'sj-body'), page = el('div', 'sj-page');
     var back = btn('sj-icon', '←', function () { history.back(); }); back.setAttribute('aria-label', 'ফিরে যান');
@@ -85,7 +92,9 @@
       add(panel, btn('sj-lamp', s[0], function () { put('size', Math.max(15, Math.min(30, get('size', 19) + s[1]))); theme(); }));
     });
 
-    add(head, back, view.lead && view.lead(), el('span', 'sj-where', view.title), view.tool && view.tool(), lamp);
+    var closeBtn = view.reading ? btn('sj-icon sj-close', '✕', closeAll) : null;
+    if (closeBtn) closeBtn.setAttribute('aria-label', 'বন্ধ করুন');
+    add(head, back, view.lead && view.lead(), el('span', 'sj-where', view.title), view.tool && view.tool(), lamp, closeBtn);
     add(body, page); add(root, head, panel, body);
     view.draw(page, body);
     back.focus({ preventScroll: true });
@@ -555,6 +564,7 @@
           wait.remove();
           var whereEl = root.querySelector('.sj-where');
           if (B && B.pre === 'sb-' && f !== 'front' && f !== 'back') {
+            root.dataset.sbScope = 'ch';
             whereEl.textContent = '';
             whereEl.classList.add('sb-where-bar');
             var mkSide = function (key, hideTxt, showTxt) {
@@ -574,6 +584,7 @@
             };
             add(whereEl, mkSide('hideShloka', 'শ্লোক লুকান', 'শ্লোক দেখান'), el('span', 'sb-where-text', name), mkSide('hideNum', 'নম্বর লুকান', 'নম্বর দেখান'));
           } else {
+            root.dataset.sbScope = 'off';
             whereEl.classList.remove('sb-where-bar');
             whereEl.textContent = name;
           }
@@ -627,6 +638,7 @@
     else if (b.r.every(function (x) { return x[0] === 'q' || x[0] === 'f' || !x[1].trim(); })) cls = 'sj-verse';
     else if (b.c) cls = 'sj-mid';
     var p = el('p', cls);
+    if (B && B.pre === 'sb-' && text === 'মঙ্গলাচরণ') p.classList.add('sb-mangala');
     if (b.j) p.classList.add('sj-join');   // first part of a verse that runs into the next paragraph
     if (b.v) p.dataset.v = b.v.join(' ');
     b.r.forEach(function (x) {
@@ -810,7 +822,7 @@
       '.sj-wide .sj-eds{grid-column:1/-1;max-width:none!important;flex-direction:row!important;gap:16px!important;margin-top:14px}' +
       '.sj-wide .sj-ed{flex:1;min-width:0}.sj-wide .sj-kind{display:block;text-align:center;font-size:14px;margin-bottom:8px;color:rgba(255,226,130,.7)}' +
       '.sj-wide .sj-ed button{height:48px!important;font-size:16px!important}.sj-wide .sj-short{display:none}.sj-wide .sj-open{display:inline}}',
-    '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
+    '.sj-close{font-weight:700;color:var(--red)!important}' + '\n    ' + '.sj-nav{display:flex;gap:12px;margin-top:30px}.sj-turn{flex:1;padding:14px;border-radius:14px;border:1px solid var(--brass);background:var(--paper);font-size:16px}'
   ].join('');
   document.head.appendChild(style);
 

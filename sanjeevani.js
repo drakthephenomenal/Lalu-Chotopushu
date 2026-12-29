@@ -84,21 +84,7 @@
     [['অ−', -1], ['অ+', 1]].forEach(function (s) {
       add(panel, btn('sj-lamp', s[0], function () { put('size', Math.max(15, Math.min(30, get('size', 19) + s[1]))); theme(); }));
     });
-    if (B && B.pre === 'sb-') {
-      [['hideShloka', 'শ্লোক লুকান'], ['hideNum', 'নম্বর লুকান']].forEach(function (opt) {
-        var b = btn('sj-lamp sb-toggle', opt[1], function () {
-          var next = !get(opt[0], false);
-          put(opt[0], next);
-          b.classList.toggle('on', next);
-          b.setAttribute('aria-pressed', next);
-          theme();
-        });
-        var cur = !!get(opt[0], false);
-        b.classList.toggle('on', cur);
-        b.setAttribute('aria-pressed', cur);
-        add(panel, b);
-      });
-    }
+
     add(head, back, view.lead && view.lead(), el('span', 'sj-where', view.title), view.tool && view.tool(), lamp);
     add(body, page); add(root, head, panel, body);
     view.draw(page, body);
@@ -567,7 +553,30 @@
           if (!page.isConnected) return;
           var seg = segs[i], name = placeName(f, i, seg);
           wait.remove();
-          root.querySelector('.sj-where').textContent = name;
+          var whereEl = root.querySelector('.sj-where');
+          if (B && B.pre === 'sb-' && f !== 'front' && f !== 'back') {
+            whereEl.textContent = '';
+            whereEl.classList.add('sb-where-bar');
+            var mkSide = function (key, hideTxt, showTxt) {
+              var b = btn('sj-lamp sb-toggle sb-side-btn', '', function () {
+                var next = !get(key, false);
+                put(key, next);
+                sync(b, next);
+                theme();
+              });
+              function sync(el, on) {
+                el.textContent = on ? showTxt : hideTxt;
+                el.classList.toggle('on', on);
+                el.setAttribute('aria-pressed', on);
+              }
+              sync(b, !!get(key, false));
+              return b;
+            };
+            add(whereEl, mkSide('hideShloka', 'শ্লোক লুকান', 'শ্লোক দেখান'), el('span', 'sb-where-text', name), mkSide('hideNum', 'নম্বর লুকান', 'নম্বর দেখান'));
+          } else {
+            whereEl.classList.remove('sb-where-bar');
+            whereEl.textContent = name;
+          }
           var note = B.caption(f, seg);
           if (note) add(page, el('div', 'sj-small', note));
           var content = el('div', 'sj-content'); blocks(content, seg.b, seg.f); add(page, content);

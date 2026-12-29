@@ -1933,3 +1933,46 @@ div:has(> #lCurQ), div:has(> #dCurQ) { column-gap: 6px; }
   #lmo .lm-toggle-label { font-size: 12px !important; }
   #lmo.has-sts-back #lyr-fs-ctrl, #lmo:has(.sts-back-btn) #lyr-fs-ctrl { left: 56px !important; }
 }
+
+/* ═══ iPad / Tablet: scale Stotram & Videos capsules to fill the screen ═══ */
+@media (min-width: 768px) and (min-height: 700px) {
+  #stList .st-caps-grid {
+    gap: 16px !important;
+    margin-bottom: 16px !important;
+  }
+  #stList .st-caps-grid > .st-folder-tile {
+    min-height: 86px !important;
+    padding: 14px 28px 14px 78px !important;
+    border-radius: 44px !important;
+  }
+  #stList .st-caps-grid .st-folder-tile-icon,
+  #stList .st-caps-grid .st-folder-tile-icon-img {
+    left: 14px !important;
+    width: 54px !important;
+    height: 54px !important;
+    font-size: 28px !important;
+  }
+  #stList .st-caps-grid img.st-folder-tile-icon-img {
+    padding: 5px !important;
+  }
+  #stList .st-caps-grid .st-folder-tile-title {
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+  }
+  #stList .st-section-head {
+    margin: 24px 4px 14px !important;
+    padding-bottom: 10px !important;
+    font-size: 17px !important;
+  }
+  #stList .st-section-head .rj-off-btn.is-head {
+    height: 40px !important;
+    padding: 0 15px !important;
+    font-size: 17px !important;
+  }
+  #stSearch,
+  #vst .st-search-wrap input {
+    min-height: 52px !important;
+    font-size: 17px !important;
+  }
+}

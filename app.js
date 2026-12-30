@@ -45990,8 +45990,17 @@ async function rjArmEkadashi() {
       const bm = dayOn && _getBrahmaMuhurtStart(day);
       if (bm) list.push({ id: id + 1, at: bm, title: dayTitle, body: body });
     };
+    const ekOn = !!(c.ekEve || c.ekDay);
+    const vcOn = (c.vcEve !== false || c.vcDay !== false) && !!window._vcEngine;
+    const kkOn = (c.kkEve !== false || c.kkDay !== false);
+    const isGaudiya = !!(App.S && !App.S.trahimamMode && (App.S.gaudiyaMode || App.S.sampraday === "gaudiya"));
+    // No redundancy: Ekadashi reminder wins if ON; otherwise active Sampraday breaks the tie between ISKCON/Gaudiya and Radha Keli Kunj
+    const ekFromVc = !ekOn && vcOn && (!kkOn || isGaudiya);
+    const ekFromKk = !ekOn && kkOn && (!vcOn || !isGaudiya);
+    const isEkRe = /एकादशी|একাদশী|ekadash/i;
+    const stripEk = str => str.split(/\s*[–—-]\s*/).filter(p => !isEkRe.test(p)).join(" – ").trim();
     // Ekadashi: same engine and Vaishnava/Smarta choice as the B&C Ekadashi tab
-    if ((c.ekEve || c.ekDay) && window._ekEngine) {
+    if (ekOn && window._ekEngine) {
       const trad = localStorage.getItem("rjap_ek_tradition") === "smarta" ? "smarta" : "vaishnava";
       const to = new Date(today); to.setDate(to.getDate() + 130);
       window._ekEngine.run(lat, lng, today, to, trad, lg)
@@ -45999,34 +46008,91 @@ async function rjArmEkadashi() {
         .forEach((r, i) => add(RJ_EK_BASE + i * 2, r.fastDay.date, c.ekEve, c.ekDay,
           "🙏 Ekadashi fasting tomorrow", "🌙 Ekadashi fasting today", r.names[lg] || r.names.en));
     }
-    // Vaishnava Calendar events (Gaudiya sampraday only)
-    if ((c.vcEve !== false || c.vcDay !== false) && window._vcEngine) {
-      const found = [];
+    // Canonical event key matcher so identical events across ISKCON/Gaudiya and Radha Keli Kunj never duplicate
+    const _evMatchers = [
+      ["ramanavami", /रामनवमी|রামনবমী|ram\s*navam/i],
+      ["akshaya", /अक्षय\s*तृतीया|অক্ষয়\s*তৃতীয়া|akshaya/i],
+      ["nrisimha", /नृसिंह|নৃসিংহ|nrisimh|narasimh/i],
+      ["return_ratha", /(उल्टा|উল্টো|return).*?(रथ|রথ|ratha)/i],
+      ["ratha", /रथ\s*यात्रा|রথযাত্রা|রথ\s*যাত্রা|ratha\s*yatra/i],
+      ["guru_purnima", /गुरु.*पूर्णिमा|গুরু.*পূর্ণিমা|guru.*purnima/i],
+      ["jhulan_start", /झूलन.*(प्रारम्भ|आरंभ)|ঝুলন.*শুরু|jhulan.*begins/i],
+      ["jhulan_end", /झूलन.*समाप्त|ঝুলন.*সমাপ্ত|jhulan.*ends/i],
+      ["janmashtami", /जन्माष्टमी|জন্মাষ্টমী|janmashtami/i],
+      ["nandotsava", /नन्दोत्सव|নন্দোৎসব|nandotsav/i],
+      ["radhashtami", /राधाष्टमी|রাধাষ্টমী|radhashtami/i],
+      ["radhakunda", /राधा\s*कुण्ड|রাধাকুণ্ড|radha\s*kunda/i],
+      ["vijayadashami", /विजया\s*दशमी|বিজয়া\s*দশমী|दशहरा|দশহরা|vijaya\s*dashami|dussehra/i],
+      ["sharad_purnima", /शरद.*पूर्णिमा|শরৎ.*পূর্ণিমা|শারদ.*পূর্ণিমা|sharad.*purnima/i],
+      ["dipavali", /दीपावली|দীপাবল|दीवाली|দীপান্বিতা|dipavali|diwali/i],
+      ["govardhan", /गोवर्धन|গোবর্ধন|govardhan/i],
+      ["gopashtami", /गोपाष्टमी|গোপাষ্টমী|gopashtami/i],
+      ["kartika_purnima", /कार्तिक\s*पूर्णिमा|কার্তিক\s*পূর্ণিমা|kartika\s*purnima/i],
+      ["vasanta_panchami", /वसन्त\s*पंचमी|वसंत\s*पंचमी|বসন্ত\s*পঞ্চমী|vasanta\s*panchami/i],
+      ["shivaratri", /शिवरात्रि|শিবরাত্রি|shivaratri/i],
+      ["gaura_holi", /गौर\s*पूर्णिमा|গৌর\s*পূর্ণিমা|gaura\s*purnima|होलिका\s*दहन|দোলযাত্রা|হোলি/i]
+    ];
+    const evKey = str => {
+      for (const [k, re] of _evMatchers) if (re.test(str)) return k;
+      return null;
+    };
+    const splitParts = str => str.split(/\s*[–—,]\s*/).map(p => p.trim()).filter(Boolean);
+
+    // Gather ISKCON/Gaudiya Calendar events (next 3 months)
+    const vcEvents = [];
+    if (vcOn) {
       for (let m = 0; m < 3; m++) {
         const first = new Date(today.getFullYear(), today.getMonth() + m, 1);
         window._vcEngine.month(lat, lng, first.getFullYear(), first.getMonth(), lg).forEach(o => {
           const date = new Date(first.getFullYear(), first.getMonth(), o.day);
-          const names = o.fests.slice();
-          // skip Ekadashi here if the Ekadashi switches already remind about it
-          if (o.ekFast && !c.ekEve && !c.ekDay) names.push(o.ekFast);
-          if (names.length && date >= today) found.push({ date: date, body: names.join(", ") });
+          if (date < today) return;
+          const names = ekFromVc ? o.fests.slice() : o.fests.filter(n => !isEkRe.test(n));
+          if (ekFromVc && o.ekFast) names.push(o.ekFast);
+          if (names.length) vcEvents.push({ date, parts: names });
         });
       }
-      found.slice(0, 8).forEach((x, i) => add(RJ_EK_BASE + 200 + i * 2, x.date, c.vcEve !== false, c.vcDay !== false,
-        "🪷 ISKCON/Gaudiya Calendar event tomorrow", "🪷 ISKCON/Gaudiya Calendar event today", x.body));
     }
-    // Keli Kunj events, including its own Ekadashis (plain Purnima / Amavasya left out)
+    // Gather Radha Keli Kunj events (plain Purnima / Amavasya left out)
     const bn = App.S.naamLang === "bn";
-    Object.keys(RKK_OCCASIONS).sort()
-      .filter(k => !/^(पूर्णिमा|अमावस्या)$/.test(RKK_OCCASIONS[k].hi) && new Date(k + "T23:59:00").getTime() > now)
-      .slice(0, 8).forEach((k, i) => {
-        const day = new Date(k + "T00:00:00");
-        const eve = new Date(day); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0);
-        const name = bn ? RKK_OCCASIONS[k].bn : RKK_OCCASIONS[k].hi;
+    const kkEvents = [];
+    if (kkOn) {
+      Object.keys(RKK_OCCASIONS).sort()
+        .filter(k => !/^(पूर्णिमा|अमावस्या)$/.test(RKK_OCCASIONS[k].hi) && new Date(k + "T23:59:00").getTime() > now)
+        .forEach(k => {
+          const raw = bn ? RKK_OCCASIONS[k].bn : RKK_OCCASIONS[k].hi;
+          const text = ekFromKk ? raw : stripEk(raw);
+          if (!text) return;
+          const day = new Date(k + "T00:00:00");
+          kkEvents.push({ date: day, parts: splitParts(text) });
+        });
+    }
+    // Deduplicate overlapping events when both calendars are ON: active Sampraday wins
+    if (vcOn && kkOn) {
+      const pref = isGaudiya ? vcEvents : kkEvents;
+      const other = isGaudiya ? kkEvents : vcEvents;
+      const prefKeys = new Set();
+      pref.forEach(e => e.parts.forEach(p => { const key = evKey(p); if (key) prefKeys.add(key); }));
+      other.forEach(e => {
+        e.parts = e.parts.filter(p => {
+          const key = evKey(p);
+          return !key || !prefKeys.has(key);
+        });
+      });
+    }
+    if (vcOn) {
+      vcEvents.filter(e => e.parts.length).slice(0, 8).forEach((x, i) =>
+        add(RJ_EK_BASE + 200 + i * 2, x.date, c.vcEve !== false, c.vcDay !== false,
+          "🪷 ISKCON/Gaudiya Calendar event tomorrow", "🪷 ISKCON/Gaudiya Calendar event today", x.parts.join(", ")));
+    }
+    if (kkOn) {
+      kkEvents.filter(e => e.parts.length).slice(0, 8).forEach((x, i) => {
+        const eve = new Date(x.date); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0);
+        const name = x.parts.join(" – ");
         if (c.kkEve !== false) list.push({ id: RJ_EK_BASE + 100 + i * 2, at: eve, title: "🌸 Tomorrow at Keli Kunj", body: name });
-        const bm = c.kkDay !== false && _getBrahmaMuhurtStart(day);
+        const bm = c.kkDay !== false && _getBrahmaMuhurtStart(x.date);
         if (bm) list.push({ id: RJ_EK_BASE + 101 + i * 2, at: bm, title: "🌸 Keli Kunj today", body: name });
       });
+    }
     if (LN) {
       await LN.cancel({ notifications: Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + i }))
         .concat(Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + 100 + i })), Array.from({ length: 16 }, (_, i) => ({ id: RJ_EK_BASE + 200 + i }))) }).catch(() => {});
@@ -46263,4 +46329,16 @@ function rjMaybeAskReview() {
     });
   }
   setInterval(scan, 1000);
+})();
+
+// Set ISKCON/Gaudiya Calendar tab icon from S&V Brahma Madhva Gaudiya icon
+(function _setVcTabIcon() {
+  try {
+    const img = document.getElementById("vpTabVaiIcon");
+    if (img && typeof ST_FOLDER_ICON_IMG === "object" && ST_FOLDER_ICON_IMG.bmg) {
+      img.src = ST_FOLDER_ICON_IMG.bmg;
+    } else if (!img) {
+      setTimeout(_setVcTabIcon, 300);
+    }
+  } catch (_e) {}
 })();

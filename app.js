@@ -40788,7 +40788,9 @@ function _showUserReplyPopup(text) {
   // (count went down) and audio chanting (no coin) must show in the bank at once.
   window._bbSync = function () {
     var bbc = document.getElementById("bbCount");
-    if (bbc && (todayCount() < +bbc.dataset.n || window._rjLastCount28 === "audio")) restoreCounter();
+    if (!bbc) return;
+    var cur = todayCount(), shown = +bbc.dataset.n || 0;
+    if (cur < shown || (shown === 0 && cur > 0) || !bbc.dataset.n || window._rjLastCount28 === "audio") restoreCounter();
   };
 
   function bumpCounter() {

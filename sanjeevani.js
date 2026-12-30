@@ -713,7 +713,17 @@
   }
   function blocks(parent, list, notes) {
     list.forEach(function (b) {
-      if (b.r) return add(parent, para(b, notes));
+      if (b.r) {
+        if (B && B.pre === 'sb-' && b.c && b.r.every(function (x) { return x[0] === 'h' || !x[1].trim(); })) {
+          var hraw = plain(b), ht = hraw.replace(/[\u200c\u200d\s]+/g, ' ').trim();
+          if (/^শ্রীমদ্ভাগবতমহাপুরাণম্?$/.test(ht)) return;
+          if (ht.length < 40 && /^অথ\s+.+[ঽহ]ধ্যায়ঃ?$/.test(ht)) return;
+          var hp = para(b, notes);
+          if (/অধ্যায়\s*\n/.test(hraw)) hp.classList.add('sb-ch-title');
+          return add(parent, hp);
+        }
+        return add(parent, para(b, notes));
+      }
       if (b.box) {
         // A verse box has whole lines of Sanskrit; an introduction box only quotes a few words inside prose.
         var shloka = b.box.some(function (x) { return x.r && plain(x).trim() && x.r.every(function (y) { return y[0] === 'q' || y[0] === 'f' || !y[1].trim(); }); });
@@ -811,7 +821,7 @@
     '.sj-tools{border-top:1px solid var(--brass);background:var(--paper);padding:4px 6px}.sj-toolrow{display:flex;justify-content:center;gap:2px}.sj-toolrow[hidden]{display:none}',
     '.sj-tool{flex:1;max-width:76px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px;height:26px;display:flex;align-items:center}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',
     '.sj-dot{width:28px;height:28px;margin:4px 7px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--brass)}.sj-dot.on{box-shadow:0 0 0 3px var(--ink)}',
-    '.sj-line{display:flex;align-items:center;gap:6px}',
+    '#sj .sj-line{display:flex;align-items:center;gap:8px;width:100%;flex:none;background:none;margin:8px 0;padding:0;box-sizing:border-box}#sj .sj-line .sj-row{flex:1 1 auto;min-width:0;width:auto;margin:0}#sj .sj-line .sj-icon{flex:none}',
     '.sj-fab{display:none;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:1px solid var(--brass);background:var(--paper);font-size:22px}',
     '.sj-tools.min{border:0;padding:0;background:none}.sj-tools.min .sj-toolrow{display:none}.sj-tools.min .sj-fab{display:block}',
     '.sj-mark{display:block;margin:0 auto;object-fit:contain}.sj-orn img{opacity:.95}',

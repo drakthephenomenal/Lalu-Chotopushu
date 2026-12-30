@@ -24262,10 +24262,11 @@ function _svRenderSearch(list, groups, activeKey, folderTitle) {
       const st = h.st;
       name = stName(st); sub = stSub(st); where = folderTitle(h.g);
       const ly = (typeof getEffectiveLyrics === 'function') ? getEffectiveLyrics(st.id) : '';
-      ok = !!(ly && String(ly).trim()) || !!st.live || !!st.vedFolder || !!st.sevaFolder;
+      ok = !!(ly && String(ly).trim()) || !!st.live || !!st.vedFolder || !!st.sevaFolder || !!st.rcmFolder || (window.isRcmId && window.isRcmId(st.id));
       act = () => {
         if (st.vedFolder) { _svResetQuery(); window._stActiveFolder = 'rv'; window._stRvSub = null; window._stVedOpen = true; window._stSevaSection = null; renderSt(); }
         else if (st.sevaFolder) { _svResetQuery(); window._stActiveFolder = 'rv'; window._stRvSub = null; window._stSevaOpen = true; window._stSevaSection = null; renderSt(); }
+        else if (st.rcmFolder) { _svResetQuery(); window._stActiveFolder = 'rm'; window._stRcmOpen = true; renderSt(); }
         else showLyrics(st.id);
       };
     }
@@ -24697,7 +24698,7 @@ function renderSt() {
       tile.addEventListener('click', () => {
         window._stActiveFolder = group.key;
         window._stActiveVideoFolder = null;
-        window._stSevaOpen = false; window._stVedOpen = false; window._stRvFavOpen = false;
+        window._stSevaOpen = false; window._stVedOpen = false; window._stRcmOpen = false; window._stRvFavOpen = false;
         window._stRvSub = null;
         window._stSevaSection = null;
         window._ddSel = null;
@@ -24752,6 +24753,12 @@ function renderSt() {
 
   if (activeKey === 'rv' && window._stSevaOpen) {
     renderSevaPaddhati(list);
+    return;
+  }
+
+  // Shri Ramcharitmanas: subfolder showing all 7 Kands with Open buttons (Ramanandi).
+  if (activeKey === 'rm' && window._stRcmOpen) {
+    renderRcmFolder(list);
     return;
   }
 
@@ -24972,9 +24979,28 @@ function renderSt() {
       list.appendChild(tile);
       return;
     }
+    if (st.rcmFolder) {
+      const kands = STLIST.filter((x) => x.parent === 'rcm');
+      const tile = document.createElement('div');
+      tile.className = 'st-folder-tile';
+      tile.dataset.tile = st.id;
+      tile.innerHTML =
+        '<span class="st-folder-tile-icon">📖</span>' +
+        '<span class="st-folder-tile-title">' + escHtml(stName(st)) +
+          (stSub(st) ? '<span class="asp-sub">' + escHtml(stSub(st)) + '</span>' : '') +
+        '</span>' +
+        '<span class="st-folder-tile-count">' + kands.length + '</span>' +
+        '<span class="st-folder-tile-arrow">›</span>';
+      tile.addEventListener('click', () => {
+        window._stRcmOpen = true;
+        renderSt();
+      });
+      list.appendChild(tile);
+      return;
+    }
     const tc = 0, tot = 0; // counters removed — see _stReadBtnHtml for the daily pad tracker
     const effLyrics = getEffectiveLyrics(st.id);
-    const hasLyrics = !!(effLyrics && effLyrics.trim().length > 0) || !!st.live;
+    const hasLyrics = !!(effLyrics && effLyrics.trim().length > 0) || !!st.live || (window.isRcmId && window.isRcmId(st.id));
 
     const gc = glowColors[idx % glowColors.length];
     const pulseDur = (2.8 + (idx % 5) * 0.45).toFixed(1) + 's';
@@ -25069,6 +25095,42 @@ function renderSt() {
   });
 
   if (activeKey === 'rv' && !window._stRvSub) _rvTopRows(list, backRow);
+}
+
+function renderRcmFolder(list) {
+  const _hi = secLang('sv') === 'hi';
+  const backRow = document.createElement('div');
+  backRow.className = 'st-back-row';
+  backRow.innerHTML =
+    '<button class="st-back-btn">' + escHtml(_hi ? '← रामानन्दी परम्परा' : '← রামানন্দী পরম্পরা') + '</button>' +
+    '<span class="st-back-title">' + escHtml(_hi ? 'Raam Carit Manas (रामचरितमानस)' : 'Raam Carit Manas (রামচরিতমানস)') + '</span>';
+  backRow.querySelector('.st-back-btn').addEventListener('click', () => {
+    window._stRcmOpen = false;
+    renderSt();
+  });
+  list.appendChild(backRow);
+
+  const kands = STLIST.filter((x) => x.parent === 'rcm');
+  const glowColors = ['#ffd700','#ff9f43','#26c6da','#7bed9f','#a29bfe','#ff6b81','#feca57'];
+  kands.forEach((st, idx) => {
+    const gc = glowColors[idx % glowColors.length];
+    const c = document.createElement('div');
+    c.className = 'st-card';
+    c.style.cssText = '--sgc:' + gc + ';--spd:' + (2.8 + (idx % 5) * 0.45).toFixed(1) + 's;--scd:' + (9 + (idx % 4) * 1.5).toFixed(1) + 's;--sad:' + (idx * 0.055).toFixed(2) + 's;--sod:-' + (idx * 0.7).toFixed(1) + 's;--sfd:' + (idx * 0.055).toFixed(2) + 's;cursor:pointer;';
+    c.innerHTML =
+      '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">' +
+        '<div style="flex:1;min-width:0">' +
+          '<div class="st-name">' + escHtml(stName(st)) + '</div>' +
+          (stSub(st) ? '<div class="st-sub">' + escHtml(stSub(st)) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="st-row" style="display:flex;align-items:center;gap:8px;justify-content:flex-end">' +
+        '<button type="button" class="st-open-btn" onclick="event.stopPropagation();showLyrics(\'' + st.id + '\')">' + (_hi ? 'खोलें' : 'খুলুন') + '</button>' +
+      '</div>';
+    c.addEventListener('click', () => showLyrics(st.id));
+    c.dataset.stids = st.id;
+    list.appendChild(c);
+  });
 }
 
 function _stCapsCss() {

@@ -33902,12 +33902,72 @@ function _renderVerse(idx, dir) {
   }
   _hcjApplyDefaultVoiceForVerse(idx);
   _hcjRenderPlayer(idx);
+  try { _renderPadYt(idx, verseText); } catch (_e) {}
   try { _ppSyncBtn(); } catch (_e) {}
   _hcjOnVerseChange(idx);
   // Re-apply the reader's chosen (or auto) text size to this verse's
   // freshly-rendered lines right away, rather than waiting on the
   // MutationObserver's ~120ms detection window.
   if (typeof window.fitLyrLines === "function") window.fitLyrLines();
+}
+
+// Built-in per-pad YouTube audio links (keyed by stotram id -> printed pad number -> YouTube video ID).
+const PAD_YT_MAP = {
+  pkp: {
+    21: 'lvGDWobZl0Y',
+  },
+};
+function _padYtId(stId, verseText) {
+  const m = PAD_YT_MAP[stId];
+  if (!m || !verseText) return null;
+  const first = String(verseText).trim().split('\n')[0].trim();
+  const nm = first.match(/^([0-9\u09e6-\u09ef\u0966-\u096f]+)\s*[.\)।॥]/);
+  if (!nm) return null;
+  const n = (typeof _ppNumInt === 'function') ? _ppNumInt(nm[1]) : parseInt(nm[1], 10);
+  return m[n] || null;
+}
+function _renderPadYt(idx, verseText) {
+  const old = document.getElementById('pad-yt-wrap');
+  if (old) old.remove();
+  const vid = _padYtId(_currentStotramId, verseText);
+  if (!vid) return;
+  const body = document.getElementById('lyrBody');
+  if (!body) return;
+  const hi = secLang('sv') === 'hi';
+  const wrap = document.createElement('div');
+  wrap.id = 'pad-yt-wrap';
+  wrap.style.cssText = 'margin:18px auto 6px;max-width:420px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,215,0,0.40);background:rgba(8,12,30,0.88);box-shadow:0 4px 16px rgba(0,0,0,0.35);font-family:"Hind Siliguri",sans-serif;text-align:center;';
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'st-open-btn';
+  btn.style.cssText = 'height:38px;padding:0 18px;font-size:14px;border-radius:999px;';
+  btn.textContent = hi ? '▶ ऑडियो चलाएँ (YouTube)' : '▶ অডিও চালান (YouTube)';
+  const ext = document.createElement('a');
+  ext.href = 'https://youtube.com/shorts/' + vid;
+  ext.target = '_blank';
+  ext.rel = 'noopener';
+  ext.style.cssText = 'font-size:12px;color:#ffd700;text-decoration:none;border:1px solid rgba(255,215,0,0.35);padding:7px 12px;border-radius:999px;';
+  ext.textContent = 'YouTube ↗';
+  row.appendChild(btn);
+  row.appendChild(ext);
+  wrap.appendChild(row);
+  btn.addEventListener('click', () => {
+    if (wrap.querySelector('iframe')) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'margin-top:10px;border-radius:10px;overflow:hidden;background:#000;';
+    const fr = document.createElement('iframe');
+    fr.src = 'https://www.youtube.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&playsinline=1&rel=0';
+    fr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+    fr.setAttribute('allowfullscreen', '');
+    fr.title = 'Audio';
+    fr.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;';
+    box.appendChild(fr);
+    wrap.appendChild(box);
+    btn.style.display = 'none';
+  });
+  body.appendChild(wrap);
 }
 
 // Render translation toggle — shown ONLY when current verse has অর্থ: lines.

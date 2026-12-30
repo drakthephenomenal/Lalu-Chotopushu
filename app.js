@@ -32326,6 +32326,16 @@ function showLyrics(id) {
     }
     return;
   }
+  // Shri Ramcharitmanas Kands are kept out of the initial bundle and fetched on first open.
+  if (window.isRcmId && window.isRcmId(id) && window.isRcmReady && !window.isRcmReady(id)) {
+    if (window._rcmOpening === id) return;
+    toast("রামচরিতমানস লোড হচ্ছে… 🙏");
+    window._rcmOpening = id;
+    window.loadRcmLyrics(id)
+      .then(() => { window._rcmOpening = null; showLyrics(id); })
+      .catch(() => { window._rcmOpening = null; toast("পাঠ লোড করা যায়নি। আবার চেষ্টা করুন 🙏"); });
+    return;
+  }
   const ly = getEffectiveLyrics(id);
   if (!ly) {
     toast("পাঠ্য পাওয়া যায়নি 🙏");

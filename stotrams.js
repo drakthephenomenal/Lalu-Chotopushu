@@ -103,6 +103,14 @@ const STLIST = [
   {id:'ans',cat:'shiv',name:'অর্ধনারীশ্বরস্তোত্রম্',sub:'শিব-পার্বতীর স্তোত্র',nameHi:'अर्धनारीश्वरस्तोत्रम्',subHi:'शिव-पार्वती का स्तोत्र'},
   {id:'rds',cat:'shiv',name:'রুদ্রাষ্টকম্',sub:'রুদ্রের অষ্টক স্তোত্র',nameHi:'रुद्राष्टकम्',subHi:'रुद्र का अष्टक स्तोत्र'},
   {id:'hnc',cat:'hanuman',name:'শ্রী হনুমান চালীসা',sub:'গোস্বামী তুলসীদাস বিরচিত',nameHi:'श्री हनुमान चालीसा',subHi:'गोस्वामी तुलसीदास विरचित'},
+  // Shri Ramcharitmanas (all 7 Kands) — Ramanandi Sampradaya ('rm')
+  {id:'rcm_bal',cat:'rm',name:'রামচরিতমানস — বালকাণ্ড',sub:'প্রথম সোপান · গোস্বামী তুলসীদাস বিরচিত',nameHi:'रामचरितमानस — बालकाण्ड',subHi:'प्रथम सोपान · गोस्वामी तुलसीदास विरचित (बांग्ला लिपि)'},
+  {id:'rcm_ayodhya',cat:'rm',name:'রামচরিতমানস — অযোধ্যাকাণ্ড',sub:'দ্বিতীয় সোপান · গোস্বামী তুলসীদাস বিরচিত',nameHi:'रामचरितमानस — अयोध्याकाण्ड',subHi:'द्वितीय सोपान · गोस्वामी तुलसीदास विरचित (बांग्ला लिपि)'},
+  {id:'rcm_aranya',cat:'rm',name:'রামচরিতমানস — অরণ্যকাণ্ড',sub:'তৃতীয় সোপান · গোস্বামী তুলসীদাস বিরচিত',nameHi:'रामचरितमानस — अरण्यकाण्ड',subHi:'तृतीय सोपान · गोस्वामी तुलसीदास विरचित (बांग्ला लिपि)'},
+  {id:'rcm_kishkindha',cat:'rm',name:'রামচরিতমানস — কিষ্কিন্ধ্যাকাণ্ড',sub:'চতুর্থ সোপান · গোস্বামী তুলসীদাস বিরচিত',nameHi:'रामचरितमानस — किष्किन्धाकाण्ड',subHi:'चतुर्थ सोपान · गोस्वामी तुलसीदास विरचित (बांग्ला लिपि)'},
+  {id:'rcm_sundar',cat:'rm',name:'রামচরিতমানস — সুন্দরকাণ্ড',sub:'পঞ্চম সোপান · গোস্বামী তুলসীদাস বিরচিত',nameHi:'रामचरितमानस — सुन्दरकाण्ड',subHi:'पञ्चम सोपान · गोस्वामी तुलसीदास विरचित (बांग्ला लिपि)'},
+  {id:'rcm_lanka',cat:'rm',name:'রামচরিতমানস — লঙ্কাকাণ্ড',sub:'ষষ্ঠ সোপান · গোস্বামী তুলসীদাস বিরচিত',nameHi:'रामचरितमानस — लङ्काकाण्ड',subHi:'षष्ठ सोपान · गोस्वामी तुलसीदास विरचित (बांग्ला लिपि)'},
+  {id:'rcm_uttara',cat:'rm',name:'রামচরিতমানস — উত্তরকাণ্ড',sub:'সপ্তম সোপান · গোস্বামী তুলসীদাস বিরচিত',nameHi:'रामचरितमानस — उत्तरकाण्ड',subHi:'सप्तम सोपान · गोस्वामी तुलसीदास विरचित (बांग्ला लिपि)'},
   {id:'nz1',cat:'najrul',name:'এলো নন্দের নন্দন নব ঘনশ্যাম',sub:'কাজী নজরুল ইসলাম'},
   {id:'nz2',cat:'najrul',name:'হৃদি-পদ্মে চরণ রাখো বাঁকা ঘনশ্যাম',sub:'কাজী নজরুল ইসলাম'},
   {id:'nz3',cat:'najrul',name:'রুমঝুম্ রুমঝুম্ নূপুর বাজে',sub:'কাজী নজরুল ইসলাম'},
@@ -72008,6 +72016,43 @@ window.prefetchGita = function () {
 // Start shortly after launch, and again whenever the connection comes back.
 setTimeout(function () { window.prefetchGita(); }, 3000);
 window.addEventListener('online', function () { window.prefetchGita(); });
+
+// ── Shri Ramcharitmanas (lazy-loaded per Kand from ./rcm-book/*.txt) ──────
+var RCM_BOOKS = {
+  rcm_bal: './rcm-book/bal.txt?v=2',
+  rcm_ayodhya: './rcm-book/ayodhya.txt?v=2',
+  rcm_aranya: './rcm-book/aranya.txt?v=2',
+  rcm_kishkindha: './rcm-book/kishkindha.txt?v=2',
+  rcm_sundar: './rcm-book/sundar.txt?v=2',
+  rcm_lanka: './rcm-book/lanka.txt?v=2',
+  rcm_uttara: './rcm-book/uttara.txt?v=2',
+};
+var _rcmLoadPromises = {};
+function isRcmId(id) { return Object.prototype.hasOwnProperty.call(RCM_BOOKS, id); }
+function isRcmReady(id) { return !!(typeof LYRICS !== 'undefined' && LYRICS[id]); }
+function loadRcmLyrics(id) {
+  if (!isRcmId(id)) return Promise.reject(new Error('Unknown RCM Kand: ' + id));
+  if (isRcmReady(id)) return Promise.resolve(LYRICS[id]);
+  if (_rcmLoadPromises[id]) return _rcmLoadPromises[id];
+  _rcmLoadPromises[id] = fetch(RCM_BOOKS[id])
+    .then(function (response) {
+      if (!response.ok) throw new Error('RCM data request failed: ' + response.status);
+      return response.text();
+    })
+    .then(function (text) {
+      LYRICS[id] = text;
+      return text;
+    })
+    .catch(function (error) {
+      delete _rcmLoadPromises[id];
+      throw error;
+    });
+  return _rcmLoadPromises[id];
+}
+window.isRcmId = isRcmId;
+window.isRcmReady = isRcmReady;
+window.loadRcmLyrics = loadRcmLyrics;
+
 
 // ═══════════════════════════════════════════════════════
 // SECTIONED-STOTRAM PICKER (svb, blv, …)

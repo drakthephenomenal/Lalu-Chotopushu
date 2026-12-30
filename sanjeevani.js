@@ -139,6 +139,23 @@
       add(doors, d);
     });
     add(page, doors, el('h3', 'sj-rule', 'গ্রন্থের অন্যান্য কক্ষ'));
+    // Auto-fit long Bengali chapter titles (e.g. রাজবিদ্যারাজগুহ্যযোগ, ক্ষেত্রক্ষেত্রজ্ঞবিভাগযোগ) onto one clean line
+    requestAnimationFrame(function () {
+      try {
+        doors.querySelectorAll('.sj-door').forEach(function (card) {
+          var sp = card.querySelector('span');
+          if (!sp) return;
+          var avail = card.clientWidth - 10;
+          if (avail <= 0) return;
+          var fs = parseFloat(getComputedStyle(sp).fontSize) || 12;
+          while (sp.scrollWidth > avail && fs > 7.5) {
+            fs -= 0.5;
+            sp.style.fontSize = fs + 'px';
+            sp.style.letterSpacing = '-0.35px';
+          }
+        });
+      } catch (_e) {}
+    });
     var ends = el('div', 'sj-three');                       // Arati left, Mahabharata middle, Gita-Mahatmya right
     index.back.forEach(function (name, i) { add(ends, btn('sj-capsule', name, function () { openPlace({ f: 'back', i: i }); })); });
     add(page, ends);
@@ -774,7 +791,7 @@
     '.sj-find{display:flex;gap:8px;margin-top:12px}.sj-find input{flex:1;min-width:0;padding:12px 16px;border-radius:24px;border:1px solid var(--brass);background:var(--paper);color:var(--ink);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}.sj-find button{border-radius:24px;border:1px solid var(--brass);background:var(--paper);padding:0 16px}',
     '.sj-rule{display:flex;align-items:center;gap:10px;margin:28px 0 14px;font-size:15px;color:var(--brass)}.sj-rule:before,.sj-rule:after{content:"";flex:1;border-top:1px solid var(--brass)}',
     '.sj-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px;margin:8px auto 0}.sj-door{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;padding:7px 4px 6px;border:1px solid var(--brass);border-radius:36px 36px 10px 10px;background:var(--paper);line-height:1.4}',
-    '.sj-door b{font-size:21px;line-height:1.25;color:var(--brass)}.sj-door span{font-size:14px;font-weight:700;color:var(--red);overflow-wrap:anywhere;letter-spacing:-.2px}.sj-door small{font-size:12.5px;font-weight:700;color:var(--soft)}',
+    '.sj-door b{font-size:21px;line-height:1.25;color:var(--brass)}.sj-door span{font-size:14px;font-weight:700;color:var(--red);overflow-wrap:normal;word-break:normal;white-space:nowrap;max-width:100%;display:block;text-align:center;letter-spacing:-.2px}.sj-door small{font-size:12.5px;font-weight:700;color:var(--soft)}',
     '.sj-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}.sj-tile{min-height:52px;border-radius:26px 26px 8px 8px;border:1px solid color-mix(in srgb,var(--brass) 55%,transparent);background:var(--paper);font-size:16px}.sj-tile.seen{background:color-mix(in srgb,var(--brass) 28%,var(--paper))}',
     '.sj-altar{margin:14px 0 22px;padding:30px 14px 16px;text-align:center;border:1px solid var(--brass);border-radius:120px 120px 16px 16px/54px 54px 16px 16px;background:var(--paper);box-shadow:inset 0 0 0 5px var(--paper),inset 0 0 0 6px color-mix(in srgb,var(--brass) 60%,transparent)}',
     '.sj-altar p{text-align:center}.sj-niche{margin:14px 0;padding:6px 16px;border-left:3px solid var(--brass);background:var(--paper);border-radius:0 12px 12px 0}',

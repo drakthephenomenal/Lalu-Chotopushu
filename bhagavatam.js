@@ -1374,7 +1374,30 @@
       '@keyframes sbVolPulse{0%,100%{transform:scale(1.18)}50%{transform:scale(0.9)}}',
       '.sbd-arch.bh-pdf-arch{overflow:visible;padding:20px 22px 18px;gap:16px;min-height:156px}',
       '.sbd-arch>img.sb-vol-anim{width:auto!important;height:136px!important;object-fit:contain;animation:sbVolPulse 2.8s ease-in-out infinite;transform-origin:center center;will-change:transform;flex:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.24));position:relative;z-index:2}',
-      '@media (max-width:500px){.sbd-arch.bh-pdf-arch{padding:16px 12px 14px;gap:8px;min-height:112px}.sbd-arch>img.sb-vol-anim{height:96px!important}}'
+      '@media (max-width:600px){' +
+        '.sbd .sbd-page{padding:6px 8px 10px}' +
+        '.sbd-arch.bh-pdf-arch{padding:8px 10px 6px;gap:6px;min-height:0;margin:0 0 4px}' +
+        '.sbd-arch.bh-pdf-arch h1{font-size:17px!important;line-height:1.2!important;margin:0!important}' +
+        '.sbd-arch.bh-pdf-arch h2{font-size:12.5px!important;line-height:1.2!important;margin:0!important}' +
+        '.sbd-arch.bh-pdf-arch .sbd-by{font-size:9.5px!important;line-height:1.2!important;margin-top:1px!important}' +
+        '.sbd-arch.bh-pdf-arch>div>div:first-child{font-size:10px!important;line-height:1.2!important}' +
+        '.sbd-arch>img.sb-vol-anim{height:64px!important}' +
+        '.sbd .sbd-find{margin:4px 0 0;gap:5px}' +
+        '.sbd .sbd-find input{padding:5px 10px;font-size:12px;min-height:30px}' +
+        '.sbd .sbd-find button{padding:0 12px;font-size:12px;min-height:30px}' +
+        '.sbd .sbd-note{margin:2px 0;font-size:10px;min-height:0}' +
+        '.sbd .bh-pdf-bm{min-height:28px;margin:3px 0 2px;padding:3px 12px;font-size:11.5px}' +
+        '.sbd .sbd-rule{margin:6px 0 3px;font-size:11px;gap:6px}' +
+        '.sbd .bh-pdf-front{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:2px 0}' +
+        '.sbd .bh-pdf-front .sbd-cap{font-size:9.5px;line-height:1.15;padding:5px 3px;min-height:32px;border-radius:12px}' +
+        '.sbd .bh-pdf-wide{min-height:28px;padding:4px 10px;margin:3px 0;font-size:11.5px}' +
+        '.sbd .bh-pdf-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:3px 0 2px}' +
+        '.sbd .bh-pdf-sk{min-height:58px;padding:4px 2px;border-radius:18px 18px 8px 8px;gap:0}' +
+        '.sbd .bh-pdf-sk img{height:13px!important;width:auto!important}' +
+        '.sbd .bh-pdf-sk b{font-size:14.5px;line-height:1.1}' +
+        '.sbd .bh-pdf-sk span{font-size:9.5px;line-height:1.1;white-space:nowrap}' +
+        '.sbd .bh-pdf-sk small{font-size:8.5px;line-height:1.1}' +
+      '}'
     ].join('');
     document.head.appendChild(s);
   }

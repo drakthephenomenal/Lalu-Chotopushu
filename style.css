@@ -5073,3 +5073,26 @@ html body:not(.ramanuj-branch) .photo-settings-card:has(#photoStripRamanuj) { di
 }
 .bnav .tab-label{transition:opacity .4s ease;}
 .bnav .tab-label.tab-label-hide{opacity:0;}
+
+/* iPad / tablet: enlarge bottom navigation icons & labels to fill the wider bar cleanly */
+@media (min-width:700px){
+  .bnav{padding-top:4px;padding-bottom:max(8px,env(safe-area-inset-bottom));}
+  .nb{font-size:11px;gap:5px;padding:8px 2px 6px;}
+  .nb svg{width:34px;height:34px;}
+  .tab-wrap{width:46px;height:46px;}
+  .tab-img{left:-35.5px;transform:scale(.3932);}
+  @keyframes tabPopIpad{0%,100%{transform:scale(.3932);}13%,87%{transform:scale(1);}}
+  .tab-img.tab-pop{animation-name:tabPopIpad;}
+  @keyframes tabFlipOutIpad{
+    from{opacity:1;transform:perspective(300px) scale(.3932) rotateY(0deg);}
+    to{opacity:0;transform:perspective(300px) scale(.3932) rotateY(90deg);}
+  }
+  @keyframes tabFlipInIpad{
+    from{opacity:0;transform:perspective(300px) scale(.3932) rotateY(-90deg);}
+    55%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 28px rgba(255,215,0,.95));}
+    to{opacity:1;transform:perspective(300px) scale(.3932) rotateY(0deg);}
+  }
+  .tab-img.tab-out{animation-name:tabFlipOutIpad;}
+  .tab-img.tab-in{animation-name:tabFlipInIpad;}
+  #vj{padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+}

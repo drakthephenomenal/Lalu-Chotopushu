@@ -1363,8 +1363,10 @@
       '.sbd .bh-pdf-sk small{font-size:12px;opacity:.92;color:#ffea9a}',
       '.sbd .bh-pdf-ch{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:9px 16px;margin-bottom:8px;border-radius:999px;font-size:14.5px;text-align:left}',
       '.sbd .bh-pdf-bm{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:8px 0 4px;padding:6px 18px;border-radius:999px;font-size:15px}',
-      '@keyframes sbVolPulse{0%,100%{transform:scale(1.06)}50%{transform:scale(0.84)}}',
-      '.sbd-arch>img.sb-vol-anim{width:auto!important;height:56px!important;object-fit:contain;animation:sbVolPulse 2.8s ease-in-out infinite;transform-origin:center center;will-change:transform;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.18))}'
+      '@keyframes sbVolPulse{0%,100%{transform:scale(1.22)}50%{transform:scale(0.88)}}',
+      '.sbd-arch.bh-pdf-arch{overflow:visible;padding:16px 20px 14px;gap:14px}',
+      '.sbd-arch>img.sb-vol-anim{width:auto!important;height:98px!important;object-fit:contain;animation:sbVolPulse 2.8s ease-in-out infinite;transform-origin:center center;will-change:transform;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.22));position:relative;z-index:2}',
+      '@media (max-width:500px){.sbd-arch.bh-pdf-arch{padding:14px 12px 12px;gap:8px}.sbd-arch>img.sb-vol-anim{height:72px!important}}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -1373,7 +1375,7 @@
     return null;
   }
   function bhPdfArch(subLabel) {
-    var arch = el('div', 'sbd-arch'), words = el('div');
+    var arch = el('div', 'sbd-arch bh-pdf-arch'), words = el('div');
     words.appendChild(el('div', '', 'রাধা বল্লভ শ্রী হরিবংশ'));
     words.appendChild(el('h1', '', 'শ্রীমদ্ভাগবত'));
     words.appendChild(el('h2', '', 'মহাপুরাণ'));
@@ -1441,8 +1443,9 @@
     // গ্রন্থের আগে — 3x3 grid matching Ebook
     page.appendChild(sbdRule('গ্রন্থের আগে'));
     var frontGrid = el('div', 'bh-pdf-front');
+    var openFront = opts.openFront || function (pg) { openAt(BN_FRONT, pg); };
     BN_FRONT_INDEX.forEach(function (c) {
-      frontGrid.appendChild(btn('sbd-cap', c[0].replace(/^[ক-ঝ]-/, ''), function () { openAt(BN_FRONT, c[1]); }));
+      frontGrid.appendChild(btn('sbd-cap', c[0].replace(/^[ক-ঝ]-/, ''), function () { openFront(c[1]); }));
     });
     page.appendChild(frontGrid);
 
@@ -1611,6 +1614,7 @@
       dlLabel: '⬇ দুই খণ্ড ডাউনলোড (প্রায় 37 MB)',
       subLabel: 'বাংলা · দুই খণ্ড · ডিজিটাল পিডিএফ',
       v1Max: 967, v2Offset: 0, v2Max: 1085,
+      openFront: function (p) { v1.open(p); },
       openV1: function (p) { v1.open(p); },
       openV2: function (p) { v2.open(p); },
       search: function (q) { return allSearch.find(function (it) { return it.raw.indexOf(q) >= 0; }); },

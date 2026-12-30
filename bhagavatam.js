@@ -1765,13 +1765,14 @@
       '.sbd-topics{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.sbd-topics .sbd-cap{width:calc((100% - 24px) / 4)}@media (max-width:600px){.sbd-topics .sbd-cap{width:calc((100% - 8px) / 2)}}',
       '.sbd-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px;margin:8px auto 0}',
       '.sbd .sbd-box{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:7px 4px 8px;border-radius:36px 36px 10px 10px;line-height:1.4}',
-      '.sbd-box img{width:20px;height:20px}.sbd-box b{font-size:21px;line-height:1.25}.sbd-box span{font-size:14px;overflow-wrap:anywhere}.sbd-box small{font-size:12.5px}',
+      '.sbd-box img{width:20px;height:20px}.sbd-box b{font-size:21px;line-height:1.25}.sbd-box span{font-size:14px;overflow-wrap:normal;word-break:normal;white-space:nowrap;max-width:100%}.sbd-box small{font-size:12.5px}',
       '.sbd-doors .sbd-flank-l{grid-area:1/1}.sbd-doors .sbd-flank-r{grid-area:1/3}.sbd-doors .sbd-box:nth-child(3){grid-area:2/1}.sbd-doors .sbd-box:nth-child(5){grid-area:2/3}',
       '.sbd .sbd-doors .sbd-box:nth-child(4){grid-area:1/2/span 2;justify-content:center;border-radius:50% 50% 10px 10px/46% 46% 10px 10px}.sbd-doors .sbd-box:nth-child(4) img{width:64px;height:64px}',
       '.sbd-find{display:flex;gap:8px}.sbd-find input{flex:1;min-width:0;padding:9px 16px;border-radius:24px;border:1px solid #a9782a;background:#fffaf0;color:#2b221a;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}.sbd .sbd-find button{min-width:60px}',
       '.sbd-note{text-align:center;font-size:13px;margin-top:4px}',
       '.sbd .bh-grid{gap:8px}.sbd .bh-num{height:50px;border-radius:26px 26px 8px 8px}.sbd .bh-num.fav{background:#8a1c10}',
-      '@media (max-width:500px){.sbd-arch>img{width:28px;height:28px}.sbd-box span{font-size:12px}.sbd-box small{font-size:11.5px}.sbd .sbd-doors .sbd-cap{padding:5px 8px;font-size:12px;overflow-wrap:anywhere}}'
+      '@media (max-width:500px){.sbd-arch>img{width:28px;height:28px}.sbd-box span{font-size:12px}.sbd-box small{font-size:11.5px}.sbd .sbd-doors .sbd-cap{padding:5px 8px;font-size:12px;overflow-wrap:anywhere}}',
+      '@media (max-width:600px){.sbd{padding:5px 6px 10px}.sbd-arch{padding:6px 8px 5px;gap:5px;margin-bottom:4px;border-radius:36px 36px 10px 10px;line-height:1.2}.sbd-arch>img{width:24px;height:24px}.sbd-arch h1{font-size:16px;line-height:1.15}.sbd-arch h2{font-size:12px;line-height:1.15}.sbd-by{font-size:9px;line-height:1.2}.sbd .sbd-seat{margin:4px 0;padding:5px 10px;font-size:11.5px;border-radius:10px}.sbd-find{gap:5px}.sbd-find input{padding:4px 10px;font-size:12px;min-height:28px}.sbd .sbd-find button{min-height:28px;min-width:48px;padding:3px 10px;font-size:11.5px}.sbd-sides{margin-top:4px}.sbd .sbd-sides .sbd-round{height:28px;min-height:28px;padding:0 10px;font-size:11px;gap:4px}.sbd-round svg{width:14px;height:14px}.sbd-rule{margin:6px 0 4px;font-size:11px;gap:6px}.sbd-capsules{gap:4px}.sbd .sbd-cap{min-height:28px;padding:3px 6px;font-size:10px;line-height:1.15}.sbd-doors{gap:4px;margin-top:4px}.sbd .sbd-doors .sbd-cap{min-height:26px;padding:3px 3px;font-size:9.5px;line-height:1.15;overflow-wrap:anywhere}.sbd .sbd-box{padding:3px 2px 3px;border-radius:20px 20px 8px 8px;line-height:1.12;box-shadow:inset 0 0 0 2px #2f6fd0,inset 0 0 0 3px #ffd54a}.sbd-box img{width:13px;height:13px}.sbd-doors .sbd-box:nth-child(4) img{width:34px;height:34px}.sbd-box b{font-size:13px;line-height:1.05}.sbd-box span{font-size:9.5px;line-height:1.15}.sbd-box small{font-size:8.5px;line-height:1.1}.sbd-ends{gap:4px}.sbd-ends .sbd-cap{min-height:28px;padding:3px 4px;font-size:9.5px;line-height:1.15}}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -1936,6 +1937,14 @@
       doors.appendChild(box);
     });
     page.appendChild(doors);
+    if (window.requestAnimationFrame) requestAnimationFrame(function () {
+      doors.querySelectorAll('.sbd-box span').forEach(function (sp) {
+        var box = sp.parentElement; if (!box) return;
+        var maxW = box.clientWidth - 6; if (maxW <= 0) return;
+        var sz = parseFloat(getComputedStyle(sp).fontSize) || 10;
+        while (sp.scrollWidth > maxW && sz > 6.5) { sz -= 0.4; sp.style.fontSize = sz.toFixed(1) + 'px'; }
+      });
+    });
     page.appendChild(sbdRule('গ্রন্থের অন্যান্য কক্ষ'));
     var ends = el('div', 'sbd-capsules sbd-ends');
     SBD_BACK.forEach(function (f) { ends.appendChild(sbdCap(f[0], f[1])); });

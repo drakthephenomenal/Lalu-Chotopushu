@@ -41573,9 +41573,25 @@ async function openInstallPermissionSettings() {
 // Forces a PWA/TWA to drop any cached Service-Worker assets and reload from
 // the network, so users stuck on an old cached build can get the new one
 // with a single tap instead of hunting through browser site-data settings.
+async function _clearDigitalPdfCache() {
+  try { localStorage.setItem('bh_pdf_bust', String(Date.now())); } catch (_e) {}
+  try {
+    if (window.caches && caches.open) {
+      const c = await caches.open('bhagavatam-v1');
+      const keys = await c.keys();
+      await Promise.all(
+        keys
+          .filter((req) => req && req.url && req.url.indexOf('Srimad-Bhagavatam-Bangla-Digital-') >= 0)
+          .map((req) => c.delete(req))
+      );
+    }
+  } catch (_e) {}
+}
+
 async function _forceRefreshWebApp() {
   const statusEl = document.getElementById("appUpdateStatus");
   if (statusEl) statusEl.textContent = "Refreshing… 🔄";
+  await _clearDigitalPdfCache();
   try {
     if (window.caches && caches.keys) {
       const keys = await caches.keys();
@@ -41625,6 +41641,7 @@ function _confirmNativeCacheRefreshProceed() {
 async function _performNativeCacheRefresh() {
   const statusEl = document.getElementById("appUpdateStatus");
   if (statusEl) statusEl.textContent = "Refreshing local cache… \ud83d\udd04";
+  await _clearDigitalPdfCache();
   try {
     if (typeof window._fbRecoverPersistence === "function") {
       await window._fbRecoverPersistence();

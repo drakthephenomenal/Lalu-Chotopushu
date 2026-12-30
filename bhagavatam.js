@@ -564,11 +564,19 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
 
-  // Cache first; otherwise network, keeping a copy.
+  // Cache first; otherwise network, keeping a copy. After an app Refresh, Digital PDFs
+  // bypass both the app cache and GitHub CDN cache via bh_pdf_bust.
   async function cached(url) {
     var c = await caches.open(CACHE), hit = await c.match(url);
     if (hit) return hit;
-    var res = await fetch(url);
+    var fetchUrl = url;
+    if (url.indexOf('Srimad-Bhagavatam-Bangla-Digital-') >= 0) {
+      var bust = '';
+      try { bust = localStorage.getItem('bh_pdf_bust') || ''; } catch (_e) {}
+      if (!bust) bust = String(Date.now());
+      fetchUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + encodeURIComponent(bust);
+    }
+    var res = await fetch(fetchUrl, url.indexOf('Srimad-Bhagavatam-Bangla-Digital-') >= 0 ? { cache: 'no-store' } : undefined);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     await c.put(url, res.clone());
     return res;
@@ -1564,7 +1572,7 @@
     var no = k + 1;
     v.name = 'খণ্ড ' + bnNum(no);
     v.part = { id: 4200 + no, name: 'শ্রীমদ্ভাগবত ডিজিটাল ' + v.name,
-      url: 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Srimad-Bhagavatam-Bangla-Digital-V' + no + '.pdf?v=2',
+      url: 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Srimad-Bhagavatam-Bangla-Digital-V' + no + '.pdf',
       where: function (page) {
         var found = '';
         v.index.forEach(function (g) { g[1].forEach(function (c) { if (c[2] <= page) found = g[0] + ' · ' + bnNum(c[0]) + '. ' + c[1]; }); });

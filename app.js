@@ -46330,15 +46330,3 @@ function rjMaybeAskReview() {
   }
   setInterval(scan, 1000);
 })();
-
-// Set ISKCON/Gaudiya Calendar tab icon from S&V Brahma Madhva Gaudiya icon
-(function _setVcTabIcon() {
-  try {
-    const img = document.getElementById("vpTabVaiIcon");
-    if (img && typeof ST_FOLDER_ICON_IMG === "object" && ST_FOLDER_ICON_IMG.bmg) {
-      img.src = ST_FOLDER_ICON_IMG.bmg;
-    } else if (!img) {
-      setTimeout(_setVcTabIcon, 300);
-    }
-  } catch (_e) {}
-})();

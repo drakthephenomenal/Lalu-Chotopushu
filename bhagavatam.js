@@ -1564,7 +1564,7 @@
     var no = k + 1;
     v.name = 'খণ্ড ' + bnNum(no);
     v.part = { id: 4200 + no, name: 'শ্রীমদ্ভাগবত ডিজিটাল ' + v.name,
-      url: 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Srimad-Bhagavatam-Bangla-Digital-V' + no + '.pdf',
+      url: 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Srimad-Bhagavatam-Bangla-Digital-V' + no + '.pdf?v=2',
       where: function (page) {
         var found = '';
         v.index.forEach(function (g) { g[1].forEach(function (c) { if (c[2] <= page) found = g[0] + ' · ' + bnNum(c[0]) + '. ' + c[1]; }); });

@@ -70,6 +70,7 @@
     root.style.setProperty('--sj-size', get('size', 19) + 'px');
     root.dataset.hideShloka = get('hideShloka', false) ? '1' : '0';
     root.dataset.hideNum = get('hideNum', false) ? '1' : '0';
+    root.dataset.hideHindi = get('hideHindi', false) ? '1' : '0';
   }
   function render() {
     var view = stack[stack.length - 1];
@@ -80,6 +81,7 @@
     }
     theme();
     root.dataset.sbScope = 'off';
+    root.dataset.bvpScope = 'off';
     root.textContent = '';
     var head = el('div', 'sj-head'), body = el('div', 'sj-body'), page = el('div', 'sj-page');
     var back = btn('sj-icon', '←', function () { history.back(); }); back.setAttribute('aria-label', 'ফিরে যান');
@@ -139,23 +141,6 @@
       add(doors, d);
     });
     add(page, doors, el('h3', 'sj-rule', 'গ্রন্থের অন্যান্য কক্ষ'));
-    // Auto-fit long Bengali chapter titles (e.g. রাজবিদ্যারাজগুহ্যযোগ, ক্ষেত্রক্ষেত্রজ্ঞবিভাগযোগ) onto one clean line
-    requestAnimationFrame(function () {
-      try {
-        doors.querySelectorAll('.sj-door').forEach(function (card) {
-          var sp = card.querySelector('span');
-          if (!sp) return;
-          var avail = card.clientWidth - 10;
-          if (avail <= 0) return;
-          var fs = parseFloat(getComputedStyle(sp).fontSize) || 12;
-          while (sp.scrollWidth > avail && fs > 7.5) {
-            fs -= 0.5;
-            sp.style.fontSize = fs + 'px';
-            sp.style.letterSpacing = '-0.35px';
-          }
-        });
-      } catch (_e) {}
-    });
     var ends = el('div', 'sj-three');                       // Arati left, Mahabharata middle, Gita-Mahatmya right
     index.back.forEach(function (name, i) { add(ends, btn('sj-capsule', name, function () { openPlace({ f: 'back', i: i }); })); });
     add(page, ends);
@@ -600,8 +585,27 @@
               return b;
             };
             add(whereEl, mkSide('hideShloka', 'শ্লোক লুকান', 'শ্লোক দেখান'), el('span', 'sb-where-text', name), mkSide('hideNum', 'নম্বর লুকান', 'নম্বর দেখান'));
+          } else if (B && B.pre === 'bvp-') {
+            root.dataset.sbScope = 'off';
+            root.dataset.bvpScope = 'on';
+            whereEl.textContent = '';
+            whereEl.classList.add('sb-where-bar');
+            var mkHi = btn('sj-lamp sb-toggle sb-side-btn', '', function () {
+              var next = !get('hideHindi', false);
+              put('hideHindi', next);
+              syncHi(mkHi, next);
+              theme();
+            });
+            function syncHi(el, on) {
+              el.textContent = on ? 'হিন্দী দেখান' : 'হিন্দী লুকান';
+              el.classList.toggle('on', on);
+              el.setAttribute('aria-pressed', on);
+            }
+            syncHi(mkHi, !!get('hideHindi', false));
+            add(whereEl, el('span', 'sb-where-text', name), mkHi);
           } else {
             root.dataset.sbScope = 'off';
+            root.dataset.bvpScope = 'off';
             whereEl.classList.remove('sb-where-bar');
             whereEl.textContent = name;
           }
@@ -692,6 +696,7 @@
         } else p.appendChild(document.createTextNode(x[1]));
       } else add(p, x[0] ? el('span', 'c-' + x[0], x[1]) : document.createTextNode(x[1]));
     });
+    if (b.hi) p.classList.add('bvp-hi');
     return p;
   }
   // Word-meaning tables are rows of [Sanskrit, "=", Bangla]; show them as small tiles.
@@ -713,17 +718,7 @@
   }
   function blocks(parent, list, notes) {
     list.forEach(function (b) {
-      if (b.r) {
-        if (B && B.pre === 'sb-' && b.c && b.r.every(function (x) { return x[0] === 'h' || !x[1].trim(); })) {
-          var hraw = plain(b), ht = hraw.replace(/[\u200c\u200d\s]+/g, ' ').trim();
-          if (/^শ্রীমদ্ভাগবতমহাপুরাণম্?$/.test(ht)) return;
-          if (ht.length < 40 && /^অথ\s+.+[ঽহ]ধ্যায়ঃ?$/.test(ht)) return;
-          var hp = para(b, notes);
-          if (/অধ্যায়\s*\n/.test(hraw)) hp.classList.add('sb-ch-title');
-          return add(parent, hp);
-        }
-        return add(parent, para(b, notes));
-      }
+      if (b.r) return add(parent, para(b, notes));
       if (b.box) {
         // A verse box has whole lines of Sanskrit; an introduction box only quotes a few words inside prose.
         var shloka = b.box.some(function (x) { return x.r && plain(x).trim() && x.r.every(function (y) { return y[0] === 'q' || y[0] === 'f' || !y[1].trim(); }); });
@@ -801,7 +796,7 @@
     '.sj-find{display:flex;gap:8px;margin-top:12px}.sj-find input{flex:1;min-width:0;padding:12px 16px;border-radius:24px;border:1px solid var(--brass);background:var(--paper);color:var(--ink);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}.sj-find button{border-radius:24px;border:1px solid var(--brass);background:var(--paper);padding:0 16px}',
     '.sj-rule{display:flex;align-items:center;gap:10px;margin:28px 0 14px;font-size:15px;color:var(--brass)}.sj-rule:before,.sj-rule:after{content:"";flex:1;border-top:1px solid var(--brass)}',
     '.sj-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px;margin:8px auto 0}.sj-door{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;padding:7px 4px 6px;border:1px solid var(--brass);border-radius:36px 36px 10px 10px;background:var(--paper);line-height:1.4}',
-    '.sj-door b{font-size:21px;line-height:1.25;color:var(--brass)}.sj-door span{font-size:14px;font-weight:700;color:var(--red);overflow-wrap:normal;word-break:normal;white-space:nowrap;max-width:100%;display:block;text-align:center;letter-spacing:-.2px}.sj-door small{font-size:12.5px;font-weight:700;color:var(--soft)}',
+    '.sj-door b{font-size:21px;line-height:1.25;color:var(--brass)}.sj-door span{font-size:14px;font-weight:700;color:var(--red);overflow-wrap:anywhere;letter-spacing:-.2px}.sj-door small{font-size:12.5px;font-weight:700;color:var(--soft)}',
     '.sj-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}.sj-tile{min-height:52px;border-radius:26px 26px 8px 8px;border:1px solid color-mix(in srgb,var(--brass) 55%,transparent);background:var(--paper);font-size:16px}.sj-tile.seen{background:color-mix(in srgb,var(--brass) 28%,var(--paper))}',
     '.sj-altar{margin:14px 0 22px;padding:30px 14px 16px;text-align:center;border:1px solid var(--brass);border-radius:120px 120px 16px 16px/54px 54px 16px 16px;background:var(--paper);box-shadow:inset 0 0 0 5px var(--paper),inset 0 0 0 6px color-mix(in srgb,var(--brass) 60%,transparent)}',
     '.sj-altar p{text-align:center}.sj-niche{margin:14px 0;padding:6px 16px;border-left:3px solid var(--brass);background:var(--paper);border-radius:0 12px 12px 0}',
@@ -821,7 +816,7 @@
     '.sj-tools{border-top:1px solid var(--brass);background:var(--paper);padding:4px 6px}.sj-toolrow{display:flex;justify-content:center;gap:2px}.sj-toolrow[hidden]{display:none}',
     '.sj-tool{flex:1;max-width:76px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border:0;border-radius:10px;background:none;font-size:11px;line-height:1.5}.sj-tool i{font-style:normal;font-size:20px;line-height:26px;height:26px;display:flex;align-items:center}.sj-tool.on{background:color-mix(in srgb,var(--brass) 40%,transparent);font-weight:700}',
     '.sj-dot{width:28px;height:28px;margin:4px 7px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--brass)}.sj-dot.on{box-shadow:0 0 0 3px var(--ink)}',
-    '#sj .sj-line{display:flex;align-items:center;gap:8px;width:100%;flex:none;background:none;margin:8px 0;padding:0;box-sizing:border-box}#sj .sj-line .sj-row{flex:1 1 auto;min-width:0;width:auto;margin:0}#sj .sj-line .sj-icon{flex:none}',
+    '.sj-line{display:flex;align-items:center;gap:6px}',
     '.sj-fab{display:none;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:1px solid var(--brass);background:var(--paper);font-size:22px}',
     '.sj-tools.min{border:0;padding:0;background:none}.sj-tools.min .sj-toolrow{display:none}.sj-tools.min .sj-fab{display:block}',
     '.sj-mark{display:block;margin:0 auto;object-fit:contain}.sj-orn img{opacity:.95}',
@@ -843,7 +838,6 @@
     '#sj .sj-blue{background:linear-gradient(165deg,#3f7fe0 0%,#1f5bbd 55%,#0b3d91 100%);border-color:#082c6b;box-shadow:inset 0 0 0 3px #2f6fd0,inset 0 0 0 4px #bcd3fa;color:#fff}',
     '.sj-sides{display:flex;justify-content:space-between;margin-top:6px}#sj .sj-round{height:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:700;border:1px solid #a86b00;background:linear-gradient(165deg,#ffe27a,#eda310);color:#3a2200;font-size:15px}.sj-round svg{width:19px;height:19px}',
     '.sj-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#sj .sj-three .sj-capsule{padding:6px 10px;font-size:15px}@media (max-width:500px){#sj .sj-three .sj-capsule{font-size:12.5px;padding:6px}}',
-    '@media (max-width:600px){#sj .sj-index{padding:4px 6px 6px}#sj .sj-entrance{padding:5px 8px 4px;gap:4px;margin-bottom:3px;border-radius:30px 30px 10px 10px}#sj .sj-entrance>img{width:22px!important;height:22px!important}#sj .sj-entrance .sj-small{font-size:8.5px;line-height:1.15;margin:0}#sj .sj-entrance h1{font-size:15px;line-height:1.12;margin:0}#sj .sj-entrance h2{font-size:11.5px;line-height:1.12;margin:0}#sj .sj-entrance .sj-credit{font-size:8.5px;line-height:1.15;margin-top:1px}#sj .sj-entrance~.sj-seat{margin:3px 0;padding:4px 10px;font-size:11px;border-radius:10px}#sj .sj-entrance~.sj-find{margin-top:3px;gap:4px}#sj .sj-entrance~.sj-find input{padding:3px 10px;font-size:11.5px;min-height:26px}#sj .sj-entrance~.sj-find button{min-height:26px;padding:2px 10px;font-size:11px}#sj .sj-sides{margin-top:3px}#sj .sj-round{height:26px;padding:0 9px;font-size:10.5px;gap:3px}#sj .sj-round svg{width:13px;height:13px}#sj .sj-entrance~.sj-rule{margin:4px 0 3px;font-size:10.5px;gap:5px}#sj .sj-capsules{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-bottom:3px}#sj .sj-capsules .sj-capsule{min-height:24px;padding:2px 4px;font-size:9px;line-height:1.12}#sj .sj-doors{gap:3px;margin-top:3px}#sj .sj-doors .sj-capsule{min-height:22px;padding:2px 3px;font-size:8.5px;line-height:1.12}#sj .sj-doors .sj-door{padding:3px 2px 3px;gap:0;border-radius:16px 16px 7px 7px;line-height:1.1;box-shadow:inset 0 0 0 2px #ffd95c,inset 0 0 0 3px #a86b00;justify-content:center}#sj .sj-doors .sj-door img{display:none!important}#sj .sj-doors .sj-door b{font-size:12.5px;line-height:1.05}#sj .sj-doors .sj-door span{font-size:9.5px;line-height:1.12}#sj .sj-doors .sj-door small{font-size:8px;line-height:1.08}#sj .sj-three{gap:3px;margin-bottom:2px}#sj .sj-three .sj-capsule{min-height:24px;padding:2px 3px;font-size:9px;line-height:1.12}}',
     '.sj-priyo{display:flex;gap:6px;flex:none}#sj .sj-head .sj-heart{width:auto;min-width:52px;padding:0 8px;border-radius:999px;border:1px solid #a86b00;background:#fff3c4;font-size:14px;white-space:nowrap}#sj .sj-head .sj-heart.on{background:#ffd54a;border-width:3px}#sj .sj-tile.fav{background:#8a1c10;color:#ffd700}',
     '#sj .sj-wide-capsule{display:block;width:100%;margin:10px 0}',
     // Library card: iPad and other wide screens put the three editions side by side. Android keeps the stacked card.

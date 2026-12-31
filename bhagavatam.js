@@ -816,7 +816,11 @@
       '.sb-sk-banner-img{flex:none;width:68px;height:90px;object-fit:cover;border-radius:9px;border:1px solid rgba(255,215,0,0.55);box-shadow:0 4px 12px rgba(0,0,0,0.4);cursor:pointer}' +
       '.sb-sk-banner-txt{flex:1;min-width:0}' +
       '.sb-sk-banner-title{font-size:17px;font-weight:700;color:#ffe69b;font-family:"Hind Siliguri",serif}' +
-      '.sb-sk-banner-sub{font-size:12px;color:rgba(255,255,255,0.78);margin-top:2px;font-family:"Hind Siliguri",sans-serif}';
+      '.sb-sk-banner-sub{font-size:12px;color:rgba(255,255,255,0.78);margin-top:2px;font-family:"Hind Siliguri",sans-serif}' +
+      '.sb-canto-anim{position:relative;flex:none;width:72px;height:96px;border-radius:9px;overflow:hidden;border:1px solid rgba(255,215,0,0.55);box-shadow:0 4px 14px rgba(0,0,0,0.48);background:#090d20;cursor:pointer}' +
+      '.sb-canto-anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.18);transition:opacity .45s ease;pointer-events:none}' +
+      '.sb-canto-anim img.active{opacity:1;animation:sbCantoZoomOut 2.6s ease-out forwards}' +
+      '@keyframes sbCantoZoomOut{0%{transform:scale(1.22);opacity:.2}18%{opacity:1}82%{opacity:1}100%{transform:scale(0.95);opacity:.25}}';
     document.head.appendChild(st);
   }
   function skandhas(body) {
@@ -2187,48 +2191,37 @@
           ensureCantoPileCss();
           var hd = el('div');
           hd.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:4px';
-          var cvImg = el('img');
-          cvImg.src = './cover-bhagavatam.jpg'; cvImg.alt = '';
-          cvImg.style.cssText = 'flex:none;height:62px;width:auto;border-radius:6px;border:1px solid rgba(255,215,0,0.45);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.4)';
-          cvImg.onclick = function (e) { e.stopPropagation(); enlarge(cvImg.src); };
+          var cvBox = el('div', 'sb-canto-anim');
+          cvBox.setAttribute('role', 'button');
+          cvBox.setAttribute('aria-label', 'Enlarge Skandha picture');
+          var slides = [];
+          for (var si = 1; si <= 12; si++) {
+            var simg = el('img');
+            simg.src = cantoImg(si);
+            simg.alt = cantoName(si);
+            simg.loading = si <= 2 ? 'eager' : 'lazy';
+            if (si === 1) simg.className = 'active';
+            cvBox.appendChild(simg);
+            slides.push(simg);
+          }
+          var curIdx = 0;
+          cvBox.onclick = function (e) { e.stopPropagation(); enlarge(slides[curIdx].src); };
+          var timer = setInterval(function () {
+            if (!cvBox.isConnected) { clearInterval(timer); return; }
+            slides[curIdx].classList.remove('active');
+            curIdx = (curIdx + 1) % slides.length;
+            void slides[curIdx].offsetWidth;
+            slides[curIdx].classList.add('active');
+          }, 2600);
           var ht = el('div');
           ht.style.cssText = 'flex:1;min-width:0';
           var tEl = c.querySelector('.st-name');
           var sEls = Array.prototype.slice.call(c.querySelectorAll('.st-sub'));
           ht.appendChild(tEl);
           sEls.forEach(function (x) { ht.appendChild(x); });
-          hd.appendChild(cvImg);
+          hd.appendChild(cvBox);
           hd.appendChild(ht);
           c.appendChild(hd);
-          var pile = el('div', 'sb-pile');
-          for (var sk = 1; sk <= 12; sk++) {
-            (function (skNum) {
-              var pc = el('button', 'sb-pile-card');
-              pc.type = 'button';
-              pc.style.zIndex = String(skNum);
-              var pi = el('img', 'sb-pile-img');
-              pi.src = cantoImg(skNum); pi.alt = cantoName(skNum); pi.loading = 'lazy';
-              pi.onclick = function (e) { e.stopPropagation(); enlarge(pi.src); };
-              var pm = el('div', 'sb-pile-meta');
-              pm.appendChild(el('span', 'sb-pile-tab', (t() === T.hi ? 'स्कन्ध ' : 'স্কন্ধ ') + skNum));
-              pm.appendChild(el('div', 'sb-pile-title', cantoName(skNum)));
-              var pa = el('span', 'sb-pile-arrow', '›');
-              pc.appendChild(pi);
-              pc.appendChild(pm);
-              pc.appendChild(pa);
-              pc.onclick = async function () {
-                pc.disabled = true;
-                try {
-                  await loadIndex(book); await loadMarks(refresh);
-                  var skChs = chapters.filter(function (ch) { return ch.sk === skNum; });
-                  go({ title: cantoName(skNum), draw: function (b2) { chapterList(b2, skChs); } });
-                } catch (e) { say(t().err); }
-                pc.disabled = false;
-              };
-              pile.appendChild(pc);
-            })(sk);
-          }
-          c.appendChild(pile);
         }
         var row = el('div', 'st-row'); c.appendChild(row);
         if (!book.isSb12) cover(c, ['bhagavatam', 'gita', 'namahatta', 'namahatta'][BOOKS.indexOf(book)]);

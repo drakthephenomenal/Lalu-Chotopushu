@@ -6,8 +6,8 @@
   // The other books sit in the Geeta folder of the same repo; the file number says which book.
   var GEETA = 'https://api.github.com/repos/radhanamejapcounter-svg/mass-downloader/contents/Geeta';
   var BOOKS = [
-    { bn: 'শ্রীমদ্ভাগবতম্', hi: 'श्रीमद्भागवतम् (বাংলা)', detail: 'সম্পূর্ণ ১২ স্কন্ধ · Complete 12 Skandhas', author: 'His Divine Grace A.C. Bhaktivedanta Swami Srila Prabhupada' },
-    { bn: 'শ্রীমদ্ভগবদ্গীতা যথাযথ', hi: 'श्रीमद्भगवद्गीता यथारूप (বাংলা)', nums: [1, 21], author: 'His Divine Grace A.C. Bhaktivedanta Swami Srila Prabhupada' },
+    { bn: 'শ্রীমদ্ভাগবতম্', hi: 'श्रीमद्भागवतम् (বাংলা)', detail: 'সম্পূর্ণ ১২ স্কন্ধ · Complete 12 Skandhas', author: 'Sri Krishna Doupayon Vedvyas', commentary: 'His Divine Grace A.C. Bhaktivedanta Swami Srila Prabhupada', isSb12: true },
+    { bn: 'শ্রীমদ্ভগবদ্গীতা যথাযথ', hi: 'श्रीमद्भगवद्गीता यथारूप (বাংলা)', nums: [1, 21], author: 'Sri Krishna Doupayon Vedvyas', commentary: 'His Divine Grace A.C. Bhaktivedanta Swami Srila Prabhupada' },
     { bn: 'নামহট্ট পরিচয়', hi: 'नामहट्ट परिचय (বাংলা)', nums: [41, 42] },
     { bn: 'নামহট্ট পরিচয় ডিজিটাল', hi: 'नामहट्ट परिचय डिजिटल (বাংলা)', nums: [44, 44] },
     { bn: 'নিত্য প্রয়োজনীয় মন্ত্র', hi: 'नित्य आवश्यक मन्त्र (বাংলা)', nums: [43, 43] }
@@ -789,18 +789,75 @@
     row.appendChild(document.createTextNode(t().marks + '  (' + markList().length + ')'));
     body.appendChild(row);
   }
+  var SB_CANTO_BN = ['প্রথম স্কন্ধ','দ্বিতীয় স্কন্ধ','তৃতীয় স্কন্ধ','চতুর্থ স্কন্ধ','পঞ্চম স্কন্ধ','ষষ্ঠ স্কন্ধ','সপ্তম স্কন্ধ','অষ্টম স্কন্ধ','নবম স্কন্ধ','দশম স্কন্ধ','একাদশ স্কন্ধ','দ্বাদশ স্কন্ধ'];
+  var SB_CANTO_HI = ['प्रथम स्कन्ध','द्वितीय स्कन्ध','तृतीय स्कन्ध','चतुर्थ स्कन्ध','पञ्चम स्कन्ध','षष्ठ स्कन्ध','सप्तम स्कन्ध','अष्टम स्कन्ध','नवम स्कन्ध','दशम स्कन्ध','एकादश स्कन्ध','द्वादश स्कन्ध'];
+  function cantoImg(sk) { return (sk >= 1 && sk <= 12) ? './sb-cantos/img_canto_' + sk + '.jpg' : ''; }
+  function cantoName(sk) {
+    if (sk >= 1 && sk <= 12) return (t() === T.hi ? SB_CANTO_HI : SB_CANTO_BN)[sk - 1];
+    return sk ? t().sk + ' ' + sk : '—';
+  }
+  function ensureCantoPileCss() {
+    if (document.getElementById('sb-canto-pile-css')) return;
+    var st = document.createElement('style');
+    st.id = 'sb-canto-pile-css';
+    st.textContent =
+      '.sb-pile{display:flex;flex-direction:column;gap:0;margin:12px 0 10px;padding:6px 4px 10px}' +
+      '.sb-pile-card{position:relative;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:8px 12px 10px;margin-top:-10px;border:1px solid rgba(255,215,0,0.42);border-radius:14px 14px 10px 10px;background:linear-gradient(135deg,#172047 0%,#0f1633 100%);color:#fff;text-align:left;cursor:pointer;box-shadow:0 -4px 12px rgba(0,0,0,0.38),0 2px 6px rgba(0,0,0,0.3);transition:transform .16s ease,border-color .16s ease;-webkit-tap-highlight-color:transparent}' +
+      '.sb-pile-card:first-child{margin-top:0}' +
+      '.sb-pile-card:active{transform:scale(0.985);border-color:#ffd700}' +
+      '.sb-pile-img{flex:none;width:54px;height:72px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,215,0,0.48);box-shadow:0 2px 8px rgba(0,0,0,0.45);background:#090d20}' +
+      '.sb-pile-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}' +
+      '.sb-pile-tab{display:inline-flex;align-items:center;align-self:flex-start;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.3px;background:linear-gradient(135deg,#ffe27a 0%,#ffc107 55%,#e69500 100%);color:#2a1a00;font-family:"Hind Siliguri",sans-serif}' +
+      '.sb-pile-title{font-size:14px;font-weight:700;color:#ffe69b;font-family:"Hind Siliguri",serif;line-height:1.25}' +
+      '.sb-pile-arrow{flex:none;font-size:20px;color:rgba(255,215,0,0.72);padding-left:4px}' +
+      '.sb-sk-btn{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;padding:8px 12px}' +
+      '.sb-sk-thumb{flex:none;width:44px;height:58px;object-fit:cover;border-radius:7px;border:1px solid rgba(255,215,0,0.45);box-shadow:0 2px 6px rgba(0,0,0,0.35)}' +
+      '.sb-sk-banner{display:flex;align-items:center;gap:14px;margin:6px 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,215,0,0.38);background:linear-gradient(135deg,rgba(255,215,0,0.10),rgba(10,16,40,0.75))}' +
+      '.sb-sk-banner-img{flex:none;width:68px;height:90px;object-fit:cover;border-radius:9px;border:1px solid rgba(255,215,0,0.55);box-shadow:0 4px 12px rgba(0,0,0,0.4);cursor:pointer}' +
+      '.sb-sk-banner-txt{flex:1;min-width:0}' +
+      '.sb-sk-banner-title{font-size:17px;font-weight:700;color:#ffe69b;font-family:"Hind Siliguri",serif}' +
+      '.sb-sk-banner-sub{font-size:12px;color:rgba(255,255,255,0.78);margin-top:2px;font-family:"Hind Siliguri",sans-serif}';
+    document.head.appendChild(st);
+  }
   function skandhas(body) {
+    ensureCantoPileCss();
     markRow(body);
     actions(body, chapters, t().all, true);
     var groups = [...new Set(chapters.map(function (c) { return c.sk; }))].sort(function (a, b) { return a - b; });
     groups.forEach(function (sk) {
       var list = chapters.filter(function (c) { return c.sk === sk; });
-      var name = sk ? t().sk + ' ' + sk : '—';
+      var name = sk ? cantoName(sk) : '—';
       var mark = list.every(has) ? ' ✓' : '';
-      body.appendChild(btn('bh-row', name + mark + '  (' + list.length + ')', function () { go({ title: name, draw: function (b) { chapterList(b, list); } }); }));
+      var imgSrc = cantoImg(sk);
+      var b = btn('bh-row sb-sk-btn', '', function () { go({ title: name, draw: function (b2) { chapterList(b2, list); } }); });
+      if (imgSrc) {
+        var im = el('img', 'sb-sk-thumb');
+        im.src = imgSrc; im.alt = name; im.loading = 'lazy';
+        im.onclick = function (e) { e.stopPropagation(); enlarge(imgSrc); };
+        b.appendChild(im);
+      }
+      var tx = el('span', '', name + mark + '  (' + list.length + ')');
+      tx.style.cssText = 'flex:1;min-width:0;';
+      b.appendChild(tx);
+      body.appendChild(b);
     });
   }
   function chapterList(body, list, label, confirmFirst) {
+    ensureCantoPileCss();
+    var sk = list && list.length && list[0].sk;
+    var skSrc = sk && cantoImg(sk);
+    if (skSrc) {
+      var banner = el('div', 'sb-sk-banner');
+      var bim = el('img', 'sb-sk-banner-img');
+      bim.src = skSrc; bim.alt = cantoName(sk);
+      bim.onclick = function (e) { e.stopPropagation(); enlarge(skSrc); };
+      var btxt = el('div', 'sb-sk-banner-txt');
+      btxt.appendChild(el('div', 'sb-sk-banner-title', cantoName(sk)));
+      btxt.appendChild(el('div', 'sb-sk-banner-sub', (t() === T.hi ? 'स्कन्ध ' + sk + ' · ' : 'স্কন্ধ ' + sk + ' · ') + list.length + (t() === T.hi ? ' अध्याय' : 'টি অধ্যায়')));
+      banner.appendChild(bim);
+      banner.appendChild(btxt);
+      body.appendChild(banner);
+    }
     actions(body, list, label || t().one, confirmFirst);
     list.forEach(function (ch) {
       var row = el('div', 'bh-line');
@@ -2125,8 +2182,56 @@
         c.appendChild(el('div', 'st-sub', book.nums ? t().sub.replace(/^.*?·\s*/, '') : t().sub));
         if (book.detail) c.appendChild(el('div', 'st-sub', book.detail));
         if (book.author) c.appendChild(el('div', 'st-sub', 'Author: ' + book.author));
+        if (book.commentary) c.appendChild(el('div', 'st-sub', 'Commentary by: ' + book.commentary));
+        if (book.isSb12) {
+          ensureCantoPileCss();
+          var hd = el('div');
+          hd.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:4px';
+          var cvImg = el('img');
+          cvImg.src = './cover-bhagavatam.jpg'; cvImg.alt = '';
+          cvImg.style.cssText = 'flex:none;height:62px;width:auto;border-radius:6px;border:1px solid rgba(255,215,0,0.45);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.4)';
+          cvImg.onclick = function (e) { e.stopPropagation(); enlarge(cvImg.src); };
+          var ht = el('div');
+          ht.style.cssText = 'flex:1;min-width:0';
+          var tEl = c.querySelector('.st-name');
+          var sEls = Array.prototype.slice.call(c.querySelectorAll('.st-sub'));
+          ht.appendChild(tEl);
+          sEls.forEach(function (x) { ht.appendChild(x); });
+          hd.appendChild(cvImg);
+          hd.appendChild(ht);
+          c.appendChild(hd);
+          var pile = el('div', 'sb-pile');
+          for (var sk = 1; sk <= 12; sk++) {
+            (function (skNum) {
+              var pc = el('button', 'sb-pile-card');
+              pc.type = 'button';
+              pc.style.zIndex = String(skNum);
+              var pi = el('img', 'sb-pile-img');
+              pi.src = cantoImg(skNum); pi.alt = cantoName(skNum); pi.loading = 'lazy';
+              pi.onclick = function (e) { e.stopPropagation(); enlarge(pi.src); };
+              var pm = el('div', 'sb-pile-meta');
+              pm.appendChild(el('span', 'sb-pile-tab', (t() === T.hi ? 'स्कन्ध ' : 'স্কন্ধ ') + skNum));
+              pm.appendChild(el('div', 'sb-pile-title', cantoName(skNum)));
+              var pa = el('span', 'sb-pile-arrow', '›');
+              pc.appendChild(pi);
+              pc.appendChild(pm);
+              pc.appendChild(pa);
+              pc.onclick = async function () {
+                pc.disabled = true;
+                try {
+                  await loadIndex(book); await loadMarks(refresh);
+                  var skChs = chapters.filter(function (ch) { return ch.sk === skNum; });
+                  go({ title: cantoName(skNum), draw: function (b2) { chapterList(b2, skChs); } });
+                } catch (e) { say(t().err); }
+                pc.disabled = false;
+              };
+              pile.appendChild(pc);
+            })(sk);
+          }
+          c.appendChild(pile);
+        }
         var row = el('div', 'st-row'); c.appendChild(row);
-        cover(c, ['bhagavatam', 'gita', 'namahatta', 'namahatta'][BOOKS.indexOf(book)]);
+        if (!book.isSb12) cover(c, ['bhagavatam', 'gita', 'namahatta', 'namahatta'][BOOKS.indexOf(book)]);
         var opener = function (cls, label, book) { return btn(cls, label, async function () {
           var title = name(book);
           var b = this; b.disabled = true;

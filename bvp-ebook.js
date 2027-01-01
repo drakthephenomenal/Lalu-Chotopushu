@@ -8,7 +8,7 @@
 
   var BOOK = {
     pre: 'bvp-', sync: 3102, favWord: 'অধ্যায়',
-    url: function (name) { return './bvp-book/' + name + '.json?v=4'; },
+    url: function (name) { return './bvp-book/' + name + '.json?v=5'; },
     ready: function (i) { index = i; },
     home: function () { return home; }, favourites: function () { return favourites; },
     order: function () { return ['front'].concat(index.parts.map(function (p) { return p.f; })); },
@@ -65,7 +65,31 @@
   style.textContent = '#sj[data-bvp-hide="1"] .bvp-hi{display:none}#sj .bvp-hi{color:var(--soft);border-left:3px solid var(--brass);padding-left:10px}' +
     '#sj .bvp-pic{display:block;max-width:100%;margin:12px auto}#sj .bvp-cover{display:block;height:190px;margin:4px auto 10px;border-radius:6px}' +
     '#sj .sj-row.bvp-seen{background:color-mix(in srgb,var(--brass) 22%,var(--paper))}';
+  style.textContent += '#sj .bvp-title{display:block;text-align:center;font-weight:700;font-size:1.18em;line-height:1.6;' +
+    'color:color-mix(in srgb,#14659a 78%,var(--soft));border:0;padding:4px 8px;margin-left:auto;margin-right:auto}' +
+    '#sj .bvp-title *{color:inherit}#sj .bvp-title.bvp-hi{font-size:1.04em;opacity:.85;color:color-mix(in srgb,#14659a 78%,var(--soft));border:0;padding:4px 8px}' +
+    '#sj[data-bvp-hide="1"] .bvp-title.bvp-hi{display:none}' +
+    '#sj .bvp-title:not(.bvp-hi){border-bottom:2px solid var(--brass);padding-bottom:10px}';
   document.head.appendChild(style);
+
+  /* Chapter titles (Hindi and Bangla) get a heading look. The reader draws plain paragraphs, so match them by text. */
+  var titles = null;
+  var clean = function (n) { return n.textContent.replace(/\s+/g, ' ').trim(); };
+  function markTitles() {
+    var root = document.getElementById('sj');
+    if (!titles || !root) return;
+    root.querySelectorAll('p, div, span').forEach(function (n) {
+      if (n.closest('.sj-row, .bvp-title')) return;
+      var text = clean(n);
+      if (!titles.has(text)) return;
+      while (n.parentElement && n.parentElement !== root && clean(n.parentElement) === text) n = n.parentElement;
+      n.classList.add('bvp-title');
+    });
+  }
+  fetch('./bvp-book/titles.json?v=1').then(function (r) { return r.json(); }).then(function (list) {
+    titles = new Set(list); markTitles();
+    new MutationObserver(markTitles).observe(document.body, { childList: true, subtree: true });
+  }).catch(function () {});
 
   function open(button) { window.Sanjeevani.open(button, BOOK); }
   function card(list) {

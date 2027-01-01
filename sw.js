@@ -552,7 +552,7 @@
 // v621: Tulasi Arati audio starts at 0:33
 // v622: stotram with built-in audio shows capsule with 'Original' + version count, so it can be re-selected after adding own links
 // v623: built-in audio bar hidden while the reader's own video plays (returns when the video is closed)
-const CACHE = 'radha-jap-v789';
+const CACHE = 'radha-jap-v791';
 // Deity photos live in their own cache so they survive every app update (viewed once = offline forever).
 const DEITY_CACHE = 'radha-jap-deities-v1';
 
@@ -611,6 +611,8 @@ const CORE_ASSETS = [
   './app.js',
   './bhagavatam.js',
   './sanjeevani.js',
+  './bvp.js',
+  './cover-bvp-hd.webp',
   './sb-ebook.js',
   './cover-bhagavatam.jpg',
   './cover-bhagavat-gp.webp',
@@ -879,7 +881,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const oldKeys = keys.filter((key) => key !== CACHE && key !== DEITY_CACHE && key !== 'bhagavatam-v1');
+    const oldKeys = keys.filter((key) => key !== CACHE && key !== DEITY_CACHE && key !== 'bhagavatam-v1' && key !== 'bvp-v1');
     await Promise.all(oldKeys.map((key) => caches.delete(key)));
 
     // v212 offline fix: claim currently-open clients immediately instead of

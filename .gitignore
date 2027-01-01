@@ -10,3 +10,8 @@ __pycache__/
 release.keystore
 keystore.properties
 .bak-restructure/
+
+.backup-*/
+*-update*.zip
+*-patch*.zip
+*.log

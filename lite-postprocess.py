@@ -17,7 +17,7 @@ DROP_FILES = ['lite-postprocess.py', 'build-apk-lite.sh', 'All source text.zip',
 for g in glob.glob(os.path.join(W, 'screenshot-*')):          # store-listing screenshots never ship
     os.remove(g)
 REMOTE_ROOT = []
-DROP_DIRS = ['resources', 'audio', 'videos']
+DROP_DIRS = ['resources', 'audio', 'videos', 'books']
 
 def size(p):
     t = 0
@@ -99,7 +99,7 @@ miss = [x for x in need if not os.path.exists(os.path.join(W, x))]
 miss += [t for t in ('reminder_tone.mp3', 'push_tone.mp3', 'silent_tone.wav') if not os.path.exists(t)]
 if miss:
     sys.exit('LITE check FAILED - missing: ' + ', '.join(miss))
-leak = [x for x in ('audio', 'videos', 'rashikan', 'deities') if os.path.exists(os.path.join(W, x))]
+leak = [x for x in ('audio', 'videos', 'books', 'rashikan', 'deities') if os.path.exists(os.path.join(W, x))]
 leak += [x for x in os.listdir(W) if x.startswith(ONLINE_PREFIX)]
 if leak:
     sys.exit('LITE check FAILED - these must NOT be packed: ' + ', '.join(leak))

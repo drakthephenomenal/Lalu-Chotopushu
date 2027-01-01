@@ -93,6 +93,23 @@
           "value": "*"
         }
       ]
+    },
+    {
+      "source": "/:dir(rashikan|(?:ramanuj|ramanandi|vallabh|nimbark|haridashi|gopeshwar)_[a-z_]+)/:path*",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, HEAD, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "*"
+        }
+      ]
     }
   ],
   "rewrites": [

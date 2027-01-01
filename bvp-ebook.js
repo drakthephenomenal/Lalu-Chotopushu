@@ -156,6 +156,7 @@
       add(ed, el('div', 'sj-kind', d[0]), b); add(col, ed);
     });
     add(row, pic, col); add(c, row); add(list, c);
+    if (window.Bhagavatam && window.Bhagavatam.showOff) window.Bhagavatam.showOff(c, pic);
     // Each line stays on one line: the letters shrink only as much as a narrow phone needs.
     function fit() {
       if (!c.clientWidth) return;

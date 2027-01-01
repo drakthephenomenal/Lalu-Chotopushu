@@ -744,12 +744,12 @@
     var allDone = n >= list.length;
     var cap = el('div', 'bh-hdcap' + (allDone ? ' is-done' : ''));
     if (!allDone) {
-      var dlBtn = btn('bh-hdcap-ic', '⬇', function () {
+      var dlBtn = btn('bh-hdcap-ic', '', function () {
         var sub = confirmFirst && confirmFirst !== true
           ? confirmFirst
           : 'Download for offline use' + (sizeTxt ? ' (' + sizeTxt + ')' : '') + '. Keep the app open while downloading.';
         bhOffModal({
-          icon: '⬇',
+          icon: dlSvg(false),
           title: 'Download for offline use' + (sizeTxt ? ' (' + sizeTxt + ')' : ''),
           sub: sub,
           size: sizeTxt || 'PDF',
@@ -761,6 +761,7 @@
       });
       dlBtn.setAttribute('aria-label', titleTxt);
       dlBtn.title = titleTxt;
+      dlIcon(dlBtn, false);
       cap.appendChild(dlBtn);
     } else {
       var okBtn = btn('bh-hdcap-ic is-ok', '✓', function () {
@@ -777,6 +778,7 @@
       });
       okBtn.setAttribute('aria-label', t().off);
       okBtn.title = t().off;
+      dlIcon(okBtn, true);
       cap.appendChild(okBtn);
     }
     wrap.appendChild(cap);
@@ -805,7 +807,7 @@
     list.forEach(function (ch) {
       var row = el('div', 'bh-line');
       row.appendChild(btn('bh-row', ch.name, function () { openChapter(ch); }));
-      var d = btn('bh-dl', has(ch) ? '✓' : '⬇', function () { if (!has(ch)) download([ch]); });
+      var d = dlIcon(btn('bh-dl', '', function () { if (!has(ch)) download([ch]); }), has(ch));
       d.setAttribute('aria-label', has(ch) ? t().off : t().file);
       row.appendChild(d); body.appendChild(row);
     });
@@ -1972,6 +1974,32 @@
     window.Sanjeevani.card(list, cover, pdfs);
   }
 
+  // One download mark for every PDF: a fine-line arrow into a tray, a tick once saved.
+  function dlSvg(done) {
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      (done ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 4v10.5M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>') + '</svg>';
+  }
+  function dlIcon(button, done) { button.innerHTML = dlSvg(done); button.classList.add('bh-dlx'); button.classList.toggle('is-saved', !!done); return button; }
+  // The button in the reader's top bar: saves the open PDF for offline reading.
+  function readerDownload(ch) {
+    var busy = false;
+    var b = dlIcon(btn('bh-back', '', async function () {
+      if (busy || has(ch)) return;
+      busy = true; b.textContent = '…'; b.setAttribute('aria-busy', 'true');
+      try {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+        await loadPdfJs();
+        var res = await fetch(ch.url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        await (await caches.open(CACHE)).put(ch.url, res);
+        saved.add(new URL(ch.url, location.href).href);
+      } catch (e) { say(e.name === 'QuotaExceededError' ? 'Storage full' : t().err); }
+      busy = false; b.removeAttribute('aria-busy'); show();
+    }), false);
+    function show() { dlIcon(b, has(ch)); b.setAttribute('aria-label', has(ch) ? t().off : t().file); b.title = has(ch) ? t().off : t().file; }
+    show();
+    return b;
+  }
   function reader(body, ch) {
     var goTo = jump; jump = 0;
     var alive = true, doc = null, task = null, io = null, key = 'bh-page:' + ch.url;
@@ -1998,6 +2026,7 @@
     });
     turn.innerHTML = arrow('M19 12a7 7 0 11-2.5-5.4M17 2v5h-5');
     turn.setAttribute('aria-label', 'Turn page upside down');
+    root.firstChild.appendChild(readerDownload(ch));
     root.firstChild.appendChild(turn);
     root.firstChild.appendChild(mark);
     toolbar(store, undoList, g, body);
@@ -2111,9 +2140,16 @@
     '.bh-round{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#3a3a3c;color:#fff;font-size:18px}' +
     '.bh-colors{display:grid;grid-template-columns:repeat(3,26px);gap:6px}.bh-color{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #555}.bh-color.on{border-color:#fff;box-shadow:0 0 0 2px #fff}' +
     '.bh-head .on{background:#e6a800}.bh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}.bh-num{height:48px;border-radius:10px;border:1px solid #6b5119;background:#20170b;color:#ffe9b0;font-size:17px}.bh-turned .bh-page{transform:rotate(180deg)}.bh-round,.bh-head button{display:flex;align-items:center;justify-content:center}@media (max-width:640px){#bh .bh-head.bh-pdf-head{flex-wrap:nowrap!important;align-items:center;gap:6px;padding:4px 8px;min-height:40px}#bh .bh-head.bh-pdf-head>.bh-title{display:none!important}#bh .bh-head.bh-pdf-head>span:not(.bh-title){display:flex!important;align-items:center;gap:5px;flex:none!important}#bh .bh-head.bh-pdf-head .bh-back,#bh .bh-head.bh-pdf-head .bh-dl{min-width:34px;height:32px;font-size:16px;padding:0 6px;border-radius:8px;flex:none}#bh .bh-head.bh-pdf-head .sbd-heart{height:32px!important;min-width:36px!important;padding:0 8px!important;font-size:12.5px!important;flex:none}#bh .bh-head.bh-pdf-head .rj-bm{min-width:38px!important;height:32px!important;border-radius:16px!important;padding:0 8px!important;flex:none}#bh .bh-head.bh-pdf-head .rj-bm svg{width:17px;height:17px}#bh .bh-head.bh-pdf-head>button:nth-last-child(2){margin-left:auto}}';
+  css.textContent += '#bh .bh-dlx{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;min-width:40px;height:40px;padding:0;border-radius:50%;border:1px solid #d9b45a;background:linear-gradient(160deg,#3a2a10,#1d1408);color:#ffdf8a;box-shadow:inset 0 1px 0 rgba(255,235,180,.22),0 2px 8px rgba(0,0,0,.28)}' +
+    '#bh .bh-dlx.is-saved{background:linear-gradient(160deg,#f3d27a,#c99a2e);color:#2a1d0c;border-color:#f7df9a}' +
+    '#bh .bh-dlx:active{transform:scale(.94)}' +
+    '#bh .bh-hdcap:not(.is-run):not(.is-done){height:auto;padding:0;border:0;background:none;box-shadow:none;animation:none}' +
+    '#bh .bh-hdcap:not(.is-done) .bh-hdcap-ic.bh-dlx{width:40px!important;min-width:40px!important;height:40px!important;border:1px solid #d9b45a!important;border-radius:50%!important;background:linear-gradient(160deg,#3a2a10,#1d1408)!important;color:#ffdf8a!important}';
   document.head.appendChild(css);
 
   window.Bhagavatam = {
+    // Lets another book card (Brahma Vaivarta) join the same take-turns grow-and-shrink.
+    showOff: showOff,
     // Another book's PDF in this same reader: {id, name, url}.
     openPdf: async function (part) {
       chapters = [part];

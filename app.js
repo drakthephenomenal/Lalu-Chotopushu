@@ -24262,11 +24262,10 @@ function _svRenderSearch(list, groups, activeKey, folderTitle) {
       const st = h.st;
       name = stName(st); sub = stSub(st); where = folderTitle(h.g);
       const ly = (typeof getEffectiveLyrics === 'function') ? getEffectiveLyrics(st.id) : '';
-      ok = !!(ly && String(ly).trim()) || !!st.live || !!st.vedFolder || !!st.sevaFolder || !!st.rcmFolder || (window.isRcmId && window.isRcmId(st.id));
+      ok = !!(ly && String(ly).trim()) || !!st.live || !!st.vedFolder || !!st.sevaFolder;
       act = () => {
         if (st.vedFolder) { _svResetQuery(); window._stActiveFolder = 'rv'; window._stRvSub = null; window._stVedOpen = true; window._stSevaSection = null; renderSt(); }
         else if (st.sevaFolder) { _svResetQuery(); window._stActiveFolder = 'rv'; window._stRvSub = null; window._stSevaOpen = true; window._stSevaSection = null; renderSt(); }
-        else if (st.rcmFolder) { _svResetQuery(); window._stActiveFolder = 'rm'; window._stRcmOpen = true; renderSt(); }
         else showLyrics(st.id);
       };
     }
@@ -24698,7 +24697,7 @@ function renderSt() {
       tile.addEventListener('click', () => {
         window._stActiveFolder = group.key;
         window._stActiveVideoFolder = null;
-        window._stSevaOpen = false; window._stVedOpen = false; window._stRcmOpen = false; window._stRvFavOpen = false;
+        window._stSevaOpen = false; window._stVedOpen = false; window._stRvFavOpen = false;
         window._stRvSub = null;
         window._stSevaSection = null;
         window._ddSel = null;
@@ -24756,12 +24755,6 @@ function renderSt() {
     return;
   }
 
-  // Shri Ramcharitmanas: subfolder showing all 7 Kands with Open buttons (Ramanandi).
-  if (activeKey === 'rm' && window._stRcmOpen) {
-    renderRcmFolder(list);
-    return;
-  }
-
   // Dashbidh Naam Aparadh: Narad Puran / Padma Puran tabs.
   if (activeKey === 'dna') {
     renderDashbidhNaamAparadh(list);
@@ -24800,7 +24793,6 @@ function renderSt() {
   });
   list.appendChild(backRow);
   if (activeKey === 'bmg' && window.Bhagavatam) window.Bhagavatam.card(list);
-  if (activeKey === 'rm' && window.RamGita) window.RamGita.card(list);
   if ((activeKey === 'krishna' || (activeKey === 'rv' && !window._stRvSub)) && window.Bhagavatam) window.Bhagavatam.hindiCard(list);
 
   if (!group.items.length) {
@@ -24980,28 +24972,9 @@ function renderSt() {
       list.appendChild(tile);
       return;
     }
-    if (st.rcmFolder) {
-      const kands = STLIST.filter((x) => x.parent === 'rcm');
-      const tile = document.createElement('div');
-      tile.className = 'st-folder-tile';
-      tile.dataset.tile = st.id;
-      tile.innerHTML =
-        '<span class="st-folder-tile-icon">📖</span>' +
-        '<span class="st-folder-tile-title">' + escHtml(stName(st)) +
-          (stSub(st) ? '<span class="asp-sub">' + escHtml(stSub(st)) + '</span>' : '') +
-        '</span>' +
-        '<span class="st-folder-tile-count">' + kands.length + '</span>' +
-        '<span class="st-folder-tile-arrow">›</span>';
-      tile.addEventListener('click', () => {
-        window._stRcmOpen = true;
-        renderSt();
-      });
-      list.appendChild(tile);
-      return;
-    }
     const tc = 0, tot = 0; // counters removed — see _stReadBtnHtml for the daily pad tracker
     const effLyrics = getEffectiveLyrics(st.id);
-    const hasLyrics = !!(effLyrics && effLyrics.trim().length > 0) || !!st.live || (window.isRcmId && window.isRcmId(st.id));
+    const hasLyrics = !!(effLyrics && effLyrics.trim().length > 0) || !!st.live;
 
     const gc = glowColors[idx % glowColors.length];
     const pulseDur = (2.8 + (idx % 5) * 0.45).toFixed(1) + 's';
@@ -25096,42 +25069,6 @@ function renderSt() {
   });
 
   if (activeKey === 'rv' && !window._stRvSub) _rvTopRows(list, backRow);
-}
-
-function renderRcmFolder(list) {
-  const _hi = secLang('sv') === 'hi';
-  const backRow = document.createElement('div');
-  backRow.className = 'st-back-row';
-  backRow.innerHTML =
-    '<button class="st-back-btn">' + escHtml(_hi ? '← रामानन्दी परम्परा' : '← রামানন্দী পরম্পরা') + '</button>' +
-    '<span class="st-back-title">' + escHtml(_hi ? 'Raam Carit Manas (रामचरितमानस)' : 'Raam Carit Manas (রামচরিতমানস)') + '</span>';
-  backRow.querySelector('.st-back-btn').addEventListener('click', () => {
-    window._stRcmOpen = false;
-    renderSt();
-  });
-  list.appendChild(backRow);
-
-  const kands = STLIST.filter((x) => x.parent === 'rcm');
-  const glowColors = ['#ffd700','#ff9f43','#26c6da','#7bed9f','#a29bfe','#ff6b81','#feca57'];
-  kands.forEach((st, idx) => {
-    const gc = glowColors[idx % glowColors.length];
-    const c = document.createElement('div');
-    c.className = 'st-card';
-    c.style.cssText = '--sgc:' + gc + ';--spd:' + (2.8 + (idx % 5) * 0.45).toFixed(1) + 's;--scd:' + (9 + (idx % 4) * 1.5).toFixed(1) + 's;--sad:' + (idx * 0.055).toFixed(2) + 's;--sod:-' + (idx * 0.7).toFixed(1) + 's;--sfd:' + (idx * 0.055).toFixed(2) + 's;cursor:pointer;';
-    c.innerHTML =
-      '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">' +
-        '<div style="flex:1;min-width:0">' +
-          '<div class="st-name">' + escHtml(stName(st)) + '</div>' +
-          (stSub(st) ? '<div class="st-sub">' + escHtml(stSub(st)) + '</div>' : '') +
-        '</div>' +
-      '</div>' +
-      '<div class="st-row" style="display:flex;align-items:center;gap:8px;justify-content:flex-end">' +
-        '<button type="button" class="st-open-btn" onclick="event.stopPropagation();showLyrics(\'' + st.id + '\')">' + (_hi ? 'खोलें' : 'খুলুন') + '</button>' +
-      '</div>';
-    c.addEventListener('click', () => showLyrics(st.id));
-    c.dataset.stids = st.id;
-    list.appendChild(c);
-  });
 }
 
 function _stCapsCss() {
@@ -32389,16 +32326,6 @@ function showLyrics(id) {
     }
     return;
   }
-  // Shri Ramcharitmanas Kands are kept out of the initial bundle and fetched on first open.
-  if (window.isRcmId && window.isRcmId(id) && window.isRcmReady && !window.isRcmReady(id)) {
-    if (window._rcmOpening === id) return;
-    toast("রামচরিতমানস লোড হচ্ছে… 🙏");
-    window._rcmOpening = id;
-    window.loadRcmLyrics(id)
-      .then(() => { window._rcmOpening = null; showLyrics(id); })
-      .catch(() => { window._rcmOpening = null; toast("পাঠ লোড করা যায়নি। আবার চেষ্টা করুন 🙏"); });
-    return;
-  }
   const ly = getEffectiveLyrics(id);
   if (!ly) {
     toast("পাঠ্য পাওয়া যায়নি 🙏");
@@ -33903,72 +33830,12 @@ function _renderVerse(idx, dir) {
   }
   _hcjApplyDefaultVoiceForVerse(idx);
   _hcjRenderPlayer(idx);
-  try { _renderPadYt(idx, verseText); } catch (_e) {}
   try { _ppSyncBtn(); } catch (_e) {}
   _hcjOnVerseChange(idx);
   // Re-apply the reader's chosen (or auto) text size to this verse's
   // freshly-rendered lines right away, rather than waiting on the
   // MutationObserver's ~120ms detection window.
   if (typeof window.fitLyrLines === "function") window.fitLyrLines();
-}
-
-// Built-in per-pad YouTube audio links (keyed by stotram id -> printed pad number -> YouTube video ID).
-const PAD_YT_MAP = {
-  pkp: {
-    21: 'lvGDWobZl0Y',
-  },
-};
-function _padYtId(stId, verseText) {
-  const m = PAD_YT_MAP[stId];
-  if (!m || !verseText) return null;
-  const first = String(verseText).trim().split('\n')[0].trim();
-  const nm = first.match(/^([0-9\u09e6-\u09ef\u0966-\u096f]+)\s*[.\)।॥]/);
-  if (!nm) return null;
-  const n = (typeof _ppNumInt === 'function') ? _ppNumInt(nm[1]) : parseInt(nm[1], 10);
-  return m[n] || null;
-}
-function _renderPadYt(idx, verseText) {
-  const old = document.getElementById('pad-yt-wrap');
-  if (old) old.remove();
-  const vid = _padYtId(_currentStotramId, verseText);
-  if (!vid) return;
-  const body = document.getElementById('lyrBody');
-  if (!body) return;
-  const hi = secLang('sv') === 'hi';
-  const wrap = document.createElement('div');
-  wrap.id = 'pad-yt-wrap';
-  wrap.style.cssText = 'margin:18px auto 6px;max-width:420px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,215,0,0.40);background:rgba(8,12,30,0.88);box-shadow:0 4px 16px rgba(0,0,0,0.35);font-family:"Hind Siliguri",sans-serif;text-align:center;';
-  const row = document.createElement('div');
-  row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'st-open-btn';
-  btn.style.cssText = 'height:38px;padding:0 18px;font-size:14px;border-radius:999px;';
-  btn.textContent = hi ? '▶ ऑडियो चलाएँ (YouTube)' : '▶ অডিও চালান (YouTube)';
-  const ext = document.createElement('a');
-  ext.href = 'https://youtube.com/shorts/' + vid;
-  ext.target = '_blank';
-  ext.rel = 'noopener';
-  ext.style.cssText = 'font-size:12px;color:#ffd700;text-decoration:none;border:1px solid rgba(255,215,0,0.35);padding:7px 12px;border-radius:999px;';
-  ext.textContent = 'YouTube ↗';
-  row.appendChild(btn);
-  row.appendChild(ext);
-  wrap.appendChild(row);
-  btn.addEventListener('click', () => {
-    if (wrap.querySelector('iframe')) return;
-    const box = document.createElement('div');
-    box.style.cssText = 'margin-top:10px;border-radius:10px;overflow:hidden;background:#000;';
-    const fr = document.createElement('iframe');
-    fr.src = 'https://www.youtube.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&playsinline=1&rel=0';
-    fr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-    fr.setAttribute('allowfullscreen', '');
-    fr.title = 'Audio';
-    fr.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;';
-    box.appendChild(fr);
-    wrap.appendChild(box);
-    btn.style.display = 'none';
-  });
-  body.appendChild(wrap);
 }
 
 // Render translation toggle — shown ONLY when current verse has অর্থ: lines.

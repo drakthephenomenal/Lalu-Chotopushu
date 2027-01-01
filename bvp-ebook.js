@@ -8,7 +8,7 @@
 
   var BOOK = {
     pre: 'bvp-', sync: 3102, favWord: 'অধ্যায়',
-    url: function (name) { return './bvp-book/' + name + '.json?v=2'; },
+    url: function (name) { return './bvp-book/' + name + '.json?v=3'; },
     ready: function (i) { index = i; },
     home: function () { return home; }, favourites: function () { return favourites; },
     order: function () { return ['front'].concat(index.parts.map(function (p) { return p.f; })); },

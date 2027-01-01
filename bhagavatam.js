@@ -2150,6 +2150,7 @@
   window.Bhagavatam = {
     // Lets another book card (Brahma Vaivarta) join the same take-turns grow-and-shrink.
     showOff: showOff,
+    enlarge: enlarge,
     // Another book's PDF in this same reader: {id, name, url}.
     openPdf: async function (part) {
       chapters = [part];

@@ -5,7 +5,8 @@
   var K = window.Sanjeevani.kit, el = K.el, btn = K.btn, add = K.add, bn = K.bn;
   var TITLE = 'ব্রহ্মবৈবর্ত পুরাণ', index = null;
   /* ডিজিটাল PDF: put the file's address between the quotes, e.g. 'https://…/Brahma-Vaivarta-Purana.pdf' */
-  var PDF_URL = '';
+  // Two files, because GitHub's website upload stops at 25 MB.
+  var PDF_BASE = 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Brahma_Vaivarta_Puran_Digital_';
   var part = function (f) { return index.parts.find(function (p) { return p.f === f; }); };
 
   var BOOK = {
@@ -67,11 +68,26 @@
     return { title: p.name, draw: function (page) {
       var top = el('div', 'sj-arch sj-gold');
       add(top, cover(70), el('h2', '', p.name), el('div', 'sj-num', bn(p.ch.length) + 'টি পাঠ')); add(page, top);
-      var fav = K.get('fav', []);
-      p.ch.forEach(function (c, i) {
-        add(page, row(p.f, i, c[1] + (fav.indexOf(p.f + '/' + (i + 1)) >= 0 ? '  💙💛' : ''), c[0]));
-      });
+      // শ্রীকৃষ্ণজন্মখণ্ড is in two parts, as in the book's contents: the first 43 entries, then the rest.
+      if (p.f === 'k4') {
+        [['পূর্ব্বার্দ্ধ', 0, 43], ['উত্তরার্দ্ধ', 43, p.ch.length]].forEach(function (h) {
+          var name = p.name + ' · ' + h[0];
+          add(page, btn('sj-capsule', h[0] + '  (' + bn(h[1] + 1) + '–' + bn(h[2]) + ')', function () {
+            K.go({ title: name, draw: function (half) { chapters(half, p, h[1], h[2]); } });
+          }));
+        });
+        return;
+      }
+      chapters(page, p, 0, p.ch.length);
     } };
+  }
+  // Rows keep their place in the whole খণ্ড, so saved bookmarks and favourites still match.
+  function chapters(page, p, from, to) {
+    var fav = K.get('fav', []);
+    p.ch.slice(from, to).forEach(function (c, n) {
+      var i = from + n;
+      add(page, row(p.f, i, c[1] + (fav.indexOf(p.f + '/' + (i + 1)) >= 0 ? '  💙💛' : ''), c[0]));
+    });
   }
 
   var favourites = { title: 'প্রিয় অধ্যায়', draw: function (page) {
@@ -121,15 +137,11 @@
 
   function open(button) { window.Sanjeevani.open(button, BOOK); }
   /* Library card: same shape as the শ্রীমদ্ভাগবত card (the layout rules come from sanjeevani.js). */
-  async function openPdf(button) {
-    if (!PDF_URL) {
-      var msg = 'ডিজিটাল PDF শীঘ্রই আসছে';
-      if (window.toast) window.toast(msg); else alert(msg);
-      return;
-    }
+  async function openPdf(button, no) {
     button.disabled = true;
-    try { await window.Bhagavatam.openPdf({ id: 3301, name: 'ব্রহ্মবৈবর্ত পুরাণ · ডিজিটাল PDF', url: PDF_URL }); }
-    catch (e) { alert('PDF খোলা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); }
+    try {
+      await window.Bhagavatam.openPdf({ id: 3300 + no, name: 'ব্রহ্মবৈবর্ত পুরাণ · ডিজিটাল PDF · ভাগ ' + bn(no), url: PDF_BASE + no + '.pdf' });
+    } catch (e) { alert('PDF খোলা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); }
     button.disabled = false;
   }
 
@@ -147,8 +159,13 @@
     var row = el('div', 'sj-row3'), col = el('div', 'sj-eds'), pic = el('img');
     row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px';
     col.style.cssText = 'flex:1;min-width:0;max-width:170px;display:flex;flex-direction:column;gap:6px';
-    pic.src = './cover-bvp-gp.webp'; pic.alt = ''; pic.style.cssText = 'flex:none;height:112px;width:auto;border-radius:4px';
-    [['Ebook', open], ['Digital PDF', openPdf]].forEach(function (d) {
+    pic.src = './cover-bvp-gp.webp'; pic.alt = ''; pic.style.cssText = 'flex:none;height:112px;width:auto;border-radius:4px;cursor:pointer';
+    // Tap the book: the same full-screen picture as the other book cards.
+    pic.setAttribute('role', 'button'); pic.setAttribute('aria-label', 'Enlarge book picture');
+    pic.onclick = function (e) { e.stopPropagation(); window.Bhagavatam.enlarge('./cover-bvp-hd.webp'); };
+    [['Ebook', open],
+      ['Digital PDF ১', function (b) { openPdf(b, 1); }],
+      ['Digital PDF ২', function (b) { openPdf(b, 2); }]].forEach(function (d) {
       var b = btn('st-open-btn', '', function () { d[1](this); }), ed = el('div', 'sj-ed');
       add(b, el('span', 'sj-short', d[0]), el('span', 'sj-open', 'খুলুন'));
       b.style.cssText = 'width:100%;height:32px;margin:0;padding:0 10px;font-size:13.5px';

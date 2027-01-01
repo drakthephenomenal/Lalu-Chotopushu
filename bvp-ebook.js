@@ -5,8 +5,6 @@
   var K = window.Sanjeevani.kit, el = K.el, btn = K.btn, add = K.add, bn = K.bn;
   var TITLE = 'ব্রহ্মবৈবর্ত পুরাণ', index = null;
   /* ডিজিটাল PDF: put the file's address between the quotes, e.g. 'https://…/Brahma-Vaivarta-Purana.pdf' */
-  // Two files, because GitHub's website upload stops at 25 MB.
-  var PDF_BASE = 'https://raw.githubusercontent.com/drakthephenomenal/Lalu-Chotopushu/main/media/books/Brahma_Vaivarta_Puran_Digital_';
   var part = function (f) { return index.parts.find(function (p) { return p.f === f; }); };
 
   var BOOK = {
@@ -137,11 +135,10 @@
 
   function open(button) { window.Sanjeevani.open(button, BOOK); }
   /* Library card: same shape as the শ্রীমদ্ভাগবত card (the layout rules come from sanjeevani.js). */
-  async function openPdf(button, no) {
+  async function openPdf(button) {
     button.disabled = true;
-    try {
-      await window.Bhagavatam.openPdf({ id: 3300 + no, name: 'ব্রহ্মবৈবর্ত পুরাণ · ডিজিটাল PDF · ভাগ ' + bn(no), url: PDF_BASE + no + '.pdf' });
-    } catch (e) { alert('PDF খোলা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); }
+    try { await window.Bhagavatam.openBvp(); }
+    catch (e) { alert('PDF খোলা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); }
     button.disabled = false;
   }
 
@@ -163,9 +160,7 @@
     // Tap the book: the same full-screen picture as the other book cards.
     pic.setAttribute('role', 'button'); pic.setAttribute('aria-label', 'Enlarge book picture');
     pic.onclick = function (e) { e.stopPropagation(); window.Bhagavatam.enlarge('./cover-bvp-hd.webp'); };
-    [['Ebook', open],
-      ['Digital PDF ১', function (b) { openPdf(b, 1); }],
-      ['Digital PDF ২', function (b) { openPdf(b, 2); }]].forEach(function (d) {
+    [['Ebook', open], ['Digital PDF', openPdf]].forEach(function (d) {
       var b = btn('st-open-btn', '', function () { d[1](this); }), ed = el('div', 'sj-ed');
       add(b, el('span', 'sj-short', d[0]), el('span', 'sj-open', 'খুলুন'));
       b.style.cssText = 'width:100%;height:32px;margin:0;padding:0 10px;font-size:13.5px';

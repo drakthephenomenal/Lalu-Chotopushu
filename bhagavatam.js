@@ -2152,7 +2152,7 @@
     },
     // Sri Krishna and Radha Vallabh folders: Hindi books for Hindi readers, the Bangla Sanjivani otherwise.
     hindiCard: function (list) {
-      if (t() !== T.hi) { bnCard(list); sanjivaniCard(list); return; }
+      if (t() !== T.hi) { bnCard(list); sanjivaniCard(list); if (window.BvpEbook) window.BvpEbook.card(list); return; }
       [['श्रीमद्भागवत महापुराण', 'संस्कृत-हिन्दी · स्कन्ध एवं अध्याय', HINDI, hindiHome, 'mahapuran'],
        ['श्रीमद्भगवद्गीता · साधक-संजीवनी · गीता प्रेस', 'हिन्दी · अध्याय एवं श्लोक', [SANJIVANI], gitaHome, 'sanjivani', 'Swami Sri Ram Sukh Das Ji']].forEach(function (d) {
         var c = el('div', 'st-card');

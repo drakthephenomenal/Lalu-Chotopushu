@@ -600,6 +600,17 @@
               return b;
             };
             add(whereEl, mkSide('hideShloka', 'শ্লোক লুকান', 'শ্লোক দেখান'), el('span', 'sb-where-text', name), mkSide('hideNum', 'নম্বর লুকান', 'নম্বর দেখান'));
+          } else if (B && B.pre === 'bvp-') {
+            root.dataset.sbScope = 'off';
+            whereEl.classList.remove('sb-where-bar');
+            whereEl.textContent = name + ' ';
+            var lip = btn('sj-lamp', '', function () { put('hideHi', !get('hideHi', true)); showHi(); });
+            var showHi = function () {
+              var off = get('hideHi', true);
+              root.dataset.bvpHide = off ? '1' : '0';
+              lip.textContent = off ? 'লিপ্যন্তর দেখান' : 'লিপ্যন্তর লুকান';
+            };
+            showHi(); add(whereEl, lip);
           } else {
             root.dataset.sbScope = 'off';
             whereEl.classList.remove('sb-where-bar');
@@ -655,6 +666,7 @@
     else if (b.r.every(function (x) { return x[0] === 'q' || x[0] === 'f' || !x[1].trim(); })) cls = 'sj-verse';
     else if (b.c) cls = 'sj-mid';
     var p = el('p', cls);
+    if (b.hi) p.classList.add('bvp-hi');
     if (B && B.pre === 'sb-' && text === 'মঙ্গলাচরণ') p.classList.add('sb-mangala');
     if (b.j) p.classList.add('sj-join');   // first part of a verse that runs into the next paragraph
     if (b.v) p.dataset.v = b.v.join(' ');
@@ -713,6 +725,7 @@
   }
   function blocks(parent, list, notes) {
     list.forEach(function (b) {
+      if (b.img) { var pic = el('img', 'bvp-pic'); pic.src = b.img; pic.alt = ''; return add(parent, pic); }
       if (b.r) {
         if (B && B.pre === 'sb-' && b.c && b.r.every(function (x) { return x[0] === 'h' || !x[1].trim(); })) {
           var hraw = plain(b), ht = hraw.replace(/[\u200c\u200d\s]+/g, ' ').trim();
@@ -752,6 +765,7 @@
   /* ── search the whole book ── */
   function flat(list) {
     return list.map(function (b) {
+      if (b.img || (b.hi && get('hideHi', true))) return '';
       return b.r ? plain(b) : b.box ? flat(b.box) : b.t.map(function (row) { return row.map(flat).join(' '); }).join(' ');
     }).join('\n');
   }

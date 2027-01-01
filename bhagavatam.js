@@ -2114,6 +2114,14 @@
   document.head.appendChild(css);
 
   window.Bhagavatam = {
+    // Another book's PDF in this same reader: {id, name, url}.
+    openPdf: async function (part) {
+      chapters = [part];
+      var keys = await (await caches.open(CACHE)).keys();
+      saved = new Set(keys.map(function (r) { return r.url; }));
+      await loadMarks(refresh);
+      openChapter(part);
+    },
     // The book cards shown at the top of the Brahma Madhva Gaudiya folder.
     card: function (list) {
       BOOKS.forEach(function (book) {

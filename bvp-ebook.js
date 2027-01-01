@@ -4,6 +4,8 @@
   'use strict';
   var K = window.Sanjeevani.kit, el = K.el, btn = K.btn, add = K.add, bn = K.bn;
   var TITLE = 'ব্রহ্মবৈবর্ত পুরাণ', index = null;
+  /* ডিজিটাল PDF: put the file's address between the quotes, e.g. 'https://…/Brahma-Vaivarta-Purana.pdf' */
+  var PDF_URL = '';
   var part = function (f) { return index.parts.find(function (p) { return p.f === f; }); };
 
   var BOOK = {
@@ -17,53 +19,79 @@
     favKey: function (f, i) { return f === 'front' ? null : f + '/' + (i + 1); }
   };
 
+  function cover(size) {
+    var i = el('img', 'sj-mark bvp-vol'); i.src = './cover-bvp-gp.webp'; i.alt = '';
+    i.style.height = size + 'px'; return i;
+  }
   function row(f, i, head, text) {
     var seen = K.get('seen', {});
     var b = btn('sj-row' + (seen[f + '/' + i] ? ' bvp-seen' : ''), '', function () { K.openPlace({ f: f, i: i }); });
     add(b, el('b', '', head), document.createTextNode(text)); return b;
   }
 
+  /* The entrance follows the শ্রীমদ্ভাগবত ebook: arch, resume, search, two round buttons, front pages, doors. */
   var home = { title: TITLE, draw: function (page) {
-    var pic = el('img', 'bvp-cover'); pic.src = './cover-bvp-gp.webp'; pic.alt = '';
-    add(page, pic);
+    var arch = el('div', 'sj-arch sj-entrance'), words = el('div');
+    add(words, el('div', 'sj-small', 'ওঁ নমো ভগবতে বাসুদেবায়'), el('h1', '', 'ব্রহ্মবৈবর্ত'), el('h2', '', 'পুরাণ'), el('div', 'sj-small', 'বাংলা · চার খণ্ড'));
+    add(arch, cover(136), words, cover(136)); add(page, arch);
     var last = K.get('last', null);
     add(page, btn('sj-seat', last ? 'যেখানে থেমেছিলেন  ·  ' + last.name + '  →' : 'প্রথম পাতা থেকে পাঠ শুরু করুন  →', function () { K.openPlace(last || { f: 'front', i: 0 }); }));
+
     var form = el('form', 'sj-find'), input = el('input'), note = el('div', 'sj-small');
     input.placeholder = 'শব্দ দিয়ে খুঁজুন'; input.setAttribute('aria-label', 'শব্দ দিয়ে খুঁজুন');
     var send = el('button', '', 'খুঁজুন'); send.type = 'submit';
     form.onsubmit = function (e) {
-      e.preventDefault(); var q = input.value.trim();
+      e.preventDefault(); note.textContent = ''; var q = input.value.trim();
       if (q.length > 1) K.go(K.search(q)); else note.textContent = 'অন্তত দুটি অক্ষর লিখুন';
     };
     add(form, input, send); add(page, form, note);
-    add(page, btn('sj-row', 'প্রিয় অধ্যায় 💙💛', function () { K.go(favourites); }));
-    add(page, btn('sj-row', 'বুকমার্ক ও দাগ', function () { K.go(K.ribbons()); }));
-    add(page, btn('sj-row', 'ভূমিকা', function () { K.openPlace({ f: 'front', i: 0 }); }));
-    add(page, el('h3', 'sj-rule', 'চার খণ্ড'));
-    index.parts.forEach(function (p) {
-      var b = btn('sj-row', '', function () { K.go(hall(p)); });
-      add(b, el('b', '', p.name), document.createTextNode(bn(p.ch.length) + 'টি পাঠ')); add(page, b);
+
+    var heart = btn('sj-round', 'প্রিয় অধ্যায় 💙💛', function () { K.go(favourites); });
+    var ribbon = btn('sj-round', '', function () { K.go(K.ribbons()); }); ribbon.innerHTML = '<span>বুকমার্ক</span>' + window.RjUI.bookmarkIcon();
+    var sides = el('div', 'sj-sides sb-sides'); add(sides, heart, ribbon); add(page, sides);
+
+    var front = el('div', 'sj-capsules sb-back');
+    add(front, btn('sj-capsule', 'ভূমিকা', function () { K.openPlace({ f: 'front', i: 0 }); }));
+    add(page, el('h3', 'sj-rule', 'গ্রন্থের আগে'), front);
+
+    var grid = el('div', 'sb-doors');
+    index.parts.forEach(function (p, n) {
+      var d = btn('sj-door', '', function () { K.go(hall(p)); });
+      add(d, el('b', '', bn(n + 1)), el('span', '', p.name), el('small', '', bn(p.ch.length) + 'টি পাঠ'));
+      add(grid, d);
     });
+    add(page, el('h3', 'sj-rule', 'চার খণ্ড'), grid);
   } };
 
   function hall(p) {
     return { title: p.name, draw: function (page) {
-      p.ch.forEach(function (c, i) { add(page, row(p.f, i, c[1], c[0])); });
+      var top = el('div', 'sj-arch sj-gold');
+      add(top, cover(70), el('h2', '', p.name), el('div', 'sj-num', bn(p.ch.length) + 'টি পাঠ')); add(page, top);
+      var fav = K.get('fav', []);
+      p.ch.forEach(function (c, i) {
+        add(page, row(p.f, i, c[1] + (fav.indexOf(p.f + '/' + (i + 1)) >= 0 ? '  💙💛' : ''), c[0]));
+      });
     } };
   }
 
   var favourites = { title: 'প্রিয় অধ্যায়', draw: function (page) {
-    var list = K.get('fav', []);
+    var list = K.get('fav', []), order = BOOK.order();
     if (!list.length) add(page, el('p', 'sj-small', 'অধ্যায় পড়ার সময় উপরের ＋ প্রিয় চাপলে অধ্যায়টি এখানে থাকবে।'));
-    list.forEach(function (k) {
-      var a = k.split('/'), f = a[0], i = a[1] - 1;
-      add(page, row(f, i, BOOK.placeName(f, i), part(f).ch[i][0]));
-    });
+    list.map(function (k) { var a = k.split('/'); return { k: k, f: a[0], i: a[1] - 1 }; })
+      .sort(function (a, b) { return order.indexOf(a.f) - order.indexOf(b.f) || a.i - b.i; })
+      .forEach(function (at) {
+        var line = el('div', 'sj-line');
+        var x = btn('sj-icon', '✕', function () { K.put('fav', K.get('fav', []).filter(function (k) { return k !== at.k; })); K.render(); });
+        x.setAttribute('aria-label', 'মুছুন');
+        add(line, row(at.f, at.i, BOOK.placeName(at.f, at.i), part(at.f).ch[at.i][0]), x); add(page, line);
+      });
   } };
 
   var style = el('style');
   style.textContent = '#sj[data-bvp-hide="1"] .bvp-hi{display:none}#sj .bvp-hi{color:var(--soft);border-left:3px solid var(--brass);padding-left:10px}' +
-    '#sj .bvp-pic{display:block;max-width:100%;margin:12px auto}#sj .bvp-cover{display:block;height:190px;margin:4px auto 10px;border-radius:6px}' +
+    '#sj .bvp-pic{display:block;max-width:100%;margin:12px auto}' +
+    '#sj .bvp-vol{width:auto;flex:none;border-radius:3px 6px 6px 3px;box-shadow:-4px 0 0 #b98a12,0 6px 14px rgba(0,0,0,.28)}' +
+    '@media (max-width:600px){#sj .sj-entrance .bvp-vol{height:64px!important;width:auto!important}}' +
     '#sj .sj-row.bvp-seen{background:color-mix(in srgb,var(--brass) 22%,var(--paper))}';
   style.textContent += '#sj .bvp-title{display:block;text-align:center;font-weight:700;font-size:1.18em;line-height:1.6;' +
     'color:color-mix(in srgb,#14659a 78%,var(--soft));border:0;padding:4px 8px;margin-left:auto;margin-right:auto}' +
@@ -92,12 +120,54 @@
   }).catch(function () {});
 
   function open(button) { window.Sanjeevani.open(button, BOOK); }
+  /* Library card: same shape as the শ্রীমদ্ভাগবত card (the layout rules come from sanjeevani.js). */
+  async function openPdf(button) {
+    if (!PDF_URL) {
+      var msg = 'ডিজিটাল PDF শীঘ্রই আসছে';
+      if (window.toast) window.toast(msg); else alert(msg);
+      return;
+    }
+    button.disabled = true;
+    try { await window.Bhagavatam.openPdf({ id: 3301, name: 'ব্রহ্মবৈবর্ত পুরাণ · ডিজিটাল PDF', url: PDF_URL }); }
+    catch (e) { alert('PDF খোলা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); }
+    button.disabled = false;
+  }
+
   function card(list) {
-    var c = el('div', 'st-card sj-book'); c.style.cssText = 'padding:10px 12px;text-align:center';
-    var pic = el('img'); pic.src = './cover-bvp-gp.webp'; pic.alt = ''; pic.style.cssText = 'height:112px;border-radius:4px';
-    var name = el('div', 'st-name', 'সংক্ষিপ্ত ব্রহ্মবৈবর্তপুরাণ · গীতা প্রেস');
-    var b = btn('st-open-btn', 'Ebook', function () { open(this); }); b.style.cssText = 'width:100%;max-width:200px;margin:8px auto 0';
-    add(c, name, pic, b); add(list, c);
+    var c = el('div', 'st-card sj-book' + (/Android/i.test(navigator.userAgent) ? '' : ' sj-wide'));
+    c.style.cssText = 'padding:10px 12px';
+    var khandas = el('div', 'st-sub');
+    khandas.appendChild(el('span', 'sj-guru', 'ব্রহ্ম · প্রকৃতি · গণপতি · শ্রীকৃষ্ণজন্মখণ্ড'));
+    var lines = [[el('div', 'st-name', 'সংক্ষিপ্ত ব্রহ্মবৈবর্তপুরাণ · গীতা প্রেস'), 16],
+      [el('div', 'st-sub', 'Authored by শ্রী কৃষ্ণ দ্বৈপায়ন বেদব্যাস'), 13], [khandas, 13]];
+    lines.forEach(function (l, i) {
+      l[0].style.cssText = 'white-space:nowrap;overflow:hidden;text-align:center;margin:0;padding:0;line-height:1.6;font-weight:700;font-size:' + l[1] + 'px' + (i ? ';color:rgba(255,226,130,.95)' : '');
+      l[0].classList.add('sj-line3'); add(c, l[0]);
+    });
+    var row = el('div', 'sj-row3'), col = el('div', 'sj-eds'), pic = el('img');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px';
+    col.style.cssText = 'flex:1;min-width:0;max-width:170px;display:flex;flex-direction:column;gap:6px';
+    pic.src = './cover-bvp-gp.webp'; pic.alt = ''; pic.style.cssText = 'flex:none;height:112px;width:auto;border-radius:4px';
+    [['Ebook', open], ['Digital PDF', openPdf]].forEach(function (d) {
+      var b = btn('st-open-btn', '', function () { d[1](this); }), ed = el('div', 'sj-ed');
+      add(b, el('span', 'sj-short', d[0]), el('span', 'sj-open', 'খুলুন'));
+      b.style.cssText = 'width:100%;height:32px;margin:0;padding:0 10px;font-size:13.5px';
+      b.setAttribute('aria-label', 'Open ' + d[0]);
+      add(ed, el('div', 'sj-kind', d[0]), b); add(col, ed);
+    });
+    add(row, pic, col); add(c, row); add(list, c);
+    // Each line stays on one line: the letters shrink only as much as a narrow phone needs.
+    function fit() {
+      if (!c.clientWidth) return;
+      lines.forEach(function (l) {
+        var e = l[0], size = l[1];
+        e.style.fontSize = size + 'px';
+        while (e.scrollWidth > e.clientWidth && size > 7) { size -= 0.25; e.style.fontSize = size + 'px'; }
+      });
+    }
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(c);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    fit();
   }
   window.BvpEbook = { open: open, card: card };
 })();
